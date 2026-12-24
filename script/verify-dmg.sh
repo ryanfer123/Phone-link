@@ -23,5 +23,6 @@ read_plist() { /usr/libexec/PlistBuddy -c "Print :$1" "$plist"; }
 [[ "$(readlink "$mount/Applications")" == /Applications ]]
 for item in 'License - upstream.txt' 'License.txt' 'Start Here.txt'; do test -s "$mount/$item"; done
 codesign --verify --deep --strict --all-architectures --verbose=2 "$app"
-lipo "$app/Contents/MacOS/PhoneLink" -verify_arch arm64 x86_64
+archs=$(lipo -archs "$app/Contents/MacOS/PhoneLink")
+[[ " $archs " == *" arm64 "* && " $archs " == *" x86_64 "* ]]
 echo "Verified PhoneLink $version for arm64 and x86_64"

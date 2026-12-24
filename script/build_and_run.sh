@@ -21,7 +21,8 @@ xcodebuild -project gui/mac/PhoneLink.xcodeproj -scheme PhoneLink \
 app="$PWD/gui/mac/build/DerivedData/Build/Products/Release/PhoneLink.app"
 codesign --verify --deep --strict "$app"
 if [[ "$mode" == --release ]]; then
-    lipo "$app/Contents/MacOS/PhoneLink" -verify_arch arm64 x86_64
+    archs=$(lipo -archs "$app/Contents/MacOS/PhoneLink")
+    [[ " $archs " == *" arm64 "* && " $archs " == *" x86_64 "* ]]
     gui/mac/scripts/make-dmg.sh "$app" "$PWD/dist"
     cd dist
     version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")
