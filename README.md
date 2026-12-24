@@ -4,7 +4,7 @@ Use **Settings → Connected devices → Link to Windows** on your Samsung Galax
 
 [Download the universal DMG](https://github.com/ryanfer123/Phone-link/releases/latest) · [Compatibility study](docs/Compatibility.md) · [Test report](docs/Verification.md)
 
-> This is a community fork of [Chansol Park’s Phone Link](https://github.com/nnnlog/phone-link/tree/71f18964e2ab3c05eeebe4521e73f57739c5cd29). Microsoft and Samsung do not support this client. Live pairing on a physical Galaxy S26 has not been verified. Microsoft service changes may affect sign-in or pairing.
+> This is a community fork of [Chansol Park’s Phone Link](https://github.com/nnnlog/phone-link/tree/71f18964e2ab3c05eeebe4521e73f57739c5cd29). Microsoft and Samsung do not support this client. Reconnection and live battery updates were verified with an already paired Galaxy S26. Initial QR pairing was tested only in simulation. Microsoft service changes may affect sign-in or pairing.
 
 <img src="docs/galaxy-setup.png" width="416" alt="Galaxy S26 setup view rendered on macOS, showing Wi-Fi, Link to Windows, and account instructions">
 
@@ -20,6 +20,12 @@ Use **Settings → Connected devices → Link to Windows** on your Samsung Galax
 cd ~/Downloads
 shasum -a 256 -c PhoneLink-0.6.2.dmg.sha256
 ```
+
+## Receive files in Google Drive
+
+Install and sign into [Google Drive for desktop](https://support.google.com/drive/answer/12178485?hl=en). In **Phone Link → Settings → Files**, click **Use Google Drive** to save new incoming transfers from the selected phone to **My Drive → Phone Link**. With multiple accounts or another mount location, click **Change** and select a folder in Finder. Overview shows the current destination and offers **Open Folder**. Choose a local folder with **Change** to switch back.
+
+Drive for desktop syncs files in this folder. The app leaves existing downloads alone and does not upload the rest of your home directory. Microsoft sign-in still handles Link to Windows. This fork implements direct file transfer and does not advertise Windows’ OneDrive transfer capability.
 
 ## Browse this Mac from your phone
 

@@ -7,6 +7,7 @@ struct LinkOverview: View {
     @Environment(DeviceStatusModel.self) private var status
     @Environment(AppNavigator.self) private var navigator
     @Environment(FileTransferModel.self) private var files
+    @Environment(\.openSettings) private var openSettings
     @Environment(HomeShare.self) private var share
 
     var body: some View {
@@ -20,7 +21,12 @@ struct LinkOverview: View {
                 battery: live ? status.summary?.batteryPercent.map(Int.init) : nil,
                 charging: status.lines.first(where: { $0.id == .battery })?.symbol.contains("bolt") == true,
                 canSend: connected && files.canSend, share: share,
-                reconnect: controller.refresh, send: navigator.showSendFiles
+                reconnect: controller.refresh, send: navigator.showSendFiles,
+                drive: files.usesGoogleDrive, folder: files.receivedFilesFolder?.lastPathComponent,
+                openFolder: files.openReceivedFilesFolder, configure: {
+                    UserDefaults.standard.set(SettingsPane.files.rawValue, forKey: PreferenceKeys.settingsPane)
+                    openSettings()
+                }
             )
             .padding(28)
             .frame(maxWidth: 850)
@@ -44,6 +50,12 @@ struct OverviewPanel: View {
     let share: HomeShare
     let reconnect: () -> Void
     let send: () -> Void
+
+    let drive: Bool
+    let folder: String?
+    let openFolder: () -> Void
+    let configure: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var revealed = false
     @State private var confirm = false
@@ -75,6 +87,7 @@ struct OverviewPanel: View {
                             .rotationEffect(.degrees(-90))
                         VStack(spacing: 2) {
                             Text("\(battery)%").font(.title2.bold()).monospacedDigit()
+                                .contentTransition(.numericText())
                             Text(charging ? "Charging" : "Battery").font(.caption).foregroundStyle(.secondary)
                         }
                     } else {
@@ -82,6 +95,7 @@ struct OverviewPanel: View {
                     }
                 }
                 .frame(width: 90, height: 90)
+                .animation(reduceMotion ? nil : .smooth(duration: 0.32), value: battery)
                 .accessibilityElement(children: .combine)
             }
             .padding(24)
@@ -117,6 +131,26 @@ struct OverviewPanel: View {
                     }
                     Spacer()
                     Button("Choose Files…", action: send).disabled(!canSend)
+                }
+                Divider().padding(.leading, 52)
+                HStack(spacing: 14) {
+                    icon(drive ? "externaldrive.fill" : "arrow.down.doc")
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Receive from phone").font(.headline)
+                        if let folder {
+                            HStack(spacing: 4) {
+                                if drive { Text("Google Drive ›") }
+                                Text(verbatim: folder).lineLimit(1).truncationMode(.middle)
+                            }
+                            .foregroundStyle(.secondary)
+                        } else {
+                            Text("Choose where to save new files from your phone.").foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer()
+                    if folder != nil { Button("Open Folder", action: openFolder) }
+                    Button(action: configure) { Image(systemName: "slider.horizontal.3") }
+                        .help("File Settings").accessibilityLabel("File Settings")
                 }
                 Divider().padding(.leading, 52)
                 HStack(alignment: .center, spacing: 14) {

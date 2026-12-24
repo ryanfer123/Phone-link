@@ -1,6 +1,76 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Receive from phone" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "휴대폰에서 받기"
+          }
+        }
+      }
+    },
+    "Google Drive ›" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Drive ›"
+          }
+        }
+      }
+    },
+    "Choose where to save new files from your phone." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "휴대폰에서 받은 새 파일을 저장할 폴더를 선택하세요."
+          }
+        }
+      }
+    },
+    "File Settings" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파일 설정"
+          }
+        }
+      }
+    },
+    "Use Google Drive" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Drive 사용"
+          }
+        }
+      }
+    },
+    "Choose a Google Drive folder" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Drive 폴더 선택"
+          }
+        }
+      }
+    },
+    "Open Google Drive for desktop, then use Change to select a folder in My Drive." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "데스크톱용 Google Drive를 열고 변경을 눌러 내 드라이브에서 폴더를 선택하세요."
+          }
+        }
+      }
+    },
     "Overview" : {
       "localizations" : {
         "ko" : {

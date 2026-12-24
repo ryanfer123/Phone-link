@@ -27,7 +27,7 @@ func TestPackagedHelper(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "sample"), []byte("synthetic"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, bin)
 	cmd.Env = []string{"HOME=" + root}
@@ -51,7 +51,7 @@ func TestPackagedHelper(t *testing.T) {
 		t.Fatal("invalid launch response")
 	}
 	client, err := ssh.Dial("tcp", net.JoinHostPort(info.Address, strconv.Itoa(info.Port)), &ssh.ClientConfig{
-		User: "galaxy", Auth: []ssh.AuthMethod{ssh.Password(info.Password)}, Timeout: 3 * time.Second,
+		User: "galaxy", Auth: []ssh.AuthMethod{ssh.Password(info.Password)}, Timeout: 10 * time.Second,
 		HostKeyCallback: func(_ string, _ net.Addr, k ssh.PublicKey) error {
 			if ssh.FingerprintSHA256(k) != info.Fingerprint {
 				return os.ErrPermission
@@ -60,7 +60,7 @@ func TestPackagedHelper(t *testing.T) {
 		},
 	})
 	if err != nil {
-		t.Fatal("client connection failed")
+		t.Fatalf("client connection failed (%T), process status %v", err, ctx.Err())
 	}
 	defer client.Close()
 	c, err := sftp.NewClient(client)

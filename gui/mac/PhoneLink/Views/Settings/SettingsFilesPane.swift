@@ -2,7 +2,7 @@ import PhoneLinkKit
 import SwiftUI
 
 /// Files: the phone's storage in the Finder, whether this phone is offered when files are sent from
-/// this Mac, and where the files the phone sends are saved (shown once the phone has sent files).
+/// this Mac, and where the files the phone sends are saved.
 struct SettingsFilesPane: View {
     @Environment(FileTransferModel.self) private var model
     @Environment(PhoneFilesModel.self) private var phoneFiles
@@ -23,14 +23,15 @@ struct SettingsFilesPane: View {
                     }
                 }
             }
-            if model.showsFolderSetting, let folder = model.receivedFilesFolder {
+            if let folder = model.receivedFilesFolder {
                 Section {
                     LabeledContent("Save received files to") {
-                        Text(folder.path(percentEncoded: false).replacingOccurrences(of: NSHomeDirectory(), with: "~"))
+                        Text(model.usesGoogleDrive ? "Google Drive › " + folder.lastPathComponent : folder.path(percentEncoded: false).replacingOccurrences(of: NSHomeDirectory(), with: "~"))
                             .lineLimit(1)
                             .truncationMode(.middle)
                     }
                     HStack {
+                        Button("Use Google Drive") { model.useGoogleDrive() }
                         Spacer()
                         Button("Open Folder") { model.openReceivedFilesFolder() }
                         Button("Change…") { choosingFolder = true }
@@ -38,8 +39,10 @@ struct SettingsFilesPane: View {
                 }
             } else if model.settings != nil {
                 Section {
-                    Text("Files your phone shares with this Mac are saved to Downloads › Mobile Devices.")
+                    Text("Choose where to save new files from your phone.")
                         .foregroundStyle(.secondary)
+                    Button("Use Google Drive") { model.useGoogleDrive() }
+                    Button("Change…") { choosingFolder = true }
                 }
             }
         }
