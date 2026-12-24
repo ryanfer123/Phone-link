@@ -1,4 +1,4 @@
-//! Remote control's persisted setting: per phone, `remoteControlEnabled` (default on), which the
+//! Remote control's persisted setting: per phone, `remoteControlEnabled` (default off), which the
 //! user changes in Settings. Nothing of it is sent to the phone.
 
 use rusqlite::OptionalExtension;
@@ -7,7 +7,7 @@ use phonelink_core::types::DcgClient;
 use phonelink_features::shared::db::{PhoneStores, StoreError, StoreLocation};
 
 /// A phone's `remoteControlEnabled` until the user changes it.
-pub const TOGGLE_DEFAULT: bool = true;
+pub const TOGGLE_DEFAULT: bool = false;
 
 pub const FEATURE: &str = "remote_control";
 

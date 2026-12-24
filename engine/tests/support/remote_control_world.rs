@@ -78,6 +78,8 @@ impl RcWorld {
         let rc =
             RemoteControl::install(&sw.env, &sw.env, config, sw.w.routes.drm.clone(), power.clone(), refresh.clone())
                 .expect("remote control installs");
+        // Opt into power actions for the existing action, capability and refusal tests.
+        rc.set_phone_toggle(&phone_id(), true).unwrap();
         RcWorld { sw, power, refresh, rc }
     }
 

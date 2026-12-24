@@ -1,0 +1,32 @@
+Phone Link for Mac • Galaxy S26 edition • 0.6.1
+
+This independent client uses the Link to Windows feature built into One UI.
+It is based on Chansol Park’s MIT-licensed nnnlog/phone-link project.
+Microsoft and Samsung do not endorse this fork.
+
+Install on macOS 14 or newer
+1. Check the DMG against the SHA-256 published with this release.
+2. Drag PhoneLink to Applications, then open the app from Applications.
+   The app is ad-hoc signed. Apple has not notarized it. Read Apple’s
+   guidance before allowing any blocked download.
+   https://support.apple.com/en-us/102445
+
+Connect your Galaxy S26
+1. Use the same trusted Wi-Fi network on both devices.
+2. Open Settings → Connected devices → Link to Windows on your Galaxy.
+3. In the Mac app, review the registration notice. Continuing with sign-in
+   registers your Mac as a Windows device on your Microsoft account.
+   The entry may remain after resetting the app. Continue only if you agree.
+4. Use the same personal Microsoft account on both devices. Choose your
+   existing S26 and click Connect. If needed, choose Pair a New Phone and
+   scan the Mac’s QR code with Link to Windows. Follow the prompts.
+5. Grant only the permissions you want. Check that the Mac shows your
+   phone’s battery level, then try a non-sensitive photo or notification.
+
+No USB debugging, companion APK, or Windows VM is needed. Keep the app
+running. Bluetooth call audio stays on the phone or its headset. The Mac
+webcam extension requires a separate provisioning profile and is unavailable
+in this build. Live pairing with a physical Galaxy S26 remains unverified.
+
+Source, limitations and troubleshooting
+https://github.com/ryanfer123/Phone-link

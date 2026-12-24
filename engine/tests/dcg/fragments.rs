@@ -756,6 +756,25 @@ async fn skip_partner_ack_completes_on_hub_success() {
     assert_eq!(started.elapsed(), Duration::ZERO);
 }
 
+#[tokio::test(start_paused = true)]
+async fn lock_stop_interrupts_an_earlier_ack_wait_without_waiting_for_timeout() {
+    let f = fixture(|config| config.dcg.ack_timeout = Duration::from_secs(3600));
+    let pending = f.spawn_send(outbound(phone(), MessageType::App, vec![1], 50));
+    f.hub.wait_fragments(1).await;
+    let mut stop = outbound(phone(), MessageType::Platform, vec![2], 0);
+    stop.options.one_way = true;
+    stop.options.skip_wake_if_not_connected = true;
+    stop.options.skip_partner_ack = true;
+    let start = Instant::now();
+    assert_eq!(f.transport.send(stop).await, DcgSendStatus::Success);
+    assert_eq!(pending.await.unwrap(), DcgSendStatus::Canceled);
+    assert_eq!(start.elapsed(), Duration::ZERO);
+    let next = f.spawn_send(outbound(phone(), MessageType::App, vec![3], 50));
+    let sent = f.hub.wait_fragments(3).await;
+    f.ack_fragment(&sent[2]);
+    assert_eq!(next.await.unwrap(), DcgSendStatus::Success);
+}
+
 type AckMutation = Box<dyn Fn(Ack) -> Ack>;
 
 #[tokio::test(start_paused = true)]

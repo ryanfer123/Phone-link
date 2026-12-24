@@ -88,7 +88,7 @@ impl DeviceListRefresh for AuthService {
 /// What the Settings window shows for a phone.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RemoteControlPhone {
-    /// The per-phone toggle (default on).
+    /// The per-phone toggle (default off).
     pub toggle: bool,
     /// The toggle applies: the phone advertises `REMOTE_CONTROL` and remote control is on on this
     /// computer.

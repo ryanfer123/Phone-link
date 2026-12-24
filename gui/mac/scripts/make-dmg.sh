@@ -30,6 +30,10 @@ staging="$(mktemp -d)"
 trap 'rm -rf "$staging"' EXIT
 ditto "$app" "$staging/$(basename "$app")"
 ln -s /Applications "$staging/Applications"
+root="$(cd "$(dirname "$0")/../../.." && pwd)"
+cp "$root/LICENSE.upstream" "$staging/License - upstream.txt"
+cp "$root/LICENSE" "$staging/License.txt"
+cp "$root/docs/Start.txt" "$staging/Start Here.txt"
 
 mkdir -p "$out_dir"
 rm -f "$dmg"

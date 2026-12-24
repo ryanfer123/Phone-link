@@ -11,8 +11,6 @@ dist/
 # Build output. gui/mac/Generated/ holds the uniffi Swift bindings gui/mac/scripts/build-engine.sh writes on
 # every build.
 /engine/target/
-/gui/linux/target/
-/gui/linux/.qmlls.ini
 /gui/mac/build/
 /gui/mac/DerivedData/
 /gui/mac/Generated/
@@ -23,6 +21,3 @@ xcuserdata/
 
 # The CLI's default state and data directories: enrollment keys and phone content.
 /.local/
-
-# macOS cruft.
-.DS_Store

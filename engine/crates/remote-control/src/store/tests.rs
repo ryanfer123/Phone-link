@@ -6,20 +6,20 @@ fn phone() -> DcgClient {
 }
 
 #[test]
-fn default_on_persisted_per_phone() {
+fn default_off_persisted_per_phone() {
     let dir = tempfile::tempdir().unwrap();
     let location = StoreLocation::Directory(dir.path().to_path_buf());
 
     {
         let store = RemoteControlStore::open(&location);
-        assert!(store.toggle(&phone()).unwrap(), "on until the user turns it off");
-        assert!(!store.set_toggle(&phone(), true).unwrap(), "the default: no change");
-        assert!(store.set_toggle(&phone(), false).unwrap());
-        assert!(!store.set_toggle(&phone(), false).unwrap());
+        assert!(!store.toggle(&phone()).unwrap(), "off until the user opts in");
+        assert!(!store.set_toggle(&phone(), false).unwrap(), "the default: no change");
+        assert!(store.set_toggle(&phone(), true).unwrap());
+        assert!(!store.set_toggle(&phone(), true).unwrap());
     }
 
     let store = RemoteControlStore::open(&location);
     let lower = DcgClient::new(phone().id.to_ascii_lowercase(), Environment::Prod);
-    assert!(!store.toggle(&lower).unwrap(), "persisted; ids compare case-insensitively");
-    assert!(store.toggle(&DcgClient::new(phone().id, Environment::Beta)).unwrap(), "another phone");
+    assert!(store.toggle(&lower).unwrap(), "persisted; ids compare case-insensitively");
+    assert!(!store.toggle(&DcgClient::new(phone().id, Environment::Beta)).unwrap(), "another phone");
 }

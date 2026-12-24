@@ -485,3 +485,31 @@ private final class FakePhoneApi: PhoneApi, @unchecked Sendable {
 
     override func select(id: String) async throws {}
 }
+
+struct GalaxyPickerTests {
+    private func phone(_ name: String, _ model: String? = nil, selected: Bool = false) -> PhoneChoice {
+        PhoneChoice(id: name, name: name, model: model, lastSeen: 0, selected: selected)
+    }
+
+    @Test func regionalModelsAndNicknames() {
+        let other = phone("Galaxy S26 Ultra", "SM-S948B")
+        let mine = phone("Personal", "SM-S942B/DS")
+        let plus = phone("Galaxy S26+")
+        let phones = [other, mine, plus]
+        #expect(phones.galaxyFirst.map(\.id) == ["Personal", "Galaxy S26 Ultra", "Galaxy S26+"])
+        #expect(phones.suggestedPhoneID == "Personal")
+        #expect(phone("Samsung Galaxy S26").isGalaxyS26)
+        #expect(phone("Test", "sm_s942u").isGalaxyS26)
+        #expect(!phone("Galaxy S26 FE").isGalaxyS26)
+    }
+
+    @Test func selectionIsUnambiguousAndRespectsExistingChoice() {
+        let a = phone("Galaxy S26")
+        let b = phone("Second", "SM-S942B")
+        let c = phone("Other", selected: true)
+        #expect([a, b].suggestedPhoneID == nil)
+        #expect([a, c].suggestedPhoneID == "Other")
+        #expect([PhoneChoice]().suggestedPhoneID == nil)
+        #expect([phone("Other")].suggestedPhoneID == "Other")
+    }
+}

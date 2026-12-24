@@ -33,62 +33,74 @@ These declarations indicate integration points. They do not prove runtime behavi
 Run `python3 script/inspect_bundle.py /path/to/input.appxbundle` to repeat the
 inspection without extracting, executing or redistributing Microsoft files.
 The original repository contains an MIT license. It covers this independent
-implementation only. No Microsoft code, UI assets or Android components are needed.
+implementation only. The Android side uses Samsung’s existing Link to Windows integration.
 
-## Feature mapping and boundaries
+## Decision after verifying the required Samsung workflow
 
-[Microsoft's setup guide](https://support.microsoft.com/en-us/windows/apps/phonelink/phone-link-requirements-and-setup)
-describes PC features and their device and permission dependencies. Folder counts
-below come from Assets in one full package. They are supporting evidence only.
+The target is the existing **Settings → Connected devices → Link to Windows** feature.
+An early ADB experiment could communicate with Android, but did not pair with that
+service. No ADB component is included in the release. Its emulator results do not
+validate this client.
 
-| Windows evidence | Mac implementation decision | Boundary |
+[Samsung documents the One UI switch](https://www.samsung.com/us/support/answer/ANS10001471/)
+and the lack of an official Mac client. [Microsoft explains the account, QR and
+permission flow](https://support.microsoft.com/en-us/windows/apps/phonelink/phone-link-requirements-and-setup).
+The [public task continuity interface](https://learn.microsoft.com/en-us/windows/cross-device/phonelink/)
+lets Android software share activity with Windows. It does not document enrollment
+of macOS as a Phone Link desktop. Microsoft also publishes a
+[general connected devices protocol](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-cdp/da780a95-4b15-4300-8bb9-5da11b9514ab).
+That specification alone is insufficient evidence of Phone Link compatibility.
+
+The practical route is an independent macOS endpoint. This fork uses
+[Chansol Park’s MIT-licensed implementation at 71f1896](https://github.com/nnnlog/phone-link/tree/71f18964e2ab3c05eeebe4521e73f57739c5cd29).
+The import preserves its Rust engine, protocol tests, Mac GUI and original license.
+Microsoft’s Windows binaries and artwork are excluded. The phone keeps the built-in
+Microsoft service. No replacement package, ADB, root, Windows VM or Samsung firmware
+modification is involved.
+
+## How pairing works
+
+1. The SwiftUI sign-in window shows the registration notice before hosting Microsoft’s
+   account sign-in. Proceeding through account setup registers this Mac as a Windows
+   device. Registration may persist server-side even after local reset. This is an
+   unofficial implementation and may stop working if the services change.
+2. The engine gets the signed-in account’s device list. The picker preserves an explicit
+   selection and otherwise suggests a unique Galaxy S26 match. The user confirms.
+   [Samsung identifies SM-S942B](https://www.samsung.com/ie/business/smartphones/galaxy-s/galaxy-s26-black-256gb-sm-s942bzkgeub/)
+   as a base S26. Regional suffixes and underscores are accepted. A friendly name can
+   also identify the device. Plus, Ultra and FE are not prioritized by name.
+3. For a new link, the app requests a pairing session. The Mac displays the service’s
+   QR code, with a manual PIN path if needed. The phone completes consent. The UI
+   tracks deadlines and ignores events from old sessions. An expired code requires
+   a new session. The app does not synthesize a working QR code offline.
+4. Once selected, the engine connects the linked phone and negotiates features.
+   Account enrollment alone does not establish a working phone session. Verify a
+   changing phone state and a permitted content transfer before calling it paired.
+
+| Windows feature evidence | Implementation to inspect | Constraint |
 | --- | --- | --- |
-| Devices (22), Bluetooth (14) | Explicit selection by ADB transport, Galaxy S26 first | Independent of Link to Windows, no account sync |
-| Messaging (42) | Open default SMS inbox or stage an Android SENDTO draft | Review and send in Android. No local SMS database |
-| Calling (52) | Android DIAL intent | Phone handles call and audio. No Mac headset or call history integration |
-| PhoneNotifications (40) | Show the Android notification shade in a controllable screen view | No notification scraping, background forwarding or Mac banners |
-| Apps (32), Remoting (20) | On-demand screen frames, taps and swipes. Optional scrcpy for higher frame rates and keyboard | Protected windows can be blank. No lock-screen bypass |
-| Photos (27), ContentTransfer (3) | Browse and copy shared media and files over ADB | No private app data, remote deletion or automatic library import |
-| Contacts (22), AudioControl (4), Hotspot (8) | Use the phone UI as needed | No separate contact, hotspot or audio service |
+| Devices (22 assets) | gui/mac/PhoneLink/Views/SignIn, PhonePicker and Pairing, engine/src/api/phone.rs and pairing.rs | Same personal account, Microsoft service access |
+| Messaging (42), Contacts (22) | engine/crates/messaging and contacts | Phone permissions and carrier/app support |
+| Calling (52), Bluetooth (14) | engine/crates/calling and bluetooth | Bluetooth controls, voice stays on phone |
+| PhoneNotifications (40) | engine/crates/notifications | Phone notification access and Mac permission |
+| Apps (32), Remoting (20) | engine/crates/phone-apps, screen-mirroring and nano | Device capability, screen-sharing approval and network |
+| Photos (27), ContentTransfer (3) | engine/crates/photos, file-transfer and phone-files | Media and file access. Finder provider depends on Mac entitlements |
+| Background tasks and startup | gui/mac/PhoneLink/App and PhoneLinkKit | Keep the client running |
 
-## Galaxy S26 first
+Counts are folder contents in one full MSIX, not indicators of implementation
+coverage. See [engine design](../engine/README.md) and [Mac integration](../gui/mac/README.md)
+for module boundaries, OS interfaces, persisted data and upstream differences.
 
-Samsung lists [SM-S942B as Galaxy S26](https://www.samsung.com/ie/business/smartphones/galaxy-s/galaxy-s26-black-256gb-sm-s942bzkgeub/).
-Normalize the underscore in ADB model names, prefer the SM-S942 family and
-retain explicit device choice. Read the actual OS release, model, battery and
-frame size. Do not assume resolution, Android version or a specific messaging app.
-Use [Samsung Developer options](https://www.samsung.com/us/support/answer/ANS10003430/)
-and [USB mode guidance](https://www.samsung.com/us/support/answer/ANS10013049/).
-Charging only can be the default on recent One UI. File transfer mode can help
-diagnose the cable but does not authorize debugging. [Auto Blocker](https://www.samsung.com/us/support/answer/ANS10003636/)
-can block USB commands. Respect those restrictions and managed device policies.
+## Trust and distribution
 
-## Design and trust
+This project uses the existing enrollment flow. No user sign-in or device registration
+is part of the build or offline tests. Account and phone data are sensitive. Only use
+a Mac you control. Review the source before signing in. Phone content may be cached
+locally and the app may request Keychain and other macOS permissions. A new bundle
+identifier separates this fork from an upstream installation. Each phone starts
+with power control disabled. Enabling it allows actions such as restart without
+a second confirmation. This setting is local to the Mac.
 
-Use native SwiftUI on macOS 14+ and a separately installed copy of Google's
-[Platform Tools](https://developer.android.com/tools/releases/platform-tools).
-[ADB](https://developer.android.com/tools/adb) supports host authorization, USB,
-paired wireless debugging, device selection, shell, screen capture and file copy.
-It grants broad access, including to other local processes using the same ADB
-server. Use only a trusted personal Mac and network. Disable debugging and revoke
-authorizations from Developer options when finished. Avoid legacy TCP port 5555.
-For wireless use the pairing and connection ports shown by Android. They can differ.
-Pairing remains in Google's tooling. No pairing data is stored by this app.
-
-Require deliberate connection before screen capture. Keep frames in memory.
-Pass serials and file transfers through Process arguments. Quote remote shell
-values and pass drafts via stdin. Use [common Android intents](https://developer.android.com/guide/components/intents-common)
-for drafts and dialing. Some OEM handlers ignore extras. Avoid automatic sends
-and calls. Use [scrcpy](https://github.com/Genymobile/scrcpy) only on request.
-Treat local executables as trusted dependencies. Release the Mac app separately
-from these tools, verify the DMG and hashes and disclose signing status following
-[Apple's distribution guidance](https://support.apple.com/en-us/102445).
-
-## Verification plan
-
-Check transport parsing, model preference, quote handling, number validation,
-file boundaries, screen coordinates and error paths. Exercise real ADB actions
-against an isolated Android emulator without making calls or sending messages.
-Inspect the Mac UI, verify the staged executable, mount and compare the DMG,
-then verify the remote tag, release and download. An emulator cannot validate
-Samsung-specific permissions, cable behavior, SIM, real wireless pairing or One UI.
+Distribution uses an ad-hoc signature and includes both license files. It does not
+assert Apple notarization, Microsoft approval, or hardware validation.
+See [Apple’s guidance](https://support.apple.com/en-us/102445).

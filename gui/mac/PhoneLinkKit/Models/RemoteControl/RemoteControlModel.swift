@@ -5,7 +5,7 @@ import PhoneLinkEngine
 
 /// The selected phone's remote-control setting: whether it may lock, sleep, restart or shut down
 /// this Mac. The Mac acts on the phone's request without asking, so the switch is the user's only
-/// control; it is on until the user turns it off, and offered only while it applies.
+/// control; each phone starts with this off, and offered only while it applies.
 ///
 /// Every value is the engine's: read when the engine starts and on every remote-control event, and
 /// read back after a change.

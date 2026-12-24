@@ -42,6 +42,10 @@ enum AboutPanel {
             credits.append(NSAttributedString(string: "\n\n", attributes: attributes))
         }
 
+        credits.append(NSAttributedString(
+            string: "Based on nnnlog/phone-link by Chansol Park (MIT)\n\n",
+            attributes: attributes.merging([.link: URL(string: "https://github.com/nnnlog/phone-link")!]) { $1 }
+        ))
         let notice = String(
             localized: "Phone Link for macOS is an independent project and is neither affiliated with, nor authorized, sponsored, or approved by, Microsoft Corporation."
         )

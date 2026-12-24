@@ -1,6 +1,6 @@
 //! The per-partner stop-and-wait sender, its per-partner state, and the constants of this layer.
 //!
-//! Per target partner: one priority queue (priority ascending, then `MessageId` ascending) and one
+//! Per target partner: one priority queue (lock stop first, then priority and `MessageId`) and one
 //! sender loop with exactly one fragment in flight. The loop takes an operation, takes its next
 //! fragment and — when fragments remain — re-enqueues the operation before sending, so messages to
 //! one partner interleave by priority and `MessageId`. A fragment try opens the hub connection,
@@ -76,6 +76,16 @@ impl SendOp {
         self.state.lock_or_panic()
     }
 
+    // The lock disconnect is a one-way platform message. Its completion
+    // cannot depend on a phone acknowledging an unrelated earlier fragment.
+    fn is_lock_stop(&self) -> bool {
+        self.message_type == MessageType::Platform
+            && self.priority == 0
+            && self.options.one_way
+            && self.options.skip_wake_if_not_connected
+            && self.options.skip_partner_ack
+    }
+
     fn is_finished(&self) -> bool {
         self.state().result.is_none()
     }
@@ -95,13 +105,13 @@ impl SendOp {
     }
 }
 
-/// Queue order: priority ascending, then `MessageId` ascending (`BinaryHeap` is a max-heap, so the
+/// Queue order: lock stop first, then priority and `MessageId` ascending (`BinaryHeap` is a max-heap, so the
 /// comparison is reversed).
 struct Queued(Arc<SendOp>);
 
 impl Queued {
-    fn key(&self) -> (u32, i32) {
-        (self.0.priority, self.0.message_id)
+    fn key(&self) -> (bool, u32, i32) {
+        (!self.0.is_lock_stop(), self.0.priority, self.0.message_id)
     }
 }
 
@@ -144,6 +154,7 @@ pub(super) struct Target {
     pub ids: Arc<TargetIds>,
     queue: Mutex<BinaryHeap<Queued>>,
     notify: Notify,
+    lock_stop: Notify,
     in_flight: Mutex<Option<AckSlot>>,
     /// Consecutive messages that ended `TimedOut` (the engine's partner-disconnect breaker).
     consecutive_timeouts: Mutex<u32>,
@@ -156,14 +167,32 @@ impl Target {
             ids,
             queue: Mutex::new(BinaryHeap::new()),
             notify: Notify::new(),
+            lock_stop: Notify::new(),
             in_flight: Mutex::new(None),
             consecutive_timeouts: Mutex::new(0),
         }
     }
 
     pub(super) fn push(&self, op: Arc<SendOp>) {
+        let stop = op.is_lock_stop();
         self.queue.lock_or_panic().push(Queued(op));
         self.notify.notify_one();
+        if stop {
+            self.lock_stop.notify_one();
+        }
+    }
+
+    // Only one sender reads this queue. Recheck it after a notification
+    // because the stop might already have been processed or cancelled.
+    async fn lock_stop_pending(&self) {
+        loop {
+            if self.queue.lock_or_panic().peek().is_some_and(|Queued(op)| {
+                op.is_lock_stop() && !op.cancel.is_cancelled()
+            }) {
+                return;
+            }
+            self.lock_stop.notified().await;
+        }
     }
 
     async fn next_op(&self) -> Arc<SendOp> {
@@ -361,6 +390,7 @@ impl DcgTransport {
 
             tokio::select! {
                 _ = op.cancel.cancelled() => return Err(DcgSendStatus::Canceled),
+                _ = target.lock_stop_pending() => return Err(DcgSendStatus::Canceled),
                 received = tokio::time::timeout(self.config.dcg.ack_timeout, &mut ack.rx) => match received {
                     Ok(Ok(received)) => return ack_result(received),
                     Ok(Err(_)) => {

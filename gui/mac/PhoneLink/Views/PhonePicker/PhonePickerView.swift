@@ -46,8 +46,9 @@ struct PhonePickerView: View {
                 }
             }
         }
-        .onAppear {
-            if choice == nil, controller.phones.count == 1 { choice = controller.phones.first?.id }
+        .onChange(of: controller.phones.map(\.id), initial: true) { _, ids in
+            if let choice, ids.contains(choice) { return }
+            choice = controller.phones.suggestedPhoneID
         }
     }
 }
@@ -58,7 +59,15 @@ struct PhoneChoiceRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(phone.name)
+            HStack {
+                Text(phone.name)
+                if phone.isGalaxyS26 {
+                    Image(systemName: "star.fill")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                        .accessibilityLabel("Galaxy S26")
+                }
+            }
             if let detail {
                 Text(detail)
                     .font(.caption)

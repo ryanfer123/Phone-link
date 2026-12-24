@@ -51,18 +51,7 @@ struct SignInView: View {
     }
 
     private var notice: some View {
-        VStack(spacing: 14) {
-            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 64, height: 64).accessibilityHidden(true)
-            Text("Connect Your Phone").font(.title2.weight(.semibold))
-            explanation(
-                "Phone Link registers this Mac with your Microsoft account as a Windows device so your phone can reach it. Microsoft does not offer a way to remove that registration. You can reset it later in Settings › Advanced."
-            )
-            Spacer(minLength: 0)
-            Button("Continue") { didSeeNotice = true }
-                .keyboardShortcut(.defaultAction)
-                .buttonStyle(.borderedProminent)
-        }
-        .padding(28)
+        GalaxyWelcome { didSeeNotice = true }
     }
 
     private func webView(_ signIn: WebSignIn) -> some View {
@@ -115,5 +104,55 @@ struct SignInView: View {
             Text(text).foregroundStyle(.secondary)
         }
         .font(.callout)
+    }
+}
+
+/// This page precedes the Microsoft web view. No device list or test pairing data is needed.
+struct GalaxyWelcome: View {
+    let proceed: () -> Void
+
+    var body: some View {
+        VStack(spacing: 18) {
+            Image(nsImage: NSApp.applicationIconImage)
+                .resizable().frame(width: 76, height: 76).accessibilityHidden(true)
+            VStack(spacing: 5) {
+                Text("Connect your Galaxy S26")
+                    .font(.system(size: 25, weight: .bold))
+                Text("Use Link to Windows on your phone.")
+                    .foregroundStyle(.secondary)
+            }
+            VStack(alignment: .leading, spacing: 16) {
+                row("wifi", "Join the same Wi-Fi network", "Keep your phone unlocked and nearby.")
+                row("gearshape", "Open Link to Windows", "On your Galaxy, go to Settings → Connected devices → Link to Windows and turn it on.")
+                row("qrcode.viewfinder", "Choose your phone or scan a code", "Sign in here with the same Microsoft account. Select your phone or pair a new one.")
+            }
+            .padding(18)
+            .background(.quaternary.opacity(0.55), in: RoundedRectangle(cornerRadius: 16))
+            Text("This independent app registers your Mac as a Windows device with Microsoft. Resetting the app may leave the device listed on your account.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            Button("Continue to Microsoft", action: proceed)
+                .keyboardShortcut(.defaultAction)
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+        }
+        .padding(.horizontal, 34)
+        .frame(width: 520, height: 600)
+    }
+
+    private func row(_ icon: String, _ title: LocalizedStringKey, _ detail: LocalizedStringKey) -> some View {
+        HStack(alignment: .top, spacing: 13) {
+            Image(systemName: icon)
+                .font(.title2).foregroundStyle(Color.accentColor)
+                .frame(width: 28, height: 26).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.headline)
+                Text(detail).foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }

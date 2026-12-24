@@ -58,6 +58,12 @@ async fn both_contracts_act_through_the_engine() {
     engine.start(None).await.expect("start sequence");
     w.connect_phone(|| engine.phone_connected()).await;
 
+    // A newly linked phone has no authority to control Mac power.
+    let remote = &engine.features().unwrap().remote_control;
+    let selected = engine.phone().unwrap();
+    assert!(!remote.phone(&selected).unwrap().unwrap().toggle);
+    remote.set_phone_toggle(&selected, true).unwrap();
+
     // The harness phone advertises no REMOTE_CONTROL: the engine refreshes the device list from the
     // cloud, still finds none, and answers FAILED.
     let lists_before = w.h.dcg.count("GetDeviceInfoList");

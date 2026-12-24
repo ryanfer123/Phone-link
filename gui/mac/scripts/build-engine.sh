@@ -47,7 +47,10 @@ BINDINGS=(
     phonelink_wallpaper
 )
 
-cargo_env=(env -i HOME="$HOME" USER="${USER:-}" PATH="$HOME/.cargo/bin:/usr/bin:/bin:/usr/sbin:/sbin")
+cargo_home="${CARGO_HOME:-$HOME/.cargo}"
+cargo_env=(env -i HOME="$HOME" USER="${USER:-}" CARGO_HOME="$cargo_home"
+    RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" PATH="$cargo_home/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+    CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-4}" CARGO_PROFILE_DEV_DEBUG=0)
 if ! "${cargo_env[@]}" which cargo >/dev/null; then
     echo "error: cargo is not on PATH or in ~/.cargo/bin" >&2
     exit 1
@@ -74,9 +77,9 @@ for arch in ${ARCHS:-$(uname -m)}; do
 
     cd "$engine_dir"
     if [ "$profile" = release ]; then
-        "${cargo_env[@]}" cargo rustc -p phonelink-engine --lib --crate-type staticlib --release --target "$triple" --target-dir target/app
+        "${cargo_env[@]}" cargo rustc --locked -p phonelink-engine --lib --crate-type staticlib --release --target "$triple" --target-dir target/app
     else
-        "${cargo_env[@]}" cargo rustc -p phonelink-engine --lib --crate-type staticlib --target "$triple" --target-dir target/app
+        "${cargo_env[@]}" cargo rustc --locked -p phonelink-engine --lib --crate-type staticlib --target "$triple" --target-dir target/app
     fi
     slices+=("target/app/$triple/$profile/libphonelink_engine.a")
 done
@@ -91,7 +94,7 @@ if ! cmp -s "$tmp/libphonelink_engine.a" "$lib_dir/libphonelink_engine.a"; then
 fi
 
 # Every slice exports the same uniffi items; the first one's are read.
-"${cargo_env[@]}" cargo run --quiet -p phonelink-engine --target-dir target/bindgen --features bindgen-cli --bin uniffi-bindgen -- \
+"${cargo_env[@]}" cargo run --locked --quiet -p phonelink-engine --target-dir target/bindgen --features bindgen-cli --bin uniffi-bindgen -- \
     generate --library "${slices[0]}" --language swift --out-dir "$tmp"
 
 for written in "$tmp"/*.swift; do

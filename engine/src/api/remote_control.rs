@@ -12,7 +12,7 @@ use super::{FeatureApiError, core_of, features_of, selected_phone};
 /// What the remote-control setting shows for the selected phone.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
 pub struct RemoteControlPhoneState {
-    /// The per-phone toggle (default on).
+    /// The per-phone toggle (default off).
     pub toggle: bool,
     /// The toggle applies: the phone supports remote control and remote control is on on this computer.
     pub applicable: bool,

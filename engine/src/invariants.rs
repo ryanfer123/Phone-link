@@ -26,7 +26,12 @@ fn configuration_defaults_are_unchanged() {
     let config = crate::config::EngineConfig::default();
     let production = crate::config::EngineConfig::production();
     let dump = format!("default:\n{config:#?}\n\nproduction:\n{production:#?}\n");
-    check_golden("config.txt", &with_home_as_placeholder(&dump));
+    // macOS assigns each user a different temp directory. Keep the actual leaf
+    // in the comparison so a change to the default storage layout still fails.
+    let temp = std::env::temp_dir();
+    let prefix = format!("\"{}/", temp.display().to_string().trim_end_matches('/'));
+    let normalized = dump.replace(&prefix, "\"$TMPDIR/");
+    check_golden("config.txt", &with_home_as_placeholder(&normalized));
 }
 
 /// Writes the home folder in `dump` as `$HOME`, because the defaults derive the received-files folder
