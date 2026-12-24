@@ -1,0 +1,10 @@
+.build/
+.swiftpm/
+.qa/
+dist/
+.DS_Store
+*.appxbundle
+*.msix
+*.appx
+*.dmg
+*.xcuserstate
