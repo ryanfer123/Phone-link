@@ -24,6 +24,24 @@ python3 -I engine/scripts/log_calls.py
 gui/mac/scripts/check-strings.sh
 ```
 
+## Mac app and release image
+
+Xcode reported **492 tests across 57 suites passed** on Apple silicon using the Debug app and release Rust engine. Together with the engine suite, **2,474 tests passed**. The Release app launched on the build Mac and displayed the setup interface. Testing stopped before Microsoft sign-in.
+
+The universal release was built separately from the test run. Run these steps sequentially because both Xcode builds can update the same engine library.
+
+```sh
+xcodebuild -project gui/mac/PhoneLink.xcodeproj -scheme PhoneLink -configuration Debug \
+  -derivedDataPath "$PWD/gui/mac/build/TestDerivedData" -destination platform=macOS,arch=arm64 \
+  ENGINE_PROFILE=release CARGO_BUILD_JOBS=3 -jobs 3 test
+./script/build_and_run.sh --release
+./script/verify-dmg.sh dist/PhoneLink-0.6.1.dmg
+```
+
+The local DMG passed SHA-256 and disk image verification. The verification script mounted it read-only, checked the application identifier, version, update repository, Applications link and license files, verified the ad-hoc signature and confirmed both arm64 and x86_64 slices. These checks do not establish notarization or Intel runtime behavior.
+
+The release image `PhoneLink-0.6.1.dmg` is 35,443,200 bytes. Its SHA-256 is `18a64231c02bd3400944c980cd46c71ca0ac7ad75c46f40880398ce65989e95f`. The digest identifies this particular image. Rebuilding can produce different bytes.
+
 ## Physical acceptance checks still needed
 
 There was no physical Galaxy S26 connected for the release. An Android emulator used for an earlier ADB experiment did not test the Link to Windows implementation. A successful offline test does not establish live account or Samsung compatibility.
