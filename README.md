@@ -18,8 +18,16 @@ Use **Settings → Connected devices → Link to Windows** on your Samsung Galax
 
 ```sh
 cd ~/Downloads
-shasum -a 256 -c PhoneLink-0.6.1.dmg.sha256
+shasum -a 256 -c PhoneLink-0.6.2.dmg.sha256
 ```
+
+## Browse this Mac from your phone
+
+Select **Overview** to check the session, battery and phone status. The picture below uses sample data.
+
+<img src="docs/overview.png" width="560" alt="Overview with a sample Galaxy S26, live status, battery ring and both file transfer controls">
+
+For a single transfer, click **Choose Files**. To browse your home folder from the Galaxy, click **Start Sharing** and follow the [Samsung My Files setup guide](docs/HomeShare.md). This uses a separate read-only SFTP connection. The first local client with the temporary password can download private and hidden files in your accessible home folder. Sharing is off by default and stops after 15 minutes or when you leave Overview.
 
 ## What to expect
 
@@ -38,7 +46,7 @@ The app uses a Microsoft sign-in page inside a WebKit window, the Mac login Keyc
 
 ## Build and test
 
-Use full Xcode 26 or later and stable Rust installed with rustup. The build uses the pinned Cargo lockfile. No Windows bundle is needed.
+Use full Xcode 26 or later, Go 1.26 or later and stable Rust installed with rustup. The build uses the pinned Cargo lockfile. No Windows bundle is needed.
 
 ```sh
 rustup target add aarch64-apple-darwin x86_64-apple-darwin

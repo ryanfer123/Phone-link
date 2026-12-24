@@ -3,6 +3,7 @@ import Observation
 
 /// The main window's sections (its sidebar).
 public enum AppSection: String, CaseIterable, Identifiable, Sendable {
+    case overview
     case notifications
     case messages
     /// The phone's recent calls; listed only for an Android phone that has calling.
@@ -17,6 +18,7 @@ public enum AppSection: String, CaseIterable, Identifiable, Sendable {
 
     public var title: String {
         switch self {
+        case .overview: String(localized: "Overview")
         case .messages: String(localized: "Messages")
         case .calls: String(localized: "Calls")
         case .contacts: String(localized: "Contacts")
@@ -29,6 +31,7 @@ public enum AppSection: String, CaseIterable, Identifiable, Sendable {
     /// SF Symbol of the sidebar row.
     public var symbol: String {
         switch self {
+        case .overview: "rectangle.grid.2x2"
         case .messages: "message"
         case .calls: "phone"
         case .contacts: "person.crop.circle"
@@ -62,7 +65,7 @@ public enum SettingsPane: String, CaseIterable, Sendable {
 @MainActor
 @Observable
 public final class AppNavigator {
-    public var section: AppSection = .messages
+    public var section: AppSection = .overview
     /// A conversation to show (a message notification was clicked).
     public var conversationRequest: Int64?
     /// A person to write to (a contact's Message button): their conversation, else a new message.

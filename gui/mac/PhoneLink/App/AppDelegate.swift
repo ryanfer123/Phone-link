@@ -15,6 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let hub: EngineEventHub
     let navigator: AppNavigator
     let edges: SystemEdges
+    let share = HomeShare()
     let controller: EngineController
     let notifications: NotificationsModel
     let deviceStatus: DeviceStatusModel
@@ -203,7 +204,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         controller.onBringWindowForward = { [weak self] _ in self?.showMainWindow() }
 
         hub.onEvent { [weak self] event in
-            if case .webSignInRequested = event { self?.showSignInWindow() }
+            switch event {
+            case .webSignInRequested:
+                self?.share.stop()
+                self?.showSignInWindow()
+            case .phoneSession(false, _), .phoneUnlinked, .accountRemoved, .allFeaturesDisabled(true), .phoneChanged:
+                self?.share.stop()
+            default: break
+            }
         }
         hub.onStart { [weak self] in self?.signInWindow?.close() }
     }
@@ -228,6 +236,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func environments<V: View>(_ view: V) -> some View {
         view
             .environment(controller)
+            .environment(share)
             .environment(navigator)
             .environment(notifications)
             .environment(deviceStatus)
@@ -296,6 +305,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         connectedCamera.activateExtension()
         controller.start()
         updates.start()
+        if CommandLine.arguments.contains("--check-link") {
+            Task { await checkLink() }
+        }
 
         if UserDefaults.standard.object(forKey: PreferenceKeys.showWindowAtLaunch) as? Bool ?? true {
             showMainWindow()
@@ -333,6 +345,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard !terminationRequested else { return .terminateLater }
         terminationRequested = true
+        share.stop()
 
         Task {
             await controller.stop()
@@ -354,7 +367,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func observeSystemEvents() {
         let workspace = NSWorkspace.shared.notificationCenter
-        observe(workspace, NSWorkspace.willSleepNotification) { $0.systemEvent(.willSleep) }
+        observe(workspace, NSWorkspace.willSleepNotification) { [weak self] controller in
+            self?.share.stop()
+            controller.systemEvent(.willSleep)
+        }
         observe(workspace, NSWorkspace.didWakeNotification) { $0.systemEvent(.didWake) }
 
         // AppKit suspends distributed notifications while the app is not active — nearly always, for a
@@ -378,6 +394,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func screenLocked(_ notification: Notification) {
+        share.stop()
         controller.systemEvent(.screenLocked)
     }
 

@@ -15,6 +15,12 @@ struct MainWindow: View {
         Group {
             if controller.phase == .running {
                 switch navigator.section {
+                case .overview:
+                    NavigationSplitView {
+                        Sidebar(selection: $navigator.section)
+                    } detail: {
+                        LinkOverview()
+                    }
                 case .messages:
                     NavigationSplitView {
                         Sidebar(selection: $navigator.section)
@@ -89,7 +95,7 @@ private struct Sidebar: View {
             case .calls: calls.isViewVisible
             case .contacts: contacts.isViewVisible
             case .apps: phoneApps.isViewVisible
-            case .notifications, .messages, .photos: true
+            case .overview, .notifications, .messages, .photos: true
             }
         }
     }
@@ -133,7 +139,7 @@ private struct Sidebar: View {
         case .messages: messages.unreadCount
         case .notifications: notifications.badgeCount
         case .calls: calls.badgeCount
-        case .contacts, .photos, .apps: 0
+        case .overview, .contacts, .photos, .apps: 0
         }
     }
 }

@@ -1,4 +1,4 @@
-Phone Link for Mac • Galaxy S26 edition • 0.6.1
+Phone Link for Mac • Galaxy S26 edition • 0.6.2
 
 This independent client uses the Link to Windows feature built into One UI.
 It is based on Chansol Park’s MIT-licensed nnnlog/phone-link project.
@@ -27,6 +27,16 @@ No USB debugging, companion APK, or Windows VM is needed. Keep the app
 running. Bluetooth call audio stays on the phone or its headset. The Mac
 webcam extension requires a separate provisioning profile and is unavailable
 in this build. Live pairing with a physical Galaxy S26 remains unverified.
+
+Browse your Mac from the Galaxy
+1. Wait for Live in Overview. Click Start Sharing and review the warning.
+2. On trusted Wi-Fi, open Samsung My Files → Network storage → Add → SFTP.
+   Enter the server, port, username and temporary password from Overview.
+   Compare the fingerprint if asked. Never use your Mac login password.
+3. Keep Overview open. The first device to sign in can read and download
+   your entire accessible home folder, including hidden files. This separate
+   SFTP connection uses its own password. Only share it with your phone.
+4. Click Stop Sharing when done. Access expires after 15 minutes.
 
 Source, limitations and troubleshooting
 https://github.com/ryanfer123/Phone-link

@@ -283,6 +283,7 @@
 			buildConfigurationList = D000000000000000000000C3;
 			buildPhases = (
 				D00000000000000000000073 /* Sources */,
+				E00000000000000000000001 /* Home Share */,
 				D00000000000000000000083 /* Frameworks */,
 				D00000000000000000000091 /* Resources */,
 				D00000000000000000000095 /* Embed Foundation Extensions */,
@@ -522,6 +523,17 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/bash;
 			shellScript = "\"$SRCROOT/scripts/build-engine.sh\"\n";
+		};
+		E00000000000000000000001 /* Home Share */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = ();
+			name = "Build read-only home share";
+			outputPaths = ("$(TARGET_BUILD_DIR)/$(CONTENTS_FOLDER_PATH)/Helpers/PhoneLinkHome",);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/bash;
+			shellScript = "\"$SRCROOT/scripts/build-home-share.sh\"";
 		};
 /* End PBXShellScriptBuildPhase section */
 

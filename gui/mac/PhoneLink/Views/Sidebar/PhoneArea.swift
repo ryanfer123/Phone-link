@@ -99,7 +99,10 @@ private struct PhoneHeader: View {
             VStack(alignment: .leading, spacing: 4) {
                 PhoneNameMenu()
                 if controller.connected, let summary = deviceStatus.summary {
-                    StatusLine(summary: summary)
+                    HStack(spacing: 7) {
+                        Circle().fill(.green).frame(width: 7, height: 7).accessibilityLabel("Connected")
+                        StatusLine(summary: summary)
+                    }
                 } else {
                     ConnectionLine()
                 }
@@ -151,7 +154,7 @@ private struct PhoneNameMenu: View {
         .menuStyle(.button)
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
-        .fixedSize()
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -208,6 +211,9 @@ private struct ConnectionLine: View {
         HStack(spacing: 5) {
             if controller.allFeaturesDisabled {
                 Text("Link to Windows is turned off")
+            } else if controller.connected {
+                Circle().fill(.green).frame(width: 7, height: 7)
+                Text("Connected")
             } else if controller.phone == nil {
                 ProgressView().controlSize(.mini)
                 Text("Connecting…")

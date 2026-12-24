@@ -438,6 +438,12 @@ public final class EngineController {
 public extension PhoneChoice {
     /// The account may use a personal nickname and expose only a regional hardware code.
     var isGalaxyS26: Bool {
+        GalaxyModel.matches(name: name, model: model)
+    }
+}
+
+public enum GalaxyModel {
+    public static func matches(name: String, model: String?) -> Bool {
         [model, name].compactMap { $0 }.contains { field in
             let normalized = field.uppercased().replacingOccurrences(of: "_", with: "-")
             return normalized.hasPrefix("SM-S942") ||

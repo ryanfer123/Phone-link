@@ -1,0 +1,200 @@
+import SwiftUI
+import PhoneLinkEngine
+import PhoneLinkKit
+
+struct LinkOverview: View {
+    @Environment(EngineController.self) private var controller
+    @Environment(DeviceStatusModel.self) private var status
+    @Environment(AppNavigator.self) private var navigator
+    @Environment(FileTransferModel.self) private var files
+    @Environment(HomeShare.self) private var share
+
+    var body: some View {
+        let connected = controller.connected && !controller.allFeaturesDisabled
+        let live = connected && status.summary != nil
+        ScrollView {
+            OverviewPanel(
+                name: controller.phone?.name ?? "Phone",
+                model: controller.phone?.model,
+                connected: connected, live: live,
+                battery: live ? status.summary?.batteryPercent.map(Int.init) : nil,
+                charging: status.lines.first(where: { $0.id == .battery })?.symbol.contains("bolt") == true,
+                canSend: connected && files.canSend, share: share,
+                reconnect: controller.refresh, send: navigator.showSendFiles
+            )
+            .padding(28)
+            .frame(maxWidth: 850)
+            .frame(maxWidth: .infinity)
+        }
+        .navigationTitle("Overview")
+        .onDisappear { share.stop() }
+        .onChange(of: live) { _, active in if !active { share.stop() } }
+    }
+}
+
+/// Presentation-only inputs keep previews independent of cached phone content.
+struct OverviewPanel: View {
+    let name: String
+    let model: String?
+    let connected: Bool
+    let live: Bool
+    let battery: Int?
+    let charging: Bool
+    let canSend: Bool
+    let share: HomeShare
+    let reconnect: () -> Void
+    let send: () -> Void
+
+    @State private var revealed = false
+    @State private var confirm = false
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            HStack(spacing: 20) {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 6) {
+                        Circle().fill(live ? Color.mint : Color.orange).frame(width: 8, height: 8)
+                        Text(live ? "Live" : connected ? "Waiting for status" : "Offline")
+                            .fontWeight(.semibold)
+                        Text("·  Link to Windows").foregroundStyle(.secondary)
+                    }
+                    Text(name).font(.system(size: 28, weight: .bold, design: .rounded))
+                        .lineLimit(2).truncationMode(.middle).textSelection(.enabled)
+                    if let model, model != name, !model.isEmpty {
+                        Text(model).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                }
+                Spacer(minLength: 0)
+                ZStack {
+                    Circle().stroke(.primary.opacity(0.08), lineWidth: 7)
+                    if let battery {
+                        Circle().trim(from: 0, to: CGFloat(min(max(battery, 0), 100)) / 100)
+                            .stroke(AngularGradient(colors: [.blue, .teal, .mint, .blue], center: .center),
+                                    style: StrokeStyle(lineWidth: 7, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                        VStack(spacing: 2) {
+                            Text("\(battery)%").font(.title2.bold()).monospacedDigit()
+                            Text(charging ? "Charging" : "Battery").font(.caption).foregroundStyle(.secondary)
+                        }
+                    } else {
+                        Image(systemName: connected ? "iphone" : "iphone.slash").font(.largeTitle).foregroundStyle(.secondary)
+                    }
+                }
+                .frame(width: 90, height: 90)
+                .accessibilityElement(children: .combine)
+            }
+            .padding(24)
+            .background(LinearGradient(colors: [.blue.opacity(0.14), .teal.opacity(0.09)],
+                                       startPoint: .topLeading, endPoint: .bottomTrailing),
+                        in: RoundedRectangle(cornerRadius: 20))
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Connection").font(.title3.bold())
+                HStack(spacing: 14) {
+                    step("Phone selected", done: true)
+                    step("Session connected", done: connected)
+                    step("Live status", done: live)
+                }
+                if !live {
+                    HStack {
+                        Text(connected ? "Waiting for a fresh update from your phone." :
+                            "Open Link to Windows on your phone and check that both devices are on the same Wi-Fi.")
+                            .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        Spacer()
+                        if !connected { Button("Reconnect", action: reconnect) }
+                    }
+                }
+            }
+            Divider()
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Files").font(.title3.bold())
+                HStack(spacing: 14) {
+                    icon("arrow.up.doc")
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Send to phone").font(.headline)
+                        Text(canSend ? "Choose files to send with Link to Windows." : "File transfer is currently unavailable.")
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button("Choose Files…", action: send).disabled(!canSend)
+                }
+                Divider().padding(.leading, 52)
+                HStack(alignment: .center, spacing: 14) {
+                    icon("folder.badge.person.crop")
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Browse this Mac").font(.headline)
+                        Text("Home folder · Read-only · 15 minutes").foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    if share.running {
+                        Button("Stop Sharing", role: .destructive) { share.stop() }
+                    } else {
+                        Button("Start Sharing…") { confirm = true }.buttonStyle(.borderedProminent).disabled(!live)
+                    }
+                }
+                if let details = share.details {
+                    session(details)
+                } else if share.running {
+                    ProgressView().controlSize(.small)
+                } else if share.failed {
+                    Text("Couldn’t start sharing. Check your local Wi-Fi connection and try again.").foregroundStyle(.orange)
+                } else {
+                    Text(live ? "Use Samsung My Files to download files over SFTP. Sharing is off." :
+                            "Sharing is off. A live phone connection is required.")
+                        .foregroundStyle(.secondary).font(.callout)
+                }
+            }
+        }
+        .onChange(of: share.running) { _, _ in revealed = false }
+        .alert("Share your entire home folder?", isPresented: $confirm) {
+            Button("Cancel", role: .cancel) {}
+            Button("Start Sharing") { if live { share.start() } }
+        } message: {
+            Text("The first local device using the temporary password can read and download your files, including hidden and private files. Use trusted Wi-Fi and keep the password private. Sharing stops when you leave Overview, lock this Mac, disconnect or reach 15 minutes.")
+        }
+    }
+
+    private func step(_ title: LocalizedStringKey, done: Bool) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: done ? "checkmark.circle.fill" : "circle.dashed")
+                .foregroundStyle(done ? Color.teal : .secondary)
+                .accessibilityLabel(done ? "Complete" : "Pending")
+            Text(title).font(.callout.weight(.medium))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func icon(_ symbol: String) -> some View {
+        Image(systemName: symbol).font(.system(size: 18, weight: .medium))
+            .foregroundStyle(Color.accentColor).frame(width: 38, height: 38)
+            .background(Color.accentColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
+            .accessibilityHidden(true)
+    }
+
+    private func session(_ details: HomeShare.Details) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Label("Sharing · Read-only", systemImage: "lock.fill").font(.headline)
+                Spacer()
+                Text(share.expiry, style: .timer).monospacedDigit().fixedSize()
+            }
+            Text("On your Galaxy, open My Files → Network storage → Add → SFTP. Compare the server fingerprint if prompted. Keep Overview open.")
+                .fixedSize(horizontal: false, vertical: true)
+            Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 7) {
+                GridRow { Text("Server"); Text(verbatim: details.address).monospaced() }
+                GridRow { Text("Port"); Text(verbatim: String(details.port)).monospaced() }
+                GridRow { Text("Username"); Text(verbatim: "galaxy").monospaced() }
+                GridRow {
+                    Text("Password")
+                    HStack {
+                        Text(verbatim: revealed ? details.password : "••••••••••••••••").monospaced().privacySensitive()
+                        Button(revealed ? "Hide" : "Reveal") { revealed.toggle() }
+                    }
+                }
+                GridRow { Text("Fingerprint"); Text(verbatim: details.fingerprint).font(.caption.monospaced()) }
+            }
+        }
+        .padding(16)
+        .background(Color.teal.opacity(scheme == .dark ? 0.14 : 0.08), in: RoundedRectangle(cornerRadius: 13))
+    }
+}

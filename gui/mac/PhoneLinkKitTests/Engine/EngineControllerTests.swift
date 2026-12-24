@@ -513,3 +513,15 @@ struct GalaxyPickerTests {
         #expect([phone("Other")].suggestedPhoneID == "Other")
     }
 }
+
+@MainActor
+struct OverviewNavigationTests {
+    @Test func freshWindowOpensOnOverviewAndMessageRequestsStillNavigate() {
+        let navigator = AppNavigator()
+        #expect(navigator.section == .overview)
+        #expect(AppSection.allCases.first == .overview)
+        navigator.showConversation(75)
+        #expect(navigator.section == .messages)
+        #expect(navigator.conversationRequest == 75)
+    }
+}

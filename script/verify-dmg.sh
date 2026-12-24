@@ -25,4 +25,12 @@ for item in 'License - upstream.txt' 'License.txt' 'Start Here.txt'; do test -s 
 codesign --verify --deep --strict --all-architectures --verbose=2 "$app"
 archs=$(lipo -archs "$app/Contents/MacOS/PhoneLink")
 [[ " $archs " == *" arm64 "* && " $archs " == *" x86_64 "* ]]
+if [[ "$version" != 0.6.1 ]]; then
+    helper="$app/Contents/Helpers/PhoneLinkHome"
+    test -x "$helper"
+    test -s "$app/Contents/Resources/HomeShare-Licenses.txt"
+    codesign --verify --strict --all-architectures "$helper"
+    slices=$(lipo -archs "$helper")
+    [[ " $slices " == *" arm64 "* && " $slices " == *" x86_64 "* ]]
+fi
 echo "Verified PhoneLink $version for arm64 and x86_64"
