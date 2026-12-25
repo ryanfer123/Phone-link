@@ -10,6 +10,8 @@ struct MainWindow: View {
     @Environment(EngineController.self) private var controller
     @Environment(AppNavigator.self) private var navigator
 
+    @Environment(\.accessibilityReduceMotion) private var reduced
+
     var body: some View {
         @Bindable var navigator = navigator
         Group {
@@ -73,6 +75,7 @@ struct MainWindow: View {
         // Room for the sidebar, a list and a readable conversation; and for the phone area, four
         // sections, a transfer and what plays, all at once.
         .frame(minWidth: 1000, minHeight: 640)
+        .animation(reduced ? nil : .easeInOut(duration: 0.19), value: navigator.section)
     }
 }
 

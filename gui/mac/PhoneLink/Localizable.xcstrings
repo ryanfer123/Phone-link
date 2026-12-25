@@ -1,6 +1,596 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Galaxy S26 edition" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Galaxy S26 에디션"
+          }
+        }
+      }
+    },
+    "Designed and made by Ryan Fernandes" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "디자인 및 제작 Ryan Fernandes"
+          }
+        }
+      }
+    },
+    "Version %@ (build %@)" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "버전 %@ (빌드 %@)"
+          }
+        }
+      }
+    },
+    "Licenses" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "라이선스"
+          }
+        }
+      }
+    },
+    "Upstream license" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "원본 프로젝트 라이선스"
+          }
+        }
+      }
+    },
+    "File sharing licenses" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파일 공유 라이선스"
+          }
+        }
+      }
+    },
+    "Independent software for macOS. Unaffiliated with Microsoft or Samsung." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microsoft 및 삼성과 무관한 독립 macOS 소프트웨어입니다."
+          }
+        }
+      }
+    },
+    "Phone alert received this session" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이번 실행 중 휴대폰 알림을 받음"
+          }
+        }
+      }
+    },
+    "No phone alert confirmed this session" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이번 실행 중 확인된 휴대폰 알림 없음"
+          }
+        }
+      }
+    },
+    "Sync new photos to Google Drive?" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 사진을 Google Drive에 동기화할까요?"
+          }
+        }
+      }
+    },
+    "Start Sync" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "동기화 시작"
+          }
+        }
+      }
+    },
+    "New images shared by Link to Windows, including screenshots and embedded location data, will go to My Drive → Phone Link → Photos. Drive may cache streamed files. Older photos stay manual. Deleting a photo on either side does not delete the other copy." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Windows와 연결에서 공유하는 새 이미지가 스크린샷과 위치 정보를 포함해 내 드라이브 → Phone Link → Photos에 저장됩니다. Drive에서 스트리밍한 파일을 캐시할 수 있습니다. 이전 사진은 직접 추가해야 합니다. 한쪽에서 사진을 삭제해도 다른 쪽의 사본은 유지됩니다."
+          }
+        }
+      }
+    },
+    "Photo library" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진 보관함"
+          }
+        }
+      }
+    },
+    "Google Drive" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Drive"
+          }
+        }
+      }
+    },
+    "Add to Drive" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drive에 추가"
+          }
+        }
+      }
+    },
+    "Stop Sync" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "동기화 중지"
+          }
+        }
+      }
+    },
+    "Sync New Photos" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 사진 동기화"
+          }
+        }
+      }
+    },
+    "Sync new photos to My Drive" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 사진을 내 드라이브에 동기화"
+          }
+        }
+      }
+    },
+    "Photo sync options" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진 동기화 옵션"
+          }
+        }
+      }
+    },
+    "· %lld left" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· %lld개 남음"
+          }
+        }
+      }
+    },
+    "%lld in Drive" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drive에 %lld개"
+          }
+        }
+      }
+    },
+    "Select older photos to add them" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추가할 이전 사진을 선택하세요"
+          }
+        }
+      }
+    },
+    "Adding to Drive…" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drive에 추가하는 중…"
+          }
+        }
+      }
+    },
+    "Photo sync is off" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진 동기화가 꺼져 있음"
+          }
+        }
+      }
+    },
+    "Waiting for phone" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "휴대폰 대기 중"
+          }
+        }
+      }
+    },
+    "Checking Drive…" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drive 확인 중…"
+          }
+        }
+      }
+    },
+    "New photos sync to Drive" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 사진을 Drive에 동기화"
+          }
+        }
+      }
+    },
+    "Allow photo access on your phone" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "휴대폰에서 사진 접근을 허용하세요"
+          }
+        }
+      }
+    },
+    "Some photos need another try" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일부 사진은 다시 시도해야 합니다"
+          }
+        }
+      }
+    },
+    "Check Google Drive for desktop" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "데스크톱용 Google Drive를 확인하세요"
+          }
+        }
+      }
+    },
+    "Your Drive library" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drive 사진 보관함"
+          }
+        }
+      }
+    },
+    "New photos will appear here when your phone connects. Select older photos in Phone and choose Add to Drive." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "휴대폰이 연결되면 새 사진이 여기에 표시됩니다. 이전 사진은 휴대폰 탭에서 선택한 후 Drive에 추가하세요."
+          }
+        }
+      }
+    },
+    "Turn on sync for new photos or select photos in Phone and choose Add to Drive." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 사진 동기화를 켜거나 휴대폰 탭에서 사진을 선택하여 Drive에 추가하세요."
+          }
+        }
+      }
+    },
+    "Thumbnail size" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "축소판 크기"
+          }
+        }
+      }
+    },
+    "Couldn’t load photo" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진을 불러올 수 없습니다"
+          }
+        }
+      }
+    },
+    "Library" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "보관함"
+          }
+        }
+      }
+    },
+    "Zoom" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "확대 및 축소"
+          }
+        }
+      }
+    },
+    "Previous photo" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이전 사진"
+          }
+        }
+      }
+    },
+    "%lld of %lld" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld / %lld"
+          }
+        }
+      }
+    },
+    "Next photo" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음 사진"
+          }
+        }
+      }
+    },
+    "Allow on phone" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "휴대폰에서 허용"
+          }
+        }
+      }
+    },
+    "Turn on" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "켜기"
+          }
+        }
+      }
+    },
+    "Check Mac alerts" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac 알림 확인"
+          }
+        }
+      }
+    },
+    "List only" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "목록에만 표시"
+          }
+        }
+      }
+    },
+    "Banners enabled" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "배너 켜짐"
+          }
+        }
+      }
+    },
+    "Open on Mac" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac에서 열기"
+          }
+        }
+      }
+    },
+    "Mac notification test" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac 알림 테스트"
+          }
+        }
+      }
+    },
+    "This alert came from Phone Link on your Mac. Phone alerts are checked separately." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 알림은 Mac의 Phone Link에서 보냈습니다. 휴대폰 알림은 별도로 확인하세요."
+          }
+        }
+      }
+    },
+    "Link to Windows access" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Windows와 연결 접근 권한"
+          }
+        }
+      }
+    },
+    "Show on this Mac" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 Mac에 표시"
+          }
+        }
+      }
+    },
+    "macOS banners" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 배너"
+          }
+        }
+      }
+    },
+    "Default app banners" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앱 배너 기본 설정"
+          }
+        }
+      }
+    },
+    "Mac Settings" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac 설정"
+          }
+        }
+      }
+    },
+    "Mac test delivered" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac 테스트 알림 전송됨"
+          }
+        }
+      }
+    },
+    "Delivery not confirmed" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "전송 미확인"
+          }
+        }
+      }
+    },
+    "Test Mac Alert" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac 알림 테스트"
+          }
+        }
+      }
+    },
+    "Delivery checks" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "알림 전송 확인"
+          }
+        }
+      }
+    },
+    "A test alert checks this Mac only. For a phone test, leave Phone Link running in the background and receive a new alert from an unmuted app. Focus can silence banners." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "테스트 알림은 이 Mac만 확인합니다. 휴대폰을 테스트하려면 Phone Link를 백그라운드에서 실행한 상태로 알림이 켜진 앱에서 새 알림을 받으세요. 집중 모드에서는 배너가 표시되지 않을 수 있습니다."
+          }
+        }
+      }
+    },
+    "Unavailable" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용할 수 없음"
+          }
+        }
+      }
+    },
     "Receive from phone" : {
       "localizations" : {
         "ko" : {

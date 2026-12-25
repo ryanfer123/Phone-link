@@ -20,6 +20,7 @@ struct SettingsNotificationsPane: View {
                     .disabled(!model.showsPhoneNotifications)
             }
             .disabled(!model.isAvailable)
+            AlertDeliverySection()
             if let state = model.notificationsState {
                 // Per-app settings apply only while the phone reports its apps.
                 if state.appListSupported {

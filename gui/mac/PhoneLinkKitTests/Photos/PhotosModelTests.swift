@@ -1316,6 +1316,8 @@ private final class PhotosFakeApi: PhotosApiProtocol, @unchecked Sendable {
     func viewerItemShown(id: Int64) throws { record(.viewerItemShown(id)) }
     func viewerClosed() throws { record(.viewerClosed) }
 
+    func imageForSync(phoneId: String, id: Int64, modifiedMs: Int64) async throws -> Data? { nil }
+
     func fullImageForAction(id: Int64, action: PhotoAction) async throws -> Data? {
         record(.fullImageForAction(id, action))
 

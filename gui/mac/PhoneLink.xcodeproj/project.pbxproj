@@ -733,7 +733,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSUIElement = YES;
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Phone Link uses Bluetooth to pair with your phone, to connect to it directly for the features that work over Bluetooth, and to check whether it's connected to this Mac.";
-				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Chansol Park (nlog)";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Galaxy S26 edition © 2026 Ryan Fernandes. See included licenses.";
 				INFOPLIST_KEY_NSLocationUsageDescription = "Phone Link looks for your phone's hotspot among nearby Wi-Fi networks, which macOS shows only to apps allowed to use Location Services.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Phone Link looks for your phone's hotspot among nearby Wi-Fi networks, which macOS shows only to apps allowed to use Location Services.";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -767,7 +767,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSUIElement = YES;
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Phone Link uses Bluetooth to pair with your phone, to connect to it directly for the features that work over Bluetooth, and to check whether it's connected to this Mac.";
-				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Chansol Park (nlog)";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Galaxy S26 edition © 2026 Ryan Fernandes. See included licenses.";
 				INFOPLIST_KEY_NSLocationUsageDescription = "Phone Link looks for your phone's hotspot among nearby Wi-Fi networks, which macOS shows only to apps allowed to use Location Services.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Phone Link looks for your phone's hotspot among nearby Wi-Fi networks, which macOS shows only to apps allowed to use Location Services.";
 				LD_RUNPATH_SEARCH_PATHS = (

@@ -1,7 +1,8 @@
-Phone Link for Mac • Galaxy S26 edition • 0.6.2
+Phone Link for Mac • Galaxy S26 edition • 0.6.3
 
 This independent client uses the Link to Windows feature built into One UI.
-It is based on Chansol Park’s MIT-licensed nnnlog/phone-link project.
+Galaxy S26 edition designed and made by Ryan Fernandes.
+See the included licenses for upstream and third-party notices.
 Microsoft and Samsung do not endorse this fork.
 
 Install on macOS 14 or newer
@@ -26,7 +27,21 @@ Connect your Galaxy S26
 No USB debugging, companion APK, or Windows VM is needed. Keep the app
 running. Bluetooth call audio stays on the phone or its headset. The Mac
 webcam extension requires a separate provisioning profile and is unavailable
-in this build. Live pairing with a physical Galaxy S26 remains unverified.
+in this build. A paired S26 reconnected successfully. Fresh QR enrollment
+has only been simulated.
+
+Get phone alerts on this Mac
+1. Enable notification access for Link to Windows on the Galaxy.
+2. Check Settings → Notifications → Delivery checks in Phone Link.
+   Allow banners for PhoneLink in macOS. Test Mac Alert checks this Mac only.
+3. With Phone Link in the background, receive a new alert on your phone.
+
+View photos in Google Drive
+1. Connect one Google Drive for desktop account and use streaming.
+2. In Photos, choose Sync New Photos. New shared images, including
+   screenshots and embedded metadata, go to My Drive → Phone Link → Photos.
+3. Open the Google Drive tab. To add older photos, select them in Phone
+   and choose Add to Drive. Drive may cache files. Deletions stay separate.
 
 Browse your Mac from the Galaxy
 1. Wait for Live in Overview. Click Start Sharing and review the warning.

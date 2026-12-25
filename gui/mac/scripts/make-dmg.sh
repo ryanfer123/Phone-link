@@ -33,6 +33,7 @@ ln -s /Applications "$staging/Applications"
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
 cp "$root/LICENSE.upstream" "$staging/License - upstream.txt"
 cp "$root/LICENSE" "$staging/License.txt"
+cp "$root/engine/vendor/postcard-1.1.3/LICENSE-MIT" "$staging/License - Postcard.txt"
 cp "$root/docs/Start.txt" "$staging/Start Here.txt"
 
 mkdir -p "$out_dir"

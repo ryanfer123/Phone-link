@@ -57,6 +57,7 @@ struct OverviewPanel: View {
     let configure: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    @State private var appeared = false
     @State private var revealed = false
     @State private var confirm = false
     @Environment(\.colorScheme) private var scheme
@@ -78,10 +79,14 @@ struct OverviewPanel: View {
                     }
                 }
                 Spacer(minLength: 0)
+                ViewThatFits(in: .horizontal) {
+                    GalaxyArtwork(live: live, appeared: appeared)
+                    Color.clear.frame(width: 0, height: 0)
+                }
                 ZStack {
                     Circle().stroke(.primary.opacity(0.08), lineWidth: 7)
                     if let battery {
-                        Circle().trim(from: 0, to: CGFloat(min(max(battery, 0), 100)) / 100)
+                        Circle().trim(from: 0, to: appeared || reduceMotion ? CGFloat(min(max(battery, 0), 100)) / 100 : 0)
                             .stroke(AngularGradient(colors: [.blue, .teal, .mint, .blue], center: .center),
                                     style: StrokeStyle(lineWidth: 7, lineCap: .round))
                             .rotationEffect(.degrees(-90))
@@ -102,6 +107,8 @@ struct OverviewPanel: View {
             .background(LinearGradient(colors: [.blue.opacity(0.14), .teal.opacity(0.09)],
                                        startPoint: .topLeading, endPoint: .bottomTrailing),
                         in: RoundedRectangle(cornerRadius: 20))
+            .clipShape(RoundedRectangle(cornerRadius: 20))
+            ContinuityStrip()
             VStack(alignment: .leading, spacing: 12) {
                 Text("Connection").font(.title3.bold())
                 HStack(spacing: 14) {
@@ -179,6 +186,10 @@ struct OverviewPanel: View {
                 }
             }
         }
+        .animation(reduceMotion ? nil : .smooth(duration: 0.4), value: appeared)
+        .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: live)
+        .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: share.running)
+        .onAppear { appeared = true }
         .onChange(of: share.running) { _, _ in revealed = false }
         .alert("Share your entire home folder?", isPresented: $confirm) {
             Button("Cancel", role: .cancel) {}

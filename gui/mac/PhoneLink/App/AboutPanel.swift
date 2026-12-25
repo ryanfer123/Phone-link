@@ -1,59 +1,25 @@
 import AppKit
+import SwiftUI
 
-/// macOS's standard About panel (the app's icon, name, version and copyright) with credits: links to
-/// the app's GitHub repository (`PhoneLinkUpdateRepository` in the Info.plist), then the notice that the
-/// app is not Microsoft's. Without a repository the credits hold only the notice.
+/// Both menus share one on-demand window. Keeping it out of the app's scene list
+/// avoids presenting a window when Phone Link starts in the menu bar at login.
 @MainActor
 enum AboutPanel {
+    private static let window: NSWindow = {
+        let window = NSWindow(contentViewController: NSHostingController(rootView: AboutView()))
+        window.styleMask = [.titled, .closable, .fullSizeContentView]
+        window.title = String(localized: "About Phone Link")
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.isMovableByWindowBackground = true
+        window.isReleasedWhenClosed = false
+        window.tabbingMode = .disallowed
+        window.center()
+        return window
+    }()
+
     static func show() {
-        // An app without a Dock icon is not active while its menu is open; without this the panel
-        // opens behind the app in front.
         NSApp.activate()
-        NSApp.orderFrontStandardAboutPanel(options: [.credits: credits()])
-    }
-
-    private static func credits() -> NSAttributedString {
-        let attributes: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
-            .foregroundColor: NSColor.labelColor,
-        ]
-
-        let credits = NSMutableAttributedString()
-        let repository = (Bundle.main.object(forInfoDictionaryKey: "PhoneLinkUpdateRepository") as? String) ?? ""
-        if !repository.isEmpty {
-            guard let home = URL(string: "https://github.com/\(repository)") else {
-                preconditionFailure("PhoneLinkUpdateRepository makes a GitHub URL: \(repository)")
-            }
-
-            let links = [
-                ("GitHub", home),
-                (String(localized: "Releases"), home.appending(path: "releases")),
-                (String(localized: "Report an Issue"), home.appending(path: "issues")),
-                // `HEAD` opens the file on the repository's default branch.
-                (String(localized: "License"), home.appending(path: "blob/HEAD/LICENSE")),
-            ]
-
-            for (index, (title, url)) in links.enumerated() {
-                if index > 0 {
-                    credits.append(NSAttributedString(string: " · ", attributes: attributes))
-                }
-                credits.append(NSAttributedString(string: title, attributes: attributes.merging([.link: url]) { $1 }))
-            }
-            credits.append(NSAttributedString(string: "\n\n", attributes: attributes))
-        }
-
-        credits.append(NSAttributedString(
-            string: "Based on nnnlog/phone-link by Chansol Park (MIT)\n\n",
-            attributes: attributes.merging([.link: URL(string: "https://github.com/nnnlog/phone-link")!]) { $1 }
-        ))
-        let notice = String(
-            localized: "Phone Link for macOS is an independent project and is neither affiliated with, nor authorized, sponsored, or approved by, Microsoft Corporation."
-        )
-        credits.append(NSAttributedString(string: notice, attributes: attributes))
-
-        let centered = NSMutableParagraphStyle()
-        centered.alignment = .center
-        credits.addAttribute(.paragraphStyle, value: centered, range: NSRange(location: 0, length: credits.length))
-        return credits
+        window.makeKeyAndOrderFront(nil)
     }
 }

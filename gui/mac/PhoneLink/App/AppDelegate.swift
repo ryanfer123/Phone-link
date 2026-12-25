@@ -23,6 +23,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let contacts: ContactsModel
     let calls: CallsModel
     let callControl: CallControlModel
+    let macAlerts = MacAlerts()
+    let photoSync: DrivePhotoSync
     let photos: PhotosModel
     let wallpaper: WallpaperModel
     let remoteSnipping: RemoteSnippingModel
@@ -106,6 +108,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             navigator: navigator,
             ringer: CallRinger()
         )
+        photoSync = DrivePhotoSync(controller: controller, hub: hub)
         photos = PhotosModel(api: controller.photos, hub: hub)
         wallpaper = WallpaperModel(api: controller.wallpaper, hub: hub)
         remoteSnipping = RemoteSnippingModel(api: controller.remoteSnipping, hub: hub)
@@ -245,6 +248,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .environment(calls)
             .environment(callControl)
             .environment(photos)
+            .environment(photoSync)
+            .environment(macAlerts)
             .environment(wallpaper)
             .environment(remoteSnipping)
             .environment(fileTransfer)
@@ -299,6 +304,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         edges.notifier.activate()
+        Task { await macAlerts.refresh() }
         observeSystemEvents()
         observeWindows()
         showDockBadge()
@@ -315,6 +321,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidBecomeActive(_ notification: Notification) {
+        Task { await macAlerts.refresh() }
         controller.setForeground(true)
     }
 
@@ -345,6 +352,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard !terminationRequested else { return .terminateLater }
         terminationRequested = true
+        photoSync.reset()
         share.stop()
 
         Task {

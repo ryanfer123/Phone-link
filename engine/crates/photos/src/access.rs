@@ -19,6 +19,43 @@ impl Photos {
         Ok(self.inner.wait_for_full(&ps, id, self.inner.config.full_bytes_wait).await)
     }
 
+    /// One-shot Drive transfer. The normal file-action dispatcher writes every
+    /// reply to SQLite. Keep this reply in memory and reject stale selections.
+    pub async fn image_for_sync(
+        &self,
+        phone_id: &str,
+        id: i64,
+        modified_ms: i64,
+    ) -> Result<Option<Vec<u8>>, PhotosError> {
+        let (phone, ps) = self.current()?;
+        let valid = || -> Result<bool, PhotosError> {
+            let status = self.status()?;
+            Ok(phone.id.eq_ignore_ascii_case(phone_id)
+                && status.phone == phone
+                && status.enabled
+                && status.consent
+                && status.photos_permission
+                && !self.is_hidden(&ps, id)
+                && self.row(&ps, id)?.modified_ms == modified_ms)
+        };
+        if !valid()? {
+            return Ok(None);
+        }
+        let request = super::wire::photos_request(id, TraceContext::new_root(Vec::new()), FileAction::SaveAs.trigger());
+        let Ok(Some(reply)) =
+            tokio::time::timeout(self.inner.config.full_bytes_wait, self.inner.send(&phone, request)).await
+        else {
+            return Ok(None);
+        };
+        if !reply.outcome.is_success() || !valid()? {
+            return Ok(None);
+        }
+        let images = reply.values().and_then(|v| super::wire::parse_full_reply(v).ok());
+        Ok(images
+            .and_then(|items| items.into_iter().find(|item| item.id == id && !item.bytes.is_empty()))
+            .map(|item| item.bytes))
+    }
+
     // --- permissions ------------------------------------------------------------------------
 
     pub(super) async fn permission_request(

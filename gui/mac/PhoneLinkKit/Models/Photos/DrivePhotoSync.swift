@@ -1,0 +1,206 @@
+import AppKit
+import Observation
+import PhoneLinkEngine
+
+/// One worker per selected phone. Only dates, a hashed account binding, and
+/// version receipts persist in preferences. The album itself lives in Drive.
+@MainActor @Observable
+public final class DrivePhotoSync {
+    public let album: DriveAlbum
+    public private(set) var items: [DrivePhoto] = []
+    public private(set) var folder: URL?
+    public private(set) var since: Int64?
+    public private(set) var copying = false
+    public private(set) var busy = false
+    public private(set) var issue: String?
+    public private(set) var remaining = 0
+    public var enabled: Bool { since != nil }
+    public var online: Bool { controller.connected && !controller.allFeaturesDisabled }
+    public var status: String {
+        if let issue { return issue }
+        if copying { return String(localized: "Adding to Drive…") }
+        if !enabled { return String(localized: "Photo sync is off") }
+        if !online { return String(localized: "Waiting for phone") }
+        if busy { return String(localized: "Checking Drive…") }
+        return String(localized: "New photos sync to Drive")
+    }
+
+    private let controller: EngineController
+    private let defaults: UserDefaults
+    private var phoneID = ""
+    private var device = ""
+    private var preference: String { "photoDrive.v1." + device }
+    private var manual = Set<String>()
+    private var revision = 0
+    private var repeatRequested = false
+    @ObservationIgnored private var work: Task<Void, Never>?
+    @ObservationIgnored private var periodic: Task<Void, Never>?
+
+    public init(controller: EngineController, hub: EngineEventHub,
+                album: DriveAlbum = DriveAlbum(), defaults: UserDefaults = .standard) {
+        self.controller = controller
+        self.defaults = defaults
+        self.album = album
+        hub.onStart { [weak self] in self?.refresh() }
+        hub.onEvent { [weak self] event in
+            switch event {
+            case .phoneUnlinked, .accountRemoved: self?.reset()
+            case .phoneChanged, .phoneSession, .allFeaturesDisabled, .photos(.galleryChanged),
+                 .photos(.stateChanged), .resync(feature: .photos):
+                self?.refresh()
+            default: break
+            }
+        }
+        periodic = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(90))
+                guard let self, !Task.isCancelled else { return }
+                if self.enabled || !self.manual.isEmpty { self.refresh() }
+            }
+        }
+    }
+
+    private func cancel() {
+        revision += 1
+        work?.cancel()
+        work = nil
+        busy = false
+        copying = false
+        repeatRequested = false
+        remaining = 0
+        manual.removeAll()
+        issue = nil
+    }
+
+    public func reset() {
+        cancel()
+        phoneID = ""
+        device = ""
+        folder = nil
+        items = []
+        since = nil
+    }
+
+    private func bind() -> Bool {
+        guard controller.phase == .running, let id = controller.phone?.id, !id.isEmpty else {
+            reset()
+            return false
+        }
+        if phoneID != id {
+            reset()
+            phoneID = id
+            device = SyncPhoto.digest(id.lowercased())
+            since = (defaults.object(forKey: preference + ".since") as? NSNumber)?.int64Value
+        }
+        return true
+    }
+
+    public func setEnabled(_ on: Bool) {
+        guard bind(), on != enabled else { return }
+        cancel()
+        since = on ? Int64(Date().timeIntervalSince1970 * 1000) : nil
+        if let since {
+            // Existing items with an incorrect future timestamp stay manual.
+            let existing = (try? controller.photos.gallery()) ?? []
+            let future = existing.filter { $0.takenMs >= since }.map { Self.version($0).key }
+            defaults.set(future, forKey: preference + ".existing")
+        }
+        defaults.set(since, forKey: preference + ".since")
+        refresh()
+    }
+
+    public func add(_ selection: [PhotosGridItem]) {
+        guard bind(), online else { return }
+        for item in selection where item.photo.deleteState == .none {
+            manual.insert(Self.version(item.photo).key)
+        }
+        refresh()
+    }
+
+    public func reveal() {
+        if let folder { NSWorkspace.shared.open(folder) }
+    }
+
+    private static func version(_ p: Photo) -> SyncPhoto {
+        SyncPhoto(id: p.id, taken: p.takenMs, modified: p.modifiedMs, size: p.size)
+    }
+
+    public func refresh() {
+        guard bind() else { return }
+        if busy { repeatRequested = true; return }
+        let generation = revision
+        busy = true
+        work = Task { [weak self] in
+            guard let self else { return }
+            repeat {
+                self.repeatRequested = false
+                await self.transfer(generation)
+                guard self.revision == generation else { return }
+            } while self.repeatRequested && !Task.isCancelled
+            self.busy = false
+            self.work = nil
+        }
+    }
+
+    private func transfer(_ generation: Int) async {
+        let prefix = preference
+        let account = defaults.string(forKey: prefix + ".account")
+        let active = enabled || !manual.isEmpty
+        guard active || account != nil else { return }
+        issue = nil
+        defer {
+            if generation == revision { copying = false; remaining = 0 }
+        }
+        do {
+            let destination = try await album.folder(for: device, account: account, create: active)
+            let binding = await album.accountKey(for: destination)
+            let current = try await album.list(destination)
+            guard generation == revision else { return }
+            defaults.set(binding, forKey: prefix + ".account")
+            folder = destination
+            if items != current { items = current }
+            guard active, online else { return }
+            let api = controller.photos
+            let state = try api.state()
+            guard state.enabled && state.consent && state.photosPermission else {
+                issue = String(localized: "Allow photo access on your phone")
+                return
+            }
+            let candidates = try api.gallery().filter { $0.deleteState == .none }.map(Self.version)
+            let present = Set(current.map(\.key))
+            manual.subtract(present)
+            manual.formIntersection(candidates.map(\.key))
+            var receipts = Set(defaults.stringArray(forKey: prefix + ".saved") ?? [])
+            receipts.formUnion(present)
+            receipts.formUnion(defaults.stringArray(forKey: prefix + ".existing") ?? [])
+            let now = Int64(Date().timeIntervalSince1970 * 1000)
+            let batch = candidates.filter { $0.eligible(after: since, now: now, selected: manual, saved: receipts) }
+                .sorted { manual.contains($0.key) && !manual.contains($1.key) }
+            remaining = batch.count
+            copying = !batch.isEmpty
+            for photo in batch {
+                guard generation == revision, online, controller.phone?.id == phoneID else { return }
+                do {
+                    guard let data = try await api.imageForSync(phoneId: phoneID, id: photo.id, modifiedMs: photo.modified),
+                          !data.isEmpty else { throw CocoaError(.fileReadUnknown) }
+                    guard generation == revision, online, controller.phone?.id == phoneID else { return }
+                    let item = try await album.put(data, photo: photo, in: destination)
+                    guard generation == revision else { return }
+                    manual.remove(photo.key)
+                    receipts.insert(photo.key)
+                    defaults.set(Array(receipts), forKey: prefix + ".saved")
+                    if !items.contains(where: { $0.id == item.id }) {
+                        items.insert(item, at: items.firstIndex { $0.date < item.date } ?? items.endIndex)
+                    }
+                } catch {
+                    guard generation == revision else { return }
+                    issue = String(localized: "Some photos need another try")
+                }
+                remaining -= 1
+            }
+        } catch {
+            guard generation == revision else { return }
+            issue = String(localized: "Check Google Drive for desktop")
+        }
+    }
+}

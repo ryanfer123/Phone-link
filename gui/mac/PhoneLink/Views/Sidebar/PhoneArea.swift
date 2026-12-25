@@ -331,6 +331,8 @@ private struct PhoneControlTiles: View {
 private struct PhoneControlTileView: View {
     let tile: PhoneControlTile
     let action: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduced
+    @State private var hover = false
 
     var body: some View {
         Button(action: action) {
@@ -365,6 +367,10 @@ private struct PhoneControlTileView: View {
             .contentShape(RoundedRectangle(cornerRadius: SidebarMetrics.moduleRadius, style: .continuous))
         }
         .buttonStyle(.plain)
+        .onHover { hover = $0 }
+        .scaleEffect(!reduced && hover && tile.isEnabled ? 1.025 : 1)
+        .animation(reduced ? nil : .smooth(duration: 0.16), value: hover)
+        .animation(reduced ? nil : .snappy(duration: 0.24), value: tile.isOn)
         .disabled(!tile.isEnabled)
         .opacity(tile.isEnabled || tile.isBusy || tile.isOn ? 1 : 0.5)
         .accessibilityLabel(tile.title)

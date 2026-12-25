@@ -311,6 +311,16 @@ impl PhotosApi {
         Ok(self.feature()?.full_image_for_action(id, action.into()).await?)
     }
 
+    /// Reads a single matching image without populating the local full-image cache.
+    pub async fn image_for_sync(
+        &self,
+        phone_id: String,
+        id: i64,
+        modified_ms: i64,
+    ) -> Result<Option<Vec<u8>>, FeatureApiError> {
+        Ok(self.feature()?.image_for_sync(&phone_id, id, modified_ms).await?)
+    }
+
     /// Asks the phone to allow photos.
     pub async fn request_photo_access(&self) -> Result<RequestOutcome, FeatureApiError> {
         Ok(self.feature()?.request_photo_access().await?.into())

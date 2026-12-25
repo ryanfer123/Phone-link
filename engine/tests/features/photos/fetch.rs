@@ -803,3 +803,20 @@ async fn an_accepted_reply_to_a_fetch_is_a_failed_attempt() {
     assert_eq!(phone.held_count(), 0, "given up after 4 attempts");
     assert_eq!(world.media_of(Some("photos")).len(), 4);
 }
+
+#[tokio::test(start_paused = true)]
+async fn drive_fetch_is_version_bound_and_does_not_cache_originals() {
+    let world = world();
+    seed_with_thumbnails(&world, &[1, 2]).await;
+    let phone = Phone::install(&world);
+    let photos = world.photos.clone();
+    let device = photos.status().unwrap().phone.id;
+    assert!(photos.image_for_sync("different", 1, T + 1).await.unwrap().is_none());
+    assert!(photos.image_for_sync(&device, 1, T).await.unwrap().is_none());
+    let waiting = tokio::spawn(async move { photos.image_for_sync(&device, 1, T + 1).await });
+    wait_held(&phone, 1).await;
+    phone.take().answer(full_reply(&[(2, b"unrelated"), (1, b"cloud")]));
+    assert_eq!(waiting.await.unwrap().unwrap(), Some(b"cloud".to_vec()));
+    assert_eq!(world.photos.full_image(1).unwrap(), None);
+    assert_eq!(world.photos.full_image(2).unwrap(), None);
+}

@@ -1073,6 +1073,8 @@ private final class SettingsFakePhotos: PhotosApiProtocol, @unchecked Sendable {
         preconditionFailure("the settings do not call \(#function)")
     }
 
+    func imageForSync(phoneId: String, id: Int64, modifiedMs: Int64) async throws -> Data? { nil }
+
     func fullImageForAction(id: Int64, action: PhotoAction) async throws -> Data? {
         preconditionFailure("the settings do not call \(#function)")
     }

@@ -31,7 +31,7 @@ struct PhoneCommands: Commands {
     let app: AppDelegate
 
     var body: some Commands {
-        // Replaces the standard About item, whose panel has no credits, with the menu bar extra's.
+        // Use the same edition information and license links as the menu bar extra.
         CommandGroup(replacing: .appInfo) {
             Button("About Phone Link") { AboutPanel.show() }
         }
@@ -44,6 +44,13 @@ struct PhoneCommands: Commands {
                 .keyboardShortcut("0", modifiers: .command)
         }
         CommandMenu("Phone") {
+            if app.controller.phase == .running {
+                Button("Overview") { app.navigator.show(.overview) }.keyboardShortcut("1")
+                Button("Notifications") { app.navigator.show(.notifications) }.keyboardShortcut("2")
+                Button("Messages") { app.navigator.show(.messages) }.keyboardShortcut("3")
+                Button("Photos") { app.navigator.show(.photos) }.keyboardShortcut("4")
+                Divider()
+            }
             // As in the menu bar extra: the controls only while the engine runs with a linked phone.
             if app.controller.phase == .running {
                 let controls = PhoneControlGroups(

@@ -157,7 +157,7 @@ struct PhotosGrid: View {
         return provider
     }
 
-    static let spacing: CGFloat = 2
+    static let spacing: CGFloat = 5
 
     /// The fewest columns that keep cells at most 180 pt wide: from three columns on, cells are at
     /// least 120 pt (the narrowest main window leaves room for four of about 150 pt).
@@ -171,6 +171,8 @@ struct PhotosGrid: View {
 struct PhotosGridCell: View {
     let item: PhotosGridItem
     let selected: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    @State private var hovered = false
 
     var body: some View {
         Color.clear
@@ -192,11 +194,23 @@ struct PhotosGridCell: View {
             }
             .overlay {
                 if selected {
-                    Rectangle().strokeBorder(Color.accentColor, lineWidth: 3)
+                    RoundedRectangle(cornerRadius: 9).strokeBorder(Color.accentColor, lineWidth: 3)
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .overlay(alignment: .topTrailing) {
+                if selected {
+                    Image(systemName: "checkmark.circle.fill").symbolRenderingMode(.palette)
+                        .foregroundStyle(.white, Color.accentColor).font(.title2).padding(8)
+                        .transition(.scale.combined(with: .opacity))
                 }
             }
             .opacity(opacity)
-            .animation(.default, value: item.photo.deleteState)
+            .scaleEffect(reduce ? 1 : selected ? 0.95 : hovered ? 0.98 : 1)
+            .onHover { hovered = $0 }
+            .animation(reduce ? nil : .snappy(duration: 0.22), value: selected)
+            .animation(reduce ? nil : .smooth(duration: 0.18), value: hovered)
+            .animation(reduce ? nil : .default, value: item.photo.deleteState)
             .contentShape(Rectangle())
             .accessibilityElement()
             .accessibilityLabel(item.photo.name)

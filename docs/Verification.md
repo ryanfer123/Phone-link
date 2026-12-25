@@ -1,4 +1,31 @@
-# Verification for 0.6.2
+# Verification for 0.6.3
+
+## Security and storage
+
+- Verified the Go helper modules and ran Go vet, the race detector and a read-only SFTP test with a temporary home. Checks cover a wrong login, shell requests, traversal, symlinks, a pipe, mutations and allowed downloads. The real Mac home was never shared by the tests.
+- Updated the Rust lockfile, including RSA 0.10.0, SQLite bindings 0.39.1, Tokio 1.55.0, URL 2.5.9 and serde_json 1.0.157. Signing, verification and key import use the library APIs. The workspace now requires Rust 1.89 or later.
+- Disabled an unused Postcard default feature that pulled in heapless 0.7 through the phone-number parser. See [source, digest and scope](../engine/vendor/README.md). Postcard’s original MIT notice is also in the installer.
+- Compared the registry versions in Cargo.lock with the crates.io OSV snapshot using a local version-range check. One maintenance notice remains, [RUSTSEC-2026-0374](https://rustsec.org/advisories/RUSTSEC-2026-0374.html) for basic-toml 0.1.10. Cargo’s dependency tree shows it under the optional UniFFI generator through Askama. It is absent from the normal app dependency tree. The Go vulnerability checker reported no findings for HomeShare. These checks are limited to published advisories, the tested dependency graph and a point in time.
+- Reviewed the publication set for machine paths, personal account identifiers, accidentally included diagnostic files and common credential formats. The review covered the release changes only.
+- Photo sync requests a specific image from the selected phone and checks its version and access before and after transfer. The Rust test verifies that the sync response does not populate the full-image database. The separate Phone view can still cache thumbnails and previews. Drive for desktop can cache streamed files.
+- A local macOS harness generated JPEG, PNG and HEIC samples in temporary directories. Each round trip preserved the bytes, decoded a thumbnail and rejected a replacement symlink for reading and writing. The album uses directory-relative file operations, exclusive writes and no-follow opens. Originals are limited to 128 MiB and 220 megapixels. Files are published only after a complete write.
+- The release diagnostic reads state without changing permissions or upload preferences. An optional local test alert has a distinct identifier and cannot count as a phone delivery.
+
+## Visual review
+
+Inspected native SwiftUI previews using synthetic inputs. Reviewed connected and offline Overview, the empty album, the monthly grid, the viewer and filmstrip, notification diagnostics and the About panel. No personal photo or notification content appears in the documentation. These renders cover selected states and do not prove the behavior of every installed window.
+
+## Test results and device observations
+
+The final offline Rust workspace run passed 1,983 tests. One tap-dump diagnostic was ignored. An earlier run caught a timing issue in a wake-up test. The test now waits for the disabled-phone check and the wake completion in the same timeout. Three additional isolated runs of the same regression passed. Three additional isolated runs of the same regression passed.
+
+Build 15 was installed and reconnected to a previously paired physical S26. Live battery updates arrived. The Drive album was created and both the album and the per-phone folder were confirmed online. No actual phone image upload was observed. macOS reported notification permission and banners enabled later in the run. Link to Windows still reported no notification access and the session subsequently disconnected. No end-to-end phone alert was confirmed.
+
+Build 16 passed all 497 Swift tests across 60 suites. The universal release passed the SHA-256 check, read-only mount, strict ad-hoc signature verification, both architecture checks and license comparisons. The mounted app matched the release build. The packaged helper completed a synthetic download, denied a write, exited when its parent pipe closed and denied further access. The DMG is 40,867,840 bytes with SHA-256 `f7a502be13f0720793ae3749c1a201580e03df1ba1f5a6d8d599c7ec007292ec`. It has no Apple notarization. Fresh QR enrollment and Intel execution remain unverified.
+
+The installed build 16 matched the verified release and reconnected to the paired S26. The app received live device status, restored the Drive sync preference and found the album. Both macOS banner settings and the delivered Mac-only test were confirmed. The phone still reported notification access off at test time. This confirms local delivery only. A fresh phone notification and a photo arriving in Drive remain live acceptance checks.
+
+## Prior release 0.6.2
 
 ## Installed release, build 14
 

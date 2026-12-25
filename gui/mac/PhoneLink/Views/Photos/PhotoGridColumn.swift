@@ -8,8 +8,35 @@ struct PhotoGridColumn: View {
     @Environment(PhotosModel.self) private var model
     @Environment(EngineController.self) private var controller
 
+    @Environment(DrivePhotoSync.self) private var sync
+    @Environment(\.accessibilityReduceMotion) private var reduced
+    @State private var cloud = false
+    @State private var confirm = false
+
     var body: some View {
-        content
+        VStack(spacing: 0) {
+            libraryBar
+            Divider()
+            ZStack {
+                if cloud {
+                    DriveGallery()
+                        .transition(reduced ? .opacity : .opacity.combined(with: .offset(x: 16)))
+                } else {
+                    content
+                        .transition(reduced ? .opacity : .opacity.combined(with: .offset(x: -16)))
+                        .onAppear { model.galleryEntered() }
+                        .onDisappear { model.galleryLeft() }
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .animation(reduced ? nil : .smooth(duration: 0.26), value: cloud)
+        }
+        .alert("Sync new photos to Google Drive?", isPresented: $confirm) {
+            Button("Cancel", role: .cancel) {}
+            Button("Start Sync") { sync.setEnabled(true) }
+        } message: {
+            Text("New images shared by Link to Windows, including screenshots and embedded location data, will go to My Drive → Phone Link → Photos. Drive may cache streamed files. Older photos stay manual. Deleting a photo on either side does not delete the other copy.")
+        }
             .navigationTitle("Photos")
             .alert(
                 model.prompt?.title ?? "",
@@ -31,9 +58,56 @@ struct PhotoGridColumn: View {
             }
             .onAppear {
                 PhotosOpenWithApps.forget()
-                model.galleryEntered()
+                sync.refresh()
             }
-            .onDisappear { model.galleryLeft() }
+    }
+
+    private var libraryBar: some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 12) {
+                Picker("Photo library", selection: $cloud) {
+                    Text("Phone").tag(false)
+                    Text("Google Drive").tag(true)
+                }
+                .labelsHidden().pickerStyle(.segmented).frame(width: 218)
+                Spacer()
+                if !cloud && !model.selection.isEmpty {
+                    Button {
+                        sync.add(model.items.filter { model.selection.contains($0.id) })
+                    } label: {
+                        Label("Add to Drive", systemImage: "plus.circle")
+                    }
+                    .disabled(!sync.online || sync.copying)
+                    .transition(.opacity)
+                }
+                Button {
+                    if sync.enabled { sync.setEnabled(false) } else { confirm = true }
+                } label: {
+                    Label(sync.enabled ? "Stop Sync" : "Sync New Photos", systemImage: sync.enabled ? "pause.circle" : "arrow.triangle.2.circlepath")
+                }
+                .help("Sync new photos to My Drive")
+                Menu {
+                    Button("Check Now") { sync.refresh() }.disabled(sync.busy)
+                    Button("Show in Finder") { sync.reveal() }.disabled(sync.folder == nil)
+                } label: { Image(systemName: "ellipsis.circle") }
+                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                .accessibilityLabel("Photo sync options")
+            }
+            HStack(spacing: 6) {
+                Image(systemName: sync.issue != nil ? "exclamationmark.triangle.fill" :
+                        sync.busy ? "arrow.triangle.2.circlepath" : sync.enabled ? "checkmark.circle.fill" : "circle.dashed")
+                    .foregroundStyle(sync.issue != nil ? Color.orange : sync.enabled ? Color.teal : Color.secondary)
+                    .symbolEffect(.pulse, options: .repeating, isActive: sync.copying && !reduced)
+                Text(sync.status).contentTransition(.opacity).lineLimit(1)
+                if sync.remaining > 0 { Text("· \(sync.remaining) left").monospacedDigit() }
+                Spacer()
+                if cloud { Text("\(sync.items.count) in Drive").monospacedDigit() }
+                else if model.selection.isEmpty { Text("Select older photos to add them").lineLimit(1) }
+            }
+            .font(.callout).foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 18).padding(.vertical, 13)
+        .animation(reduced ? nil : .easeInOut(duration: 0.18), value: model.selection.isEmpty)
     }
 
     @ViewBuilder private var content: some View {
