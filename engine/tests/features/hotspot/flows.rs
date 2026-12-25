@@ -78,11 +78,10 @@ impl SideChannelAuth for PhoneAuth {
     }
     fn validate(&self, _phone: &DcgClient, _token: &str, _scope: &str) -> Result<Option<String>, JwtRejection> {
         let der = B64.decode(self.signed("publicKey")).unwrap();
-        let key = rsa::RsaPublicKey::from_public_key_der(&der).unwrap();
+        let key = rsa::PublicKey::from_public_key_der(&der).unwrap();
 
         let plain = format!("{SSID}{PASSPHRASE}");
-        let encrypted =
-            key.encrypt(&mut rand_core06::OsRng, rsa::Oaep::new::<sha2_010::Sha256>(), plain.as_bytes()).unwrap();
+        let encrypted = key.encrypt(&mut rand10::rng(), rsa::Oaep::<sha2::Sha256>::new(), plain.as_bytes()).unwrap();
 
         let data = serde_json::json!({
             "encryptedCredentials": B64.encode(encrypted),

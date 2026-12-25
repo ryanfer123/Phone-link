@@ -11,7 +11,7 @@ use aes::cipher::block_padding::{NoPadding, Pkcs7};
 use aes::cipher::{BlockDecryptMut, KeyIvInit};
 use hmac::{Hmac, KeyInit, Mac};
 use rsa::traits::PublicKeyParts;
-use rsa::{BigUint, RsaPrivateKey};
+use rsa::{BoxedUint, PrivateKey as RsaPrivateKey};
 use sha2::Sha256;
 
 type Aes128CbcDec = cbc::Decryptor<aes::Aes128>;
@@ -222,12 +222,18 @@ pub fn parse_bcrypt_rsa_private(blob: &[u8]) -> Result<RsaPrivateKey, LicenseErr
     };
 
     let mut at = 24usize;
-    let mut take = |n: usize| -> Result<BigUint, LicenseError> {
+    let mut take = |n: usize| -> Result<BoxedUint, LicenseError> {
         let end = at
             .checked_add(n)
             .filter(|&e| e <= blob.len())
             .ok_or_else(|| LicenseError::RsaBlob("field runs past the blob".into()))?;
-        let v = BigUint::from_bytes_be(&blob[at..end]);
+        let bits = u32::try_from(n)
+            .ok()
+            .and_then(|n| n.checked_mul(8))
+            .filter(|bits| *bits > 0)
+            .ok_or_else(|| LicenseError::RsaBlob("invalid field length".into()))?;
+        let v = BoxedUint::from_be_slice(&blob[at..end], bits)
+            .map_err(|_| LicenseError::RsaBlob("invalid key field".into()))?;
         at = end;
         Ok(v)
     };
@@ -245,7 +251,7 @@ pub fn parse_bcrypt_rsa_private(blob: &[u8]) -> Result<RsaPrivateKey, LicenseErr
         // Plain-private blob (the 2048-bit device key's 544-byte form): the primes carry it, and
         // `RsaPrivateKey::from_p_q` recomputes the private exponent. `n` is checked below.
         let key = RsaPrivateKey::from_p_q(p, q, e).map_err(LicenseError::RsaKeyInvalid)?;
-        if key.n() != &n {
+        if key.n().as_ref() != &n {
             return Err(LicenseError::RsaKey("the blob's modulus does not match p·q".into()));
         }
         key

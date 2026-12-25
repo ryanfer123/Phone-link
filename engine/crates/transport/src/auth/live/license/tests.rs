@@ -86,13 +86,11 @@ fn unhex(s: &str) -> Vec<u8> {
     (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap()).collect()
 }
 
-/// `c = m^e mod n`, `m2 = c^d mod n`; a correct `d` recovers `m`.
+/// Verify the imported key through the library's standard signing API.
 fn rsa_roundtrips(key: &RsaPrivateKey) -> bool {
-    use rsa::traits::PrivateKeyParts;
-    let m = BigUint::from(42u32);
-    let c = m.modpow(key.e(), key.n());
-    let back = c.modpow(key.d(), key.n());
-    back == m
+    let input = b"Phone Link import test";
+    let signature = key.sign(rsa::Pkcs1v15Sign::new_unprefixed(), input).unwrap();
+    key.to_public_key().verify(rsa::Pkcs1v15Sign::new_unprefixed(), input, &signature).is_ok()
 }
 
 fn rsa_blob(magic: u32, with_d: bool) -> Vec<u8> {
@@ -119,14 +117,14 @@ fn rsa_blob(magic: u32, with_d: bool) -> Vec<u8> {
 #[test]
 fn bcrypt_rsa_full_blob_roundtrip() {
     let parsed = parse_bcrypt_rsa_private(&rsa_blob(0x3341_5352, true)).unwrap();
-    assert_eq!(parsed.n(), &BigUint::from_bytes_be(&unhex(N)));
+    assert_eq!(parsed.n().as_ref(), &BoxedUint::from_be_slice_vartime(&unhex(N)));
     assert!(rsa_roundtrips(&parsed));
 }
 
 #[test]
 fn bcrypt_rsa_plain_blob_recomputes_d() {
     let parsed = parse_bcrypt_rsa_private(&rsa_blob(0x3241_5352, false)).unwrap();
-    assert_eq!(parsed.n(), &BigUint::from_bytes_be(&unhex(N)));
+    assert_eq!(parsed.n().as_ref(), &BoxedUint::from_be_slice_vartime(&unhex(N)));
     assert!(rsa_roundtrips(&parsed));
 }
 

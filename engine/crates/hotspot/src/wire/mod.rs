@@ -6,7 +6,7 @@ use base64::prelude::BASE64_STANDARD as B64;
 use prost::Message;
 use rand::RngCore;
 use rsa::pkcs8::EncodePublicKey;
-use rsa::{Oaep, RsaPrivateKey};
+use rsa::{Oaep, PrivateKey as RsaPrivateKey};
 
 use phonelink_core::codec::json::OrderedStringMap;
 use phonelink_core::types::{DcgClient, TraceContext};
@@ -312,7 +312,7 @@ pub struct HotspotKeyPair {
 impl HotspotKeyPair {
     /// A fresh RSA-2048 key pair.
     pub fn generate() -> Result<Self, rsa::Error> {
-        let mut rng = rand_core06::OsRng;
+        let mut rng = rand10::rng();
         Ok(Self { key: RsaPrivateKey::new(&mut rng, RSA_BITS)? })
     }
 
@@ -327,7 +327,7 @@ impl HotspotKeyPair {
     pub fn credentials(&self, encrypted: &str, ssid_length: &str) -> Result<Credentials, CredentialsError> {
         let ciphertext = B64.decode(encrypted.trim()).map_err(|_| CredentialsError::Decrypt)?;
         let plaintext =
-            self.key.decrypt(Oaep::new::<sha2_010::Sha256>(), &ciphertext).map_err(|_| CredentialsError::Decrypt)?;
+            self.key.decrypt(Oaep::<sha2::Sha256>::new(), &ciphertext).map_err(|_| CredentialsError::Decrypt)?;
         let text = String::from_utf8(plaintext).map_err(|_| CredentialsError::Decrypt)?;
         split_credentials(&text, ssid_length)
     }

@@ -17,7 +17,7 @@ fn rsa_sign_verifies() {
     let mut digest_info = SHA256_DIGESTINFO_PREFIX.to_vec();
     digest_info.extend_from_slice(&hash);
     key.to_public_key().verify(Pkcs1v15Sign::new_unprefixed(), &digest_info, &sig).unwrap();
-    assert!(key.n().bits() >= 1024);
+    assert!(key.n().bit_width() >= 1024);
 }
 
 #[test]
@@ -208,16 +208,16 @@ fn an_unexpected_body_is_an_error() {
 
 // A fixed 1024-bit key so the signing test needs no key generation.
 fn test_key() -> RsaPrivateKey {
-    use rsa::BigUint;
+    use rsa::BoxedUint;
     let unhex = |s: &str| -> Vec<u8> {
         (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap()).collect()
     };
     let p = "d804209783b23ed9ae5a440cb9771917937e92c0539e4c7d94fbeeb996486f4f2be5e9d6f184f6418a67a3378d6f61fc43874a22dd934493fb334ba5e3d6d3cf";
     let q = "e0f8c013d9f3b47039b397f77be147456008c86c780a1fc73ba2d0db5e182d5a41ac81f11d08f016e3b7846b3ad035bc24319293688872019b478d17ef623d2b";
     RsaPrivateKey::from_p_q(
-        BigUint::from_bytes_be(&unhex(p)),
-        BigUint::from_bytes_be(&unhex(q)),
-        BigUint::from(65537u32),
+        BoxedUint::from_be_slice_vartime(&unhex(p)),
+        BoxedUint::from_be_slice_vartime(&unhex(q)),
+        BoxedUint::from(65537u32),
     )
     .unwrap()
 }

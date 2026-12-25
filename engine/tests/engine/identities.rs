@@ -342,11 +342,14 @@ async fn the_per_phone_switch_stops_and_starts_the_cdeh_session() {
 
     let changes = session_log::changes(&phone).len();
     let kept_off = session_log::app_connects_kept_off(&phone);
+    // The wake handler and app connection run independently. An earlier completed
+    // connection must not satisfy the wait before this wake reaches the switch.
 
     engine.system_event(SystemEvent::DidWake);
     assert!(
         eventually(Duration::from_secs(20), || {
             session_log::changes(&phone)[changes..] == ["not started: the phone is disabled"]
+                && session_log::app_connects_kept_off(&phone) > kept_off
                 && unlock_or_wake_connect_ended(&phone)
         })
         .await,
@@ -354,7 +357,6 @@ async fn the_per_phone_switch_stops_and_starts_the_cdeh_session() {
         &session_log::changes(&phone)[changes..],
         session_log::connects(&phone)
     );
-    assert!(session_log::app_connects_kept_off(&phone) > kept_off, "the wake's App connect started nothing");
     assert_eq!(engine.sessions.phase(&phone), SessionPhase::Stopped);
 
     engine.switches.set_enabled(&phone, true).expect("switch on");
