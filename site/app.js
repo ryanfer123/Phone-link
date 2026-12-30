@@ -201,7 +201,7 @@ let before = Number(battery.value);
 const level = () => Number($('[name=level]:checked').value);
 const showLevel = (live = true) => {
   const now = Number(battery.value);
-  $('[data-level]').textContent = `${now}%`;
+  $$('[data-level]').forEach((node) => { node.textContent = `${now}%`; });
   $('[data-arc]').style.strokeDasharray = `${now} 100`;
   $('[data-state]').textContent = now === 100 ? 'Fully charged' : 'Charging';
   if (level() && before < level() && now >= level()) say(now === 100 ? 'Galaxy S26 Is Fully Charged' : `Galaxy S26 Is Charged to ${now}%`, 'You can unplug it now.', live);

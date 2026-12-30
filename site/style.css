@@ -159,9 +159,24 @@ input[type=range]:active::-webkit-slider-thumb { transform:scale(1.150) }
 .gallery[data-gallery="3"] img:nth-child(9) { display:none }
 
 /* What's new */
-.new { padding:var(--section) var(--margin) }
+.new { padding-bottom:var(--section) } .show { padding:var(--section) var(--margin) clamp(56px,7vw,112px); background:var(--accent); color:#fff } .changes,.notes { margin-inline:var(--margin) } .changes { margin-top:clamp(72px,8vw,128px) }
 .new h2 { margin-bottom:clamp(40px,5vw,72px) } .notes { margin-top:clamp(40px,5vw,72px) } .notes a { display:inline-flex; align-items:center; min-height:44px }
-.window { width:100%; height:auto; margin-bottom:clamp(48px,6vw,88px); border-radius:var(--radius) }
+.win[data-ui] { display:grid; grid-template-columns:264px minmax(0,1fr); overflow:hidden; border-radius:20px; background:#fff; color:var(--ink); font-size:16px; line-height:1.35 }
+[data-ui] .win-side { display:flex; flex-direction:column; gap:22px; padding:20px 16px 16px; background:var(--surface) }
+[data-ui] .win-dots { display:flex; gap:8px; padding:2px 6px } [data-ui] .win-dots i { width:12px; height:12px; border-radius:50%; background:#9db4ce }
+[data-ui] .win-device { display:flex; align-items:center; gap:14px; padding:0 8px } [data-ui] .win-device svg { width:34px; stroke:none } [data-ui] .win-device b { display:block; font-size:18px; font-weight:600; letter-spacing:-.02em } [data-ui] .win-device p>span { display:flex; align-items:center; gap:.35em; color:#41526b } [data-ui] .win-device i { width:9px; height:9px; margin-right:3px; border-radius:50%; background:#1f9d6c }
+[data-ui] .win-links { display:grid; gap:2px } [data-ui] .win-link { display:flex; align-items:center; gap:12px; min-height:48px; padding:0 14px 0 8px; border-radius:11px; font-weight:500 } [data-ui] .win-link b { margin-left:auto; font-weight:600; font-variant-numeric:tabular-nums } [data-ui] .win-link.on { background:#fff }
+[data-ui] .win-acts { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:auto } [data-ui] .win-acts p { display:grid; justify-items:center; align-content:center; gap:6px; min-height:78px; border-radius:11px; background:#e9f1f9; font-size:12.5px; font-weight:500; text-align:center; line-height:1.15 } [data-ui] .win-acts svg { width:24px; height:24px }
+[data-ui] .win-main { display:grid; gap:14px; padding:20px }
+[data-ui] .win-hero { position:relative; display:grid; align-items:center; overflow:hidden; min-height:272px; padding:28px 32px; border-radius:16px; background:var(--sky) } [data-ui] .win-hero>div { position:relative }
+[data-ui] .win-hills { position:absolute; inset:0; width:100%; height:100%; stroke:none } [data-ui] .win-phone { position:absolute; right:7%; top:34px; width:196px; stroke:none; transform:rotate(8deg) }
+[data-ui] .win-name { margin:6px 0 14px; font-size:clamp(2.1rem,4.200vw,3.5rem); font-weight:600; letter-spacing:-.045em; line-height:1 }
+[data-ui] .win-status { display:flex; flex-wrap:wrap; gap:6px 22px; font-weight:500 } [data-ui] .win-status span { display:flex; align-items:center; gap:8px } [data-ui] .win-status svg { width:24px; height:24px } [data-ui] .win-status b { font-weight:500; font-variant-numeric:tabular-nums }
+[data-ui] .win-cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px } [data-ui] .win-cards>div { display:grid; align-content:start; gap:18px; padding:18px; border-radius:14px; background:#edf2f8 } [data-ui] .win-cards p { color:#4b5b73 } [data-ui] .win-cards b { display:block; color:var(--ink); font-size:18px; font-weight:600; letter-spacing:-.02em }
+[data-ui] .win-top { display:flex; align-items:center; justify-content:space-between; min-height:52px } [data-ui] .win-top>.face { width:44px; height:44px; border-radius:12px } [data-ui] .win-top>.face svg { width:26px; height:26px } [data-ui] .win-apps { display:flex; gap:6px }
+[data-ui] .win-shots { display:flex } [data-ui] .win-shots img { width:52px; height:52px; border:3px solid #edf2f8; border-radius:12px; object-fit:cover } [data-ui] .win-shots img+img { margin-left:-16px }
+[data-ui] .win-recent { display:grid; gap:4px } [data-ui] .win-recent .recent { margin:6px 4px 6px; font-size:18px; letter-spacing:-.02em }
+[data-ui] .win-row { display:grid; grid-template-columns:38px minmax(0,1fr) auto; align-items:center; gap:14px; padding:10px 16px 10px 12px; border-radius:11px; background:#edf2f8 } [data-ui] .win-row .face { width:38px; height:38px } [data-ui] .win-row>span:not(.face) { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:#4b5b73 } [data-ui] .win-row b { display:block; color:var(--ink); font-weight:600 } [data-ui] .win-row em { color:#4b5b73; font-style:normal; font-variant-numeric:tabular-nums }
 .changes { display:grid; gap:clamp(26px,2.800vw,40px) }
 .changes>div { display:grid; grid-template-columns:1fr 1fr; gap:8px 40px; align-items:baseline }
 .changes dt { font-size:var(--head); font-weight:500; line-height:1; letter-spacing:-.045em; color:var(--accent) } .changes dd { max-width:32em }
@@ -209,6 +224,7 @@ footer { padding:clamp(80px,14svh,150px) var(--margin) 30px }
   .qa { width:100%; min-height:310px; align-content:start } .qa summary { width:50% }
 }
 @media (max-width:75em) and (min-width:48.010em) {
+  [data-ui] .win-apps,[data-ui] .win-shots img:first-child { display:none } [data-ui] .win-shots img:nth-child(2) { margin-left:0 }
   .setup ol { grid-template-columns:1fr 1fr } .setup li,.setup li+li { min-height:560px; padding-inline:var(--margin) } .setup li:nth-child(n+3) { grid-template-rows:minmax(56px,1fr) auto auto 4.5em; min-height:460px }
 }
 @media (max-width:60em) {
@@ -218,6 +234,7 @@ footer { padding:clamp(80px,14svh,150px) var(--margin) 30px }
   .board-head,.photos-head { grid-template-columns:1fr } .photos-text { justify-self:start } .photos-head h2,.board-head h2 { max-width:none }
   [data-ui] .row>button { grid-template-columns:1fr auto auto } [data-ui] .row .what { display:none }
   .get { grid-template-columns:1fr; min-height:0 } .dmg[data-ui] { margin-bottom:64px; justify-self:start; margin-left:var(--margin) } .closing { padding-bottom:40px }
+  .win[data-ui] { grid-template-columns:minmax(0,1fr) } [data-ui] .win-side { padding:14px 16px } [data-ui] .win-dots,[data-ui] .win-device,[data-ui] .win-acts,[data-ui] .win-link>span+span,[data-ui] .win-link b { display:none } [data-ui] .win-links { display:flex; justify-content:space-between } [data-ui] .win-link { min-height:0; padding:5px } [data-ui] .win-main { padding:14px }
   .foot { grid-template-columns:1fr; gap:10px } .foot p:last-child { text-align:left }
   .faq { min-height:0 }
 }
@@ -232,6 +249,9 @@ footer { padding:clamp(80px,14svh,150px) var(--margin) 30px }
   .reading>h2 { margin-bottom:32px } .block+.block { margin-top:84px } .block,.block :is(input,button) { scroll-margin-top:260px }
   .gallery[data-gallery="1"] { --columns:5 } .gallery[data-gallery="2"] { --columns:3 } .gallery[data-gallery="3"] { --columns:2 } .gallery[data-gallery="4"] { --columns:1 }
   .gallery[data-gallery="2"] img:nth-child(n) { grid-area:auto } .gallery[data-gallery="1"] img:nth-child(9) { display:none }
+  [data-ui] .win-apps { display:none } [data-ui] .win-side { padding:10px 8px } [data-ui] .win-link { padding:4px } @media (max-width:22.500em) { [data-ui] .win-link .face { width:30px; height:30px } .win[data-ui] .win-phone { right:12px; top:104px; width:104px } } .show { padding-inline:12px } .show h2 { margin-inline:calc(var(--margin) - 12px) } .win[data-ui] { font-size:15px } [data-ui] .win-main { gap:10px; padding:10px }
+  [data-ui] .win-hero { align-items:start; min-height:232px; padding:20px } [data-ui] .win-phone { right:18px; top:62px; width:120px } [data-ui] .win-status { display:grid }
+  [data-ui] .win-cards { grid-template-columns:1fr 1fr; gap:10px } [data-ui] .win-cards>div { gap:10px; padding:14px } [data-ui] .win-cards>div:first-child { grid-column:span 2 } [data-ui] .win-row { grid-template-columns:38px minmax(0,1fr); padding-right:12px } [data-ui] .win-row em { display:none }
   .changes>div { grid-template-columns:1fr }
   .setup>h2 { top:40px; max-width:none } .setup ol { grid-template-columns:1fr } .setup li,.setup li+li { grid-template-rows:auto; min-height:0; gap:18px; padding:44px var(--margin) } .setup li:first-child { padding-top:116px } .setup li>p:first-child,.mini[data-ui],.setup .aside { grid-row:auto } .mini[data-ui] { min-height:0; max-width:330px }
   .dmg[data-ui] { width:calc(100% - 32px); margin-left:16px; padding:16px 16px 20px } [data-ui] .drag { grid-template-columns:1fr 36px 1fr; padding-inline:4px }
@@ -252,6 +272,8 @@ html:not(.js) .detail[hidden] { display:grid!important }
   .js .row[data-reveal] { transform:translateX(-30px) } .js .row[data-reveal].is-in { transform:none } .js .setup li:nth-child(2) .mini { transition-delay:.09s } .js .setup li:nth-child(3) .mini { transition-delay:.18s } .js .setup li:nth-child(4) .mini { transition-delay:.27s }
   .js .setup li .mini[data-reveal] { transform:translateY(56px) } .js .setup li .mini[data-reveal].is-in { transform:none }
   .row .scene { animation:scene .5s var(--out) } .van { animation:drive 1.500s var(--out) backwards } .route { stroke-dasharray:100; animation:route 1.300s var(--inout) .15s backwards } .pin { animation:land .5s var(--out) 1.150s backwards } .day .event { animation:rise-in .5s var(--out) .15s backwards } .board-times p { animation:rise-in .45s var(--out) backwards } .board-times p:nth-child(2) { animation-delay:.07s } .board-times p:nth-child(3) { animation-delay:.14s } .board-times p:nth-child(4) { animation-delay:.21s } .sent.pop { transform-origin:100% 100%; animation:pop .35s var(--out) }
+  .js .win .win-phone { translate:0 130px; transition:translate 1.100s var(--out) .15s } .js .win .win-row { opacity:0; transform:translateY(16px); transition:opacity .5s var(--out),transform .7s var(--out) } .js .win.is-in :is(.win-phone,.win-row) { translate:none; opacity:1; } .js .win.is-in .win-row { transform:none }
+  .js .win.is-in .win-row:nth-child(2) { transition-delay:.25s } .js .win.is-in .win-row:nth-child(3) { transition-delay:.33s } .js .win.is-in .win-row:nth-child(4) { transition-delay:.41s } .js .win.is-in .win-row:nth-child(5) { transition-delay:.49s }
   .ringing .handset { animation:shake .5s linear infinite }
 
   /* Tied to the scroll position. Browsers without scroll timelines keep the entrances above. */

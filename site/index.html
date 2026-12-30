@@ -34,6 +34,12 @@
   <symbol id="s-calendar" viewBox="0 0 24 24"><rect x="4" y="5.500" width="16" height="14.500" rx="2.500"/><path d="M4 10h16M8.500 3.500v4m7-4v4"/></symbol>
   <symbol id="s-map" viewBox="0 0 24 24"><path d="M12 21s6.500-6 6.500-11a6.500 6.500 0 0 0-13 0c0 5 6.500 11 6.500 11z"/><circle cx="12" cy="10" r="2.300"/></symbol>
   <symbol id="s-music" viewBox="0 0 24 24"><path d="M9.500 17.500V6l9-2v11.500"/><circle cx="7" cy="17.500" r="2.500"/><circle cx="16" cy="15.500" r="2.500"/></symbol>
+  <symbol id="s-home" viewBox="0 0 24 24"><path d="m4 11 8-7 8 7v7.500a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 18.500zM10 20v-5.500h4V20"/></symbol>
+  <symbol id="s-call" viewBox="0 0 24 24"><path d="M8.500 4H5.500A1.500 1.500 0 0 0 4 5.600C4.500 13.500 10.500 19.500 18.400 20a1.500 1.500 0 0 0 1.600-1.500v-3l-4.200-1.700-1.900 2.200a12 12 0 0 1-5.900-5.900l2.200-1.900z"/></symbol>
+  <symbol id="s-person" viewBox="0 0 24 24"><circle cx="12" cy="8.500" r="4"/><path d="M4.500 20c.8-3.700 3.800-5.500 7.500-5.500s6.700 1.800 7.500 5.500"/></symbol>
+  <symbol id="s-apps" viewBox="0 0 24 24"><rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"/></symbol>
+  <symbol id="s-wifi" viewBox="0 0 24 24"><path d="M3.500 9.500a12 12 0 0 1 17 0M6.500 12.800a7.800 7.800 0 0 1 11 0M9.500 16a3.500 3.500 0 0 1 5 0M12 19v.1"/></symbol>
+  <symbol id="s-signal" viewBox="0 0 24 24"><path d="M5 18v-2m4.700 2v-5m4.600 5V9.500M19 18V6"/></symbol>
   <symbol id="s-box" viewBox="0 0 24 24"><path d="m4 8 8-4 8 4v8.500l-8 4-8-4zM4 8l8 4 8-4M12 12v8.500"/></symbol>
 </svg>
 
@@ -164,8 +170,27 @@
 </section>
 
 <section class="new" id="new" aria-labelledby="new-title">
+  <div class="show">
   <h2 id="new-title" data-reveal>New in version 0.8</h2>
-  <img class="window" data-reveal src="img/window.webp" srcset="img/window-1000.webp 1000w, img/window.webp 2000w" sizes="(max-width:60em) 94vw, 90vw" width="2000" height="1255" loading="lazy" decoding="async" alt="Phone Link’s main window with sample data: sections and phone controls on the left, and Overview with a Galaxy S26 at 78%, recent photos, unread messages, notifications and a missed call on the right">
+  <div class="win" data-ui data-reveal role="img" aria-label="Drawing of Phone Link’s main window with sample data. The sections and phone controls are on the left. Overview is on the right, with the Galaxy S26, its battery and signal, recent photos, waiting notifications and a missed call.">
+    <div class="win-side">
+      <p class="win-dots"><i></i><i></i><i></i></p>
+      <div class="win-device"><svg viewBox="0 0 90 170"><rect x="3" y="3" width="84" height="164" rx="17" fill="#16233d"/><rect x="8" y="8" width="74" height="154" rx="12" fill="#3f77ea"/><circle cx="59" cy="52" r="10" fill="#fff"/><path fill="#7cc8f2" d="M8 96c20-18 42-12 74 6v48a12 12 0 0 1-12 12H20a12 12 0 0 1-12-12z"/><path fill="#1b3f9c" d="M8 122c26-16 48-4 74-12v40a12 12 0 0 1-12 12H20a12 12 0 0 1-12-12z"/></svg><p><b>Galaxy S26</b><span><i></i>Live, <span data-level>72%</span></span></p></div>
+      <div class="win-links"><p class="win-link on"><span class="face app"><svg><use href="#s-home"/></svg></span><span>Overview</span></p><p class="win-link"><span class="face app"><svg><use href="#s-bell"/></svg></span><span>Notifications</span><b>8</b></p><p class="win-link"><span class="face app"><svg><use href="#s-message"/></svg></span><span>Messages</span><b>3</b></p><p class="win-link"><span class="face app"><svg><use href="#s-call"/></svg></span><span>Calls</span><b>1</b></p><p class="win-link"><span class="face app"><svg><use href="#s-person"/></svg></span><span>Contacts</span></p><p class="win-link"><span class="face app"><svg><use href="#s-photo"/></svg></span><span>Photos</span></p><p class="win-link"><span class="face app"><svg><use href="#s-apps"/></svg></span><span>Apps</span></p></div>
+      <div class="win-acts"><p><svg><use href="#s-bell"/></svg>Find Phone</p><p><svg><use href="#s-file"/></svg>Send Files</p><p><svg><use href="#s-phone"/></svg>Phone Screen</p></div>
+    </div>
+    <div class="win-main">
+      <div class="win-hero"><svg class="win-hills" viewBox="0 0 800 260" preserveAspectRatio="xMaxYMax slice"><path fill="#8accf3" d="M170 260c90-70 170-84 290-104s220-66 340-22v126z"/><path fill="#6db9ec" d="M360 260c100-50 180-34 270-62s120-20 170-10v72z"/></svg>
+        <div><p class="live"><i></i>Live</p><p class="win-name">Galaxy S26</p><p class="win-status"><span><svg><use href="#s-battery"/></svg><b data-level>72%</b></span><span><svg><use href="#s-wifi"/></svg>Wi-Fi</span><span><svg><use href="#s-signal"/></svg>Northwind</span></p></div><svg class="win-phone" viewBox="0 0 220 440"><rect width="220" height="440" rx="40" fill="#16233d"/><rect x="9" y="9" width="202" height="422" rx="32" fill="#3f77ea"/><circle cx="158" cy="168" r="26" fill="#fff"/><path fill="#7cc8f2" d="M9 236c50-44 108-30 202 18v145a32 32 0 0 1-32 32H41a32 32 0 0 1-32-32z"/><path fill="#1b3f9c" d="M9 312c66-40 122-10 202-32v119a32 32 0 0 1-32 32H41a32 32 0 0 1-32-32z"/><circle cx="110" cy="28" r="6" fill="#16233d"/><text x="110" y="96" text-anchor="middle" fill="#fff" font-size="56" font-weight="600" letter-spacing="-2">3:41</text></svg></div>
+      <div class="win-cards">
+        <div><span class="win-top"><span class="face app"><svg><use href="#s-photo"/></svg></span><span class="win-shots"><img src="img/lake.webp" width="720" height="720" loading="lazy" decoding="async" alt=""><img src="img/tram.webp" width="720" height="720" loading="lazy" decoding="async" alt=""><img src="img/cat.webp" width="720" height="720" loading="lazy" decoding="async" alt=""></span></span><p><b>Photos</b>New photos sync to Drive</p></div>
+        <div><span class="win-top"><span class="face app"><svg><use href="#s-bell"/></svg></span><span class="win-apps"><span class="face app green"><svg><use href="#s-message"/></svg></span><span class="face app red"><svg><use href="#s-calendar"/></svg></span><span class="face app orange"><svg><use href="#s-box"/></svg></span></span></span><p><b>Notifications</b>8 waiting</p></div>
+        <div><span class="win-top"><span class="face app"><svg><use href="#s-phone"/></svg></span></span><p><b>Phone Screen</b>Open on Mac</p></div>
+      </div>
+      <div class="win-recent"><p class="recent">Recent</p><p class="win-row"><span class="face">MC</span><span><b>Maya Chen</b>Are we still on for Saturday? I can bring the camera.</span><em>3:40 PM</em></p><p class="win-row"><span class="face app red"><svg><use href="#s-calendar"/></svg></span><span><b>Design review</b>Starts in 15 minutes, in Room 4</span><em>3:35 PM</em></p><p class="win-row"><span class="face app orange"><svg><use href="#s-box"/></svg></span><span><b>Parcel</b>Your parcel arrives today, between 2 and 4 PM</span><em>3:09 PM</em></p><p class="win-row"><span class="face app red"><svg><use href="#s-call"/></svg></span><span><b>1 missed call</b>Dad</span><em>2:46 PM</em></p></div>
+    </div>
+  </div>
+  </div>
   <dl class="changes">
     <div data-reveal><dt>Your phone, up front</dt><dd>Overview opens on your phone with its own wallpaper, the time, its battery and its signal.</dd></div>
     <div data-reveal><dt>Sections first</dt><dd>Your sections sit right under the phone in the sidebar. Find Phone, Send Files and Phone Screen are one click away at the bottom.</dd></div>
