@@ -14,6 +14,9 @@ struct AppsColumn: View {
     @Environment(NotificationsModel.self) private var notifications
     /// The recent tiles' counts, taken when the recent apps were last built.
     @State private var recentCounts: [Int64: Int] = [:]
+    /// An app is dragged over the favorites, or over every app.
+    @State private var favoritesTargeted = false
+    @State private var allAppsTargeted = false
 
     var body: some View {
         content
@@ -69,12 +72,13 @@ struct AppsColumn: View {
             } else {
                 ScrollView {
                     AppGrid(apps: model.searchResults, counts: counts)
-                        .padding()
+                        .modifier(AppsCard())
+                        .padding(20)
                 }
             }
         } else {
             ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
+                VStack(alignment: .leading, spacing: 22) {
                     if model.showsRecent {
                         AppsGroup(title: "Recent") {
                             if model.recent.isEmpty {
@@ -84,7 +88,7 @@ struct AppsColumn: View {
                             }
                         }
                     }
-                    AppsGroup(title: "Favorites") {
+                    AppsGroup(title: "Favorites", isTargeted: favoritesTargeted) {
                         if model.favorites.isEmpty {
                             GroupHint("Drag apps here to keep them at hand.")
                         } else {
@@ -95,8 +99,8 @@ struct AppsColumn: View {
                         guard let package = packages.first else { return false }
                         model.dropOnFavorites(package, at: nil)
                         return true
-                    }
-                    AppsGroup(title: "All Apps") {
+                    } isTargeted: { favoritesTargeted = $0 }
+                    AppsGroup(title: "All Apps", isTargeted: allAppsTargeted) {
                         if model.apps.isEmpty {
                             GroupHint("Apps from \(phoneName) appear here.")
                         } else {
@@ -107,9 +111,9 @@ struct AppsColumn: View {
                         guard let package = packages.first else { return false }
                         model.dropOnAllApps(package)
                         return true
-                    }
+                    } isTargeted: { allAppsTargeted = $0 }
                 }
-                .padding()
+                .padding(20)
             }
         }
     }
@@ -136,18 +140,32 @@ private struct AppsSearch: ViewModifier {
 }
 
 /// The grids' columns.
-private let tileColumns = [GridItem(.adaptive(minimum: 88, maximum: 112), spacing: 12, alignment: .top)]
+private let tileColumns = [GridItem(.adaptive(minimum: 88, maximum: 112), spacing: 8, alignment: .top)]
 
-/// A titled group of tiles.
+/// The card around a group's tiles.
+private struct AppsCard: ViewModifier {
+    var isTargeted = false
+
+    func body(content: Content) -> some View {
+        content
+            .padding(12)
+            .modifier(CardSurface(isTargeted: isTargeted))
+    }
+}
+
+/// A titled group of tiles on a card.
 private struct AppsGroup<Content: View>: View {
     let title: LocalizedStringKey
+    var isTargeted = false
     @ViewBuilder let content: Content
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(title)
-                .font(.headline)
+                .font(.title3.bold())
+                .accessibilityAddTraits(.isHeader)
             content
+                .modifier(AppsCard(isTargeted: isTargeted))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
@@ -167,6 +185,7 @@ private struct GroupHint: View {
             .font(.callout)
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+            .padding(.horizontal, 8)
     }
 }
 
@@ -177,10 +196,11 @@ private struct Tile: View {
     let name: String
     let count: Int
     var stamp: RecentHandoffStamp?
+    @State private var hovered = false
 
     var body: some View {
-        VStack(spacing: 6) {
-            PhoneAppIcon(packageName: packageName)
+        VStack(spacing: 8) {
+            PhoneAppIcon(packageName: packageName, size: 52)
                 .overlay(alignment: .topTrailing) {
                     if count > 0 {
                         Text(count, format: .number)
@@ -209,7 +229,10 @@ private struct Tile: View {
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 6)
+        .padding(.horizontal, 4)
+        .padding(.vertical, 10)
+        .background(.primary.opacity(hovered ? 0.06 : 0), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .onHover { hovered = $0 }
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(count > 0 ? String(localized: "\(name), \(count) notifications") : name)
@@ -236,7 +259,7 @@ private struct AppGrid: View {
     @Environment(PhoneAppsModel.self) private var model
 
     var body: some View {
-        LazyVGrid(columns: tileColumns, spacing: 16) {
+        LazyVGrid(columns: tileColumns, spacing: 8) {
             ForEach(apps, id: \.packageName) { app in
                 Button { model.launch(app) } label: {
                     Tile(packageName: app.packageName, name: app.name, count: notificationCount(counts, app.packageName))
@@ -266,7 +289,7 @@ private struct FavoritesGrid: View {
     @Environment(PhoneAppsModel.self) private var model
 
     var body: some View {
-        LazyVGrid(columns: tileColumns, spacing: 16) {
+        LazyVGrid(columns: tileColumns, spacing: 8) {
             ForEach(Array(favorites.enumerated()), id: \.element.packageName) { index, app in
                 Button { model.launch(app) } label: {
                     Tile(packageName: app.packageName, name: app.name, count: notificationCount(counts, app.packageName))
@@ -304,7 +327,7 @@ private struct RecentGrid: View {
     @Environment(PhoneAppsModel.self) private var model
 
     var body: some View {
-        LazyVGrid(columns: tileColumns, spacing: 16) {
+        LazyVGrid(columns: tileColumns, spacing: 8) {
             ForEach(entries, id: \.recentId) { entry in
                 Button { model.open(entry) } label: {
                     Tile(

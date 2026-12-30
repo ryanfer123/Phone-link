@@ -84,6 +84,7 @@ struct ConversationListColumn: View {
             if model.showsNewMessageRow {
                 MessagesNewMessageRow(preview: model.newMessagePreview)
                     .tag(MessagesListItem.newMessage)
+                    .listRowSeparator(.hidden)
                     .contextMenu {
                         Button(role: .destructive) {
                             if model.newMessageHasContent {
@@ -102,6 +103,7 @@ struct ConversationListColumn: View {
                     time: group.latest.map { model.time.listTime(ms: $0.timestampMs) } ?? ""
                 )
                 .tag(MessagesListItem.unsent(group.id))
+                .listRowSeparator(.hidden)
             }
             ForEach(conversations, id: \.threadId) { conversation in
                 row(conversation)
@@ -136,6 +138,8 @@ struct ConversationListColumn: View {
             failure: model.deliveryFailure(in: conversation)
         )
         .tag(MessagesListItem.conversation(conversation.threadId))
+        // The space between the rows keeps them apart.
+        .listRowSeparator(.hidden)
         .contextMenu { contextMenu(for: conversation) }
     }
 
@@ -186,15 +190,16 @@ private struct MessagesConversationRow: View {
         HStack(spacing: 8) {
             mark
                 .frame(width: 8, height: 8)
-            MessagesAvatar(conversation: conversation, size: 36)
+            MessagesAvatar(conversation: conversation, size: 40)
             MessagesRowText(
                 title: MessagesFormat.title(conversation),
                 time: time,
                 preview: draft.map(MessagesFormat.draftPreview) ?? MessagesFormat.preview(conversation),
-                muted: conversation.muted
+                muted: conversation.muted,
+                unread: conversation.unread > 0
             )
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 6)
         .accessibilityElement(children: .combine)
         .accessibilityValue(conversation.unread > 0 ? Text("Unread") : Text(verbatim: ""))
     }
@@ -226,10 +231,10 @@ private struct MessagesUnsentRow: View {
         HStack(spacing: 8) {
             // The unread dot's place, so the avatars line up.
             Color.clear.frame(width: 8, height: 8)
-            MessagesAvatar(recipients: unsent.recipients, size: 36)
+            MessagesAvatar(recipients: unsent.recipients, size: 40)
             MessagesRowText(title: MessagesFormat.title(unsent), time: time, preview: MessagesFormat.preview(unsent), muted: false)
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 6)
         .accessibilityElement(children: .combine)
     }
 }
@@ -244,11 +249,12 @@ private struct MessagesNewMessageRow: View {
             Image(systemName: "square.and.pencil")
                 .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(.secondary)
-                .frame(width: 36, height: 36)
+                .frame(width: 40, height: 40)
+                .background(.primary.opacity(0.07), in: Circle())
                 .accessibilityHidden(true)
             MessagesRowText(title: String(localized: "New Message"), time: "", preview: preview, muted: false)
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 6)
         .accessibilityElement(children: .combine)
     }
 }
@@ -259,6 +265,7 @@ private struct MessagesRowText: View {
     let time: String
     let preview: String
     let muted: Bool
+    var unread = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -275,12 +282,13 @@ private struct MessagesRowText: View {
                 }
                 Text(time)
                     .font(.caption)
+                    .monospacedDigit()
                     .foregroundStyle(.secondary)
                     .fixedSize()
             }
             Text(preview)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .font(.callout)
+                .foregroundStyle(unread ? .primary : .secondary)
                 .lineLimit(2)
         }
     }

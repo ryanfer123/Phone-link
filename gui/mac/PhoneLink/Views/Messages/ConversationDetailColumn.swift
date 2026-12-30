@@ -46,9 +46,7 @@ struct ConversationDetailColumn: View {
         } else if model.detail != nil {
             MessagesDetailView()
         } else {
-            Text("No Conversation Selected")
-                .font(.title3)
-                .foregroundStyle(.secondary)
+            ContentUnavailableView("No Conversation Selected", systemImage: "message")
         }
     }
 
@@ -134,9 +132,9 @@ private struct MessagesConversationHeader: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 10) {
-                MessagesAvatar(conversation: conversation, size: 28)
-                VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 12) {
+                MessagesAvatar(conversation: conversation, size: 36)
+                VStack(alignment: .leading, spacing: 1) {
                     Text(MessagesFormat.title(conversation))
                         .font(.headline)
                         .lineLimit(2)
@@ -150,11 +148,13 @@ private struct MessagesConversationHeader: View {
                 Spacer(minLength: 0)
                 if let number = callableNumber {
                     CallButton(number: number, iconOnly: true)
-                        .buttonStyle(.borderless)
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.circle)
+                        .controlSize(.large)
                 }
             }
             .padding(.horizontal, 20)
-            .padding(.vertical, 8)
+            .padding(.vertical, 10)
             Divider()
         }
         .background(.bar)

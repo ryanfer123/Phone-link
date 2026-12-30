@@ -40,7 +40,8 @@ struct MessagesComposerBar: View {
                 .buttonBorderShape(.circle)
                 .help("Add Images")
                 .disabled(!model.canAddAttachments)
-                HStack(alignment: .bottom, spacing: 4) {
+                .frame(height: 32)
+                HStack(alignment: .bottom, spacing: 6) {
                     MessagesComposerField(
                         text: draft.text,
                         placeholder: composer.placeholder,
@@ -60,18 +61,20 @@ struct MessagesComposerBar: View {
                     .help("Send")
                     .foregroundStyle(model.canSubmit ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
                     .disabled(!model.canSubmit)
-                    .padding(.bottom, 5)
+                    .padding(.bottom, 4)
                 }
-                .padding(.leading, 4)
+                .padding(.leading, 10)
                 .padding(.trailing, 6)
-                .background(RoundedRectangle(cornerRadius: 14, style: .circular).strokeBorder(.separator))
+                .padding(.vertical, 2)
+                .modifier(ComposerFieldBackground())
                 if model.showsSimPicker {
-                    simMenu
+                    simMenu.frame(height: 32)
                 }
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        .padding(.horizontal, 20)
+        .padding(.top, 8)
+        .padding(.bottom, 14)
         .task(id: model.composerTakesFocus) {
             // The field is there now; it takes the focus on a value it has not seen.
             guard model.composerTakesFocus else { return }

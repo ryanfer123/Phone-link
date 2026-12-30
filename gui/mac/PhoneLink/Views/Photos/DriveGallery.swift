@@ -78,7 +78,7 @@ struct DriveGallery: View {
                         }
                     }
                     .padding(.top, 8)
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: size), spacing: 6)], spacing: 6) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: size), spacing: PhotosGrid.spacing)], spacing: PhotosGrid.spacing) {
                         ForEach(groups[date] ?? []) { item in
                             Button { selected = item } label: {
                                 Color.clear.aspectRatio(1, contentMode: .fit)
@@ -99,7 +99,7 @@ struct DriveGallery: View {
                     }
                 }
             }
-            .padding(.horizontal, 16).padding(.vertical, 10)
+            .padding(.horizontal, PhotosGrid.margin).padding(.vertical, 10)
         }
     }
 }

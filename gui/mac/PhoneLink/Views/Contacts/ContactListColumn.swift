@@ -94,6 +94,8 @@ struct ContactListColumn: View {
                     ForEach(section.contacts, id: \.contactId) { contact in
                         ContactRow(contact: contact)
                             .tag(contact.contactId)
+                            // The space between the rows keeps them apart.
+                            .listRowSeparator(.hidden)
                     }
                 }
             }
@@ -112,13 +114,13 @@ private struct ContactRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            ContactAvatar(contactId: contact.contactId, name: contact.name, hasPhoto: contact.hasThumbnail, size: 32)
+            ContactAvatar(contactId: contact.contactId, name: contact.name, hasPhoto: contact.hasThumbnail, size: 36)
             Text(ContactsModel.name(contact.name))
-                .font(.body)
+                .font(.body.weight(.medium))
                 .foregroundStyle(contact.name.isEmpty ? .secondary : .primary)
                 .lineLimit(1)
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
     }
 }

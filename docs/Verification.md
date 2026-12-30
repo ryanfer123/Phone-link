@@ -1,4 +1,34 @@
-# Verification for 0.8.2
+# Verification for 0.8.3
+
+## What changed
+
+0.8.3 changes the Mac app’s design only: Messages, Calls, Contacts, Photos and Apps now follow the Notifications section. It also fixes a selected missed call, whose red text was hard to read on blue, and the alignment of addresses in Contacts. The Rust engine source is the same as in 0.6.3.
+
+## Test results
+
+Build 21 passed all 607 Swift tests across 69 suites, the same number as 0.8.2. There are no new strings. The Rust tests were not run again, because the engine source did not change.
+
+The universal release passed the SHA-256 check, read-only mount, strict ad-hoc signature verification, both architecture checks and the license checks. The DMG is 41,852,928 bytes with SHA-256 `6f452a2b603c827bb2f6041e184846c138f86bc44435360bbb87071a0fc04d91`. It has no Apple notarization.
+
+## Visual review
+
+Compared SwiftUI renders of the changed sections with synthetic data: light, dark, the smallest window size, long names, search, a new message, a conversation that takes no replies, and Bluetooth off. Calls, Contacts and a group conversation were also compared in Korean. The documentation images use synthetic data and contain no personal content.
+
+## Device observations
+
+The installed 0.8.3 connected to a previously paired physical S26 within about a minute of opening, after first showing it as offline. Overview, the message list, one conversation, a contact, the photo grid and Apps showed the phone’s own data.
+
+## Not verified
+
+- Calls and group conversations with a physical phone.
+- Dragging apps into Favorites.
+- The phone controls, file drop and home folder sharing redesigned in 0.8.2 with a physical phone.
+- Sending messages and replies, calls, dismissing notifications, saving photos and sending files with a physical phone.
+- Drag and drop, the file picker, tooltips and VoiceOver speech in the running app.
+- Scrolling in Messages on macOS 14, which uses separate code from macOS 15 and later. That code was compiled but not run.
+- Fresh QR enrollment and running on an Intel Mac.
+
+## Prior release 0.8.2
 
 ## What changed
 

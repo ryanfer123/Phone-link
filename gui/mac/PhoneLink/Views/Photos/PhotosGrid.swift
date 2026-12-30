@@ -17,7 +17,7 @@ struct PhotosGrid: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let columns = Self.columnCount(width: geometry.size.width)
+            let columns = Self.columnCount(width: geometry.size.width - 2 * Self.margin)
             ScrollViewReader { scroller in
                 ScrollView {
                     VStack(spacing: 0) {
@@ -32,6 +32,8 @@ struct PhotosGrid: View {
                                 cell(item)
                             }
                         }
+                        .padding(.horizontal, Self.margin)
+                        .padding(.vertical, 14)
                     }
                     // Down to the window's end, so a click below the last photo is beside the photos too.
                     .frame(minHeight: geometry.size.height, alignment: .top)
@@ -183,7 +185,9 @@ struct PhotosGrid: View {
         return provider
     }
 
-    static let spacing: CGFloat = 5
+    static let spacing: CGFloat = 8
+    /// Beside the photos, in line with the bar above them.
+    static let margin: CGFloat = 18
 
     /// The fewest columns that keep cells at most 180 pt wide: from three columns on, cells are at
     /// least 120 pt (the narrowest main window leaves room for four of about 150 pt).
@@ -199,6 +203,8 @@ struct PhotosGridCell: View {
     let selected: Bool
     @Environment(\.accessibilityReduceMotion) private var reduce
     @State private var hovered = false
+
+    private static let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
 
     var body: some View {
         Color.clear
@@ -220,10 +226,13 @@ struct PhotosGridCell: View {
             }
             .overlay {
                 if selected {
-                    RoundedRectangle(cornerRadius: 9).strokeBorder(Color.accentColor, lineWidth: 3)
+                    Self.shape.strokeBorder(Color.accentColor, lineWidth: 3)
+                } else {
+                    // Keeps the edge of a photo as light or dark as the window.
+                    Self.shape.strokeBorder(.primary.opacity(0.10))
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .clipShape(Self.shape)
             .overlay(alignment: .topTrailing) {
                 if selected {
                     Image(systemName: "checkmark.circle.fill").symbolRenderingMode(.palette)

@@ -37,7 +37,7 @@ const things = [
   { group: 'Actions', title: 'Do Not Disturb', hint: 'Turn on', icon: 'moon', words: 'quiet mute', run: () => { goTo('control'); setQuiet(true); } },
   { group: 'Actions', title: 'Photos', hint: 'See the Drive gallery', icon: 'photo', later: true, words: 'drive gallery pictures', run: () => goTo('photos') },
   { group: 'Actions', title: 'Set Up Your S26', icon: 'phone', later: true, words: 'connect pair install', run: () => goTo('setup') },
-  { group: 'Actions', title: 'Download Phone Link', hint: 'Version 0.8.2', icon: 'down', later: true, words: 'install mac dmg', run: () => goTo('download') },
+  { group: 'Actions', title: 'Download Phone Link', hint: 'Version 0.8.3', icon: 'down', later: true, words: 'install mac dmg', run: () => goTo('download') },
   { group: 'Messages', title: 'Maya Chen', hint: 'Are we still on for Saturday morning? I can bring the camera.', face: 'MC', run: row(0) },
   { group: 'Messages', title: 'Sam Rivera', hint: 'Train is at 7:40', face: 'SR', run: row(3) },
   { group: 'Contacts', title: 'Maya Chen', face: 'MC', later: true, run: row(0) },

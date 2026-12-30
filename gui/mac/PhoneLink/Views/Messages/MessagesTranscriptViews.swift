@@ -17,11 +17,14 @@ struct MessagesTranscriptList: View {
     private static let end = "end"
 
     var body: some View {
+        let starts = Self.runStarts(in: rows)
+        // Only a group's messages name their senders.
+        let inGroup = rows.contains { $0.sender != nil }
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(spacing: 6) {
+                LazyVStack(spacing: 3) {
                     ForEach(rows) { row in
-                        MessagesTranscriptItem(row: row)
+                        MessagesTranscriptItem(row: row, startsRun: starts.contains(row.id), inGroup: inGroup)
                             .onGeometryChange(for: CGRect.self) { $0.frame(in: .scrollView) } action: { place.rows[row.id] = $0 }
                             .onDisappear { place.rows[row.id] = nil }
                     }
@@ -50,6 +53,13 @@ struct MessagesTranscriptList: View {
                 rowsChanged(from: old, to: new, proxy: proxy)
             }
         }
+    }
+
+    /// The messages with another writer's before them, which stand a little apart from it.
+    private static func runStarts(in rows: [MessagesTranscriptRow]) -> Set<MessagesMessageKey> {
+        Set(zip(rows, rows.dropFirst()).lazy.filter { before, row in
+            before.author != row.author || before.message.incoming != row.message.incoming
+        }.map(\.1.id))
     }
 
     private func reachedBottom(_ isAtBottom: Bool) {
@@ -192,15 +202,17 @@ private struct MessagesEndReader: ViewModifier {
 /// as centered text.
 private struct MessagesTranscriptItem: View {
     let row: MessagesTranscriptRow
+    let startsRun: Bool
+    let inGroup: Bool
 
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 8) {
             if let separator = row.separator {
                 Text(separator)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity)
-                    .padding(.top, 6)
+                    .padding(.top, 10)
             }
             if row.message.groupEvent != nil {
                 Text(MessagesFormat.groupEvent(row.message))
@@ -209,9 +221,10 @@ private struct MessagesTranscriptItem: View {
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
             } else {
-                MessagesBubbleRow(row: row)
+                MessagesBubbleRow(row: row, inGroup: inGroup)
             }
         }
+        .padding(.top, startsRun && row.separator == nil ? 9 : 0)
     }
 }
 
@@ -220,6 +233,8 @@ private struct MessagesTranscriptItem: View {
 /// Try Again when it failed), for one the phone holds unsent its mailbox.
 private struct MessagesBubbleRow: View {
     let row: MessagesTranscriptRow
+    /// The writer's picture stands beside the first message of a run, and the others line up with it.
+    let inGroup: Bool
     @Environment(MessagesModel.self) private var model
 
     private var message: Message { row.message }
@@ -231,6 +246,11 @@ private struct MessagesBubbleRow: View {
         HStack(alignment: .center, spacing: 6) {
             if outgoing {
                 Spacer(minLength: 48)
+            } else if inGroup {
+                picture
+                    .frame(width: 30)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .padding(.trailing, 2)
             }
             VStack(alignment: outgoing ? .trailing : .leading, spacing: 3) {
                 if let sender = row.sender {
@@ -272,6 +292,19 @@ private struct MessagesBubbleRow: View {
         .accessibilityLabel(Text(verbatim: MessagesFormat.accessibilityText(row, time: time)))
     }
 
+    @ViewBuilder
+    private var picture: some View {
+        if let sender = row.sender {
+            if let contact = model.selectedConversation?.recipients.first(where: { MessagesFormat.name($0) == sender }) {
+                MessagesContactAvatar(contact: contact, size: 30)
+            } else {
+                Monogram(name: sender, size: 30)
+            }
+        } else {
+            Color.clear
+        }
+    }
+
     /// The subject over the body. The body's web and e-mail addresses are links, and its menu copies
     /// the message's text or a link's address.
     private func textBubble(time: String) -> some View {
@@ -296,7 +329,7 @@ private struct MessagesBubbleRow: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 7)
         .background(
-            outgoing ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary),
+            outgoing ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.primary.opacity(0.07)),
             in: RoundedRectangle(cornerRadius: 16, style: .continuous)
         )
     }
@@ -376,7 +409,7 @@ private struct MessagesPartView: View {
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 7)
-                .background(.quaternary, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .background(.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
     }
 
@@ -414,7 +447,7 @@ private struct MessagesAttachmentRow<Control: View>: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .background(.quaternary, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     private var symbol: String {

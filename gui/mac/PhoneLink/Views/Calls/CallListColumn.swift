@@ -138,8 +138,14 @@ struct CallListColumn: View {
             ForEach(model.sections) { section in
                 Section(section.title) {
                     ForEach(section.calls, id: \.callId) { call in
-                        CallRow(call: call, time: model.format.rowTime(ms: call.startMs))
+                        CallRow(
+                            call: call,
+                            time: model.format.rowTime(ms: call.startMs),
+                            isSelected: model.selection == call.callId
+                        )
                             .tag(call.callId)
+                            // The space between the rows keeps them apart.
+                            .listRowSeparator(.hidden)
                             .contextMenu {
                                 CallActions(call: call)
                             }
@@ -159,21 +165,23 @@ struct CallListColumn: View {
 private struct CallRow: View {
     let call: CallHistoryItem
     let time: String
-    /// A selected row in a key window is drawn on the accent color: the missed red turns white there.
-    @Environment(\.backgroundProminence) private var prominence
+    /// A selected row may be drawn on the accent color, where the missed red can't be read: it takes the
+    /// text's color, which turns white there. The environment's `backgroundProminence` does not say so on
+    /// every macOS.
+    let isSelected: Bool
 
     var body: some View {
         let style = CallsFormat.style(call.kind)
         HStack(spacing: 10) {
-            CallAvatar(call: call, size: 36)
+            CallAvatar(call: call, size: 40)
             VStack(alignment: .leading, spacing: 2) {
                 Text(CallsFormat.name(call))
-                    .font(.body)
+                    .font(.body.weight(.semibold))
                     .foregroundStyle(nameStyle(missed: style.missed))
                     .lineLimit(1)
                 if let symbol = style.symbol {
                     Label(style.label, systemImage: symbol)
-                        .font(.subheadline)
+                        .font(.callout)
                         .foregroundStyle(kindStyle(missed: style.missed))
                         .labelStyle(.titleAndIcon)
                         .lineLimit(1)
@@ -181,20 +189,21 @@ private struct CallRow: View {
             }
             Spacer(minLength: 4)
             Text(time)
-                .font(.subheadline)
+                .font(.caption)
+                .monospacedDigit()
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, 6)
         .accessibilityElement(children: .combine)
     }
 
     private func nameStyle(missed: Bool) -> AnyShapeStyle {
-        missed && prominence != .increased ? AnyShapeStyle(.red) : AnyShapeStyle(.primary)
+        missed && !isSelected ? AnyShapeStyle(.red) : AnyShapeStyle(.primary)
     }
 
     private func kindStyle(missed: Bool) -> AnyShapeStyle {
-        missed && prominence != .increased ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary)
+        missed && !isSelected ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary)
     }
 }
 

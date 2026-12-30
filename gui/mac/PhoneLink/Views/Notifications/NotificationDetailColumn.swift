@@ -34,9 +34,6 @@ private struct NotificationDetail: View {
     /// Raised to put the insertion point in the reply field.
     @State private var replyFocusRequest = 0
 
-    /// The card's width: longer lines read poorly in a wide window.
-    private static let width: CGFloat = 620
-
     var body: some View {
         VStack(spacing: 0) {
             ScrollView {
@@ -52,18 +49,13 @@ private struct NotificationDetail: View {
                         .buttonStyle(.bordered)
                     }
                 }
-                .padding(20)
-                // The text wraps within this width; it must not size itself to its lines, which would
-                // widen the window.
-                .frame(maxWidth: Self.width, alignment: .leading)
-                .background(.primary.opacity(0.035), in: Self.card)
-                .overlay { Self.card.strokeBorder(.primary.opacity(0.08)) }
+                .modifier(DetailCard())
                 .padding(20)
                 .frame(maxWidth: .infinity)
             }
             if let reply = notification.reply {
                 replyField(placeholder: reply.name)
-                    .frame(maxWidth: Self.width)
+                    .frame(maxWidth: DetailCard.width)
                     .padding(.horizontal, 20)
                     .padding(.bottom, 16)
                     .padding(.top, 8)
@@ -80,9 +72,6 @@ private struct NotificationDetail: View {
             }
         }
     }
-
-    /// The surface Overview's cards have.
-    private static var card: some InsettableShape { RoundedRectangle(cornerRadius: 18, style: .continuous) }
 
     private var activity: NotificationActivity? {
         model.activity(of: notification.key)
@@ -213,12 +202,12 @@ private struct NotificationDetail: View {
             .font(.title3)
             .help("Send")
             .disabled(!canSend)
-            .padding(.bottom, 2)
+            .padding(.bottom, 4)
         }
         .padding(.leading, 10)
         .padding(.trailing, 6)
         .padding(.vertical, 2)
-        .modifier(ReplyFieldBackground())
+        .modifier(ComposerFieldBackground())
     }
 
     private func send() {
@@ -237,20 +226,6 @@ private struct NotificationDetail: View {
         formatter.timeStyle = .short
         formatter.doesRelativeDateFormatting = true
         return formatter.string(from: date)
-    }
-}
-
-/// The reply field's outline, a capsule while the reply is one line: Liquid Glass where the system
-/// has it, else a stroke.
-private struct ReplyFieldBackground: ViewModifier {
-    private static let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
-
-    func body(content: Content) -> some View {
-        if #available(macOS 26, *) {
-            content.glassEffect(.regular, in: Self.shape)
-        } else {
-            content.background(Self.shape.strokeBorder(.separator))
-        }
     }
 }
 

@@ -50,53 +50,55 @@ private struct CallCardView: View {
     let calls: [CallHistoryItem]
     @Environment(CallsModel.self) private var model
 
-    /// The card's widest line, as the contact card's.
-    private static let cardWidth: CGFloat = 560
-
     var body: some View {
         ScrollView {
-            VStack(spacing: 20) {
-                header
-                actions
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(Array((calls.isEmpty ? [call] : calls).enumerated()), id: \.element.callId) { index, entry in
-                        CallEntryRow(call: entry, time: model.format.fullTime(ms: entry.startMs), selected: entry.callId == call.callId)
-                            .overlay(alignment: .top) {
-                                if index > 0 {
-                                    Divider()
-                                }
-                            }
-                    }
+            VStack(alignment: .leading, spacing: 22) {
+                VStack(alignment: .leading, spacing: 18) {
+                    header
+                    actions
                 }
-                .padding(.horizontal, 14)
-                .background(.quinary, in: RoundedRectangle(cornerRadius: 10))
+                .modifier(DetailCard())
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Calls")
+                        .font(.title3.bold())
+                        .accessibilityAddTraits(.isHeader)
+                    history
+                        .modifier(DetailCard(verticalPadding: 4))
+                }
             }
-            .frame(maxWidth: Self.cardWidth)
-            .padding(24)
+            .frame(maxWidth: DetailCard.width)
+            .padding(20)
             .frame(maxWidth: .infinity)
         }
     }
 
     /// The picture, the name, and the number under a contact's name.
     private var header: some View {
-        VStack(spacing: 6) {
-            CallAvatar(call: call, size: 88)
-                .padding(.bottom, 4)
-            Text(CallsFormat.name(call))
-                .font(.title2.weight(.semibold))
-                .multilineTextAlignment(.center)
-                .textSelection(.enabled)
+        PersonHeader(name: CallsFormat.name(call)) {
+            CallAvatar(call: call, size: 64)
+        } lines: {
             if call.name?.isEmpty == false && !call.number.isEmpty {
                 Text(call.number)
-                    .foregroundStyle(.secondary)
-                    .textSelection(.enabled)
             }
         }
-        .frame(maxWidth: .infinity)
+    }
+
+    private var history: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array((calls.isEmpty ? [call] : calls).enumerated()), id: \.element.callId) { index, entry in
+                CallEntryRow(call: entry, time: model.format.fullTime(ms: entry.startMs), selected: entry.callId == call.callId)
+                    .overlay(alignment: .top) {
+                        if index > 0 {
+                            // Under the text, clear of the symbols.
+                            Divider().padding(.leading, 42)
+                        }
+                    }
+            }
+        }
     }
 
     private var actions: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 8) {
             CallButton(number: call.number)
             Button {
                 model.message(call)
@@ -114,7 +116,7 @@ private struct CallCardView: View {
                 .help("Show in Contacts")
             }
         }
-        .controlSize(.large)
+        .buttonStyle(CardActionStyle())
     }
 }
 
@@ -126,17 +128,18 @@ private struct CallEntryRow: View {
 
     var body: some View {
         let style = CallsFormat.style(call.kind)
-        HStack(spacing: 8) {
+        HStack(spacing: 12) {
             Image(systemName: style.symbol ?? "phone")
+                .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(style.missed ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
-                .opacity(style.symbol == nil ? 0 : 1)
-                .frame(width: 20)
+                .frame(width: 30, height: 30)
+                .background(style.missed ? AnyShapeStyle(.red.opacity(0.12)) : AnyShapeStyle(.primary.opacity(0.06)), in: Circle())
             VStack(alignment: .leading, spacing: 2) {
                 Text(time)
                     .fontWeight(selected ? .semibold : .regular)
                 if !style.label.isEmpty {
                     Text(style.label)
-                        .font(.caption)
+                        .font(.callout)
                         .foregroundStyle(style.missed ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
                 }
             }
@@ -147,7 +150,7 @@ private struct CallEntryRow: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .padding(.vertical, 8)
+        .padding(.vertical, 10)
         .accessibilityElement(children: .combine)
     }
 }
