@@ -314,3 +314,48 @@ if ('IntersectionObserver' in window) {
   }), { rootMargin: '0px 0px -8% 0px', threshold: 0.05 });
   waiting.forEach((node) => watch.observe(node));
 } else waiting.forEach(show);
+
+/* An invitation to test other Galaxy phones. It never blocks the page, comes up by itself once per visitor,
+   and waits until it would cover neither the download button nor Quick Find. The footer opens it again. */
+const invite = $('#invite');
+if (typeof invite.showPopover === 'function') {
+  const key = 'phonelink.test-invite.v1';
+  const opener = $('[data-invite-open]');
+  let seen = false;
+  try { seen = localStorage.getItem(key) === 'seen'; } catch { /* Storage is off: once per page. */ }
+  const showInvite = () => {
+    seen = true;
+    try { localStorage.setItem(key, 'seen'); } catch { /* As above. */ }
+    invite.showPopover();
+  };
+  invite.hidden = false;
+  opener.setAttribute('aria-controls', invite.id);
+  opener.setAttribute('aria-expanded', 'false');
+  opener.setAttribute('role', 'button');
+  opener.addEventListener('click', (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (!invite.matches(':popover-open')) showInvite();
+    $('button', invite).focus({ preventScroll: true });
+  });
+  opener.addEventListener('keydown', (event) => {
+    if (event.key !== ' ') return;
+    event.preventDefault();
+    opener.click();
+  });
+  invite.addEventListener('toggle', () => opener.setAttribute('aria-expanded', String(invite.matches(':popover-open'))));
+  $('[data-invite-get]').addEventListener('click', (event) => {
+    event.preventDefault();
+    invite.hidePopover();
+    goTo('download');
+  });
+  const offer = () => {
+    if (seen || location.hash) { removeEventListener('scroll', offer); return; }
+    const top = innerHeight - 270;
+    const clear = [$('.act'), $('.try')].every((node) => node.getBoundingClientRect().bottom < top);
+    if (!clear || document.hidden || dialog.open || document.activeElement !== document.body) return;
+    removeEventListener('scroll', offer);
+    showInvite();
+  };
+  if (!seen && !location.hash) setTimeout(() => { addEventListener('scroll', offer, { passive: true }); offer(); }, 3000);
+}

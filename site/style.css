@@ -313,3 +313,21 @@ html:not(.js) .detail[hidden] { display:grid!important }
 @keyframes install { 0% { opacity:0; translate:0 0 } 12% { opacity:1 } 80% { opacity:1 } 100% { opacity:0; translate:calc((100% + 60px)*1.35) 8px; scale:.35 } }
 @keyframes leave-up { to { translate:0 -90px } } @keyframes leave-back { to { translate:0 70px; scale:.9 } }
 @keyframes shake { 0%,100% { transform:rotate(8deg) } 25% { transform:rotate(3deg) translateX(-2px) } 75% { transform:rotate(13deg) translateX(2px) } }
+
+/* The invitation to test: the one card that floats over the page */
+.invite { position:fixed; inset:auto max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) auto; width:min(392px,calc(100% - 32px)); max-height:80dvh; margin:0; overflow:auto; padding:22px; border:0; border-radius:20px; background:#fff; color:var(--ink); box-shadow:0 18px 50px #0e1a3147 }
+.invite .tile { display:grid; place-items:center; width:44px; height:44px; margin-bottom:14px; border-radius:12px; background:var(--accent); color:#fff } .invite .tile svg { width:26px; height:26px }
+.invite h2 { font-size:1.375rem; line-height:1.2; letter-spacing:-.03em }
+.invite p { margin-top:8px; font-size:1rem; line-height:1.45; color:var(--muted) }
+.invite>div { display:flex; flex-wrap:wrap; align-items:center; gap:6px 20px; margin-top:18px }
+.invite>div a { display:inline-flex; align-items:center; min-height:46px; font-size:1rem; font-weight:500 } .invite .button { padding:0 20px }
+.invite>button { position:absolute; top:12px; right:12px; display:grid; place-items:center; width:44px; height:44px; border-radius:12px; color:var(--muted); transition:background-color .18s,transform .14s var(--out) } .invite>button svg { width:22px; height:22px }
+.invite>button:hover { background:var(--bg); color:var(--ink) } .invite>button:active { transform:scale(.94) }
+/* While it is open there is room below the footer, and a focused link never sits behind it. */
+:root:has(.invite:popover-open) { scroll-padding-bottom:290px } :root:has(.invite:popover-open) footer { padding-bottom:300px }
+@media (max-width:40em) { .invite { right:16px; bottom:max(16px,env(safe-area-inset-bottom)); padding:18px 20px } .invite .tile { display:none } .invite h2 { margin-right:44px } .invite>button { top:6px; right:6px } .invite>div { margin-top:12px } }
+@media (prefers-reduced-motion:no-preference) {
+  .invite { opacity:0; transform:translateY(18px); transition:opacity .2s var(--out),transform .2s var(--out),overlay .2s allow-discrete,display .2s allow-discrete }
+  .invite:popover-open { opacity:1; transform:none; transition-duration:.34s }
+  @starting-style { .invite:popover-open { opacity:0; transform:translateY(18px) } }
+}
