@@ -14,12 +14,14 @@ struct LinkOverview: View {
     @Environment(MessagesModel.self) private var messages
     @Environment(NotificationsModel.self) private var notifications
     @Environment(CallsModel.self) private var calls
+    @Environment(LiveModel.self) private var liveModel
     @State private var choosing = false
 
-    /// What waits on the phone; `nil` while there is no list to tell it from.
-    private var activity: [OverviewActivityItem]? {
+    /// What waits on the phone besides `live`; `nil` while there is no list to tell it from.
+    private func activity(besides live: [LiveItem]) -> [OverviewActivityItem]? {
         let posted: [PhoneNotification]? = switch notifications.content {
-        case .list: notifications.notifications
+        // What is live has its own card.
+        case .list: notifications.notifications.filter { notification in !live.contains { $0.notificationKey == notification.key } }
         case .empty: []
         default: nil
         }
@@ -41,6 +43,7 @@ struct LinkOverview: View {
     var body: some View {
         let connected = controller.connected && !controller.allFeaturesDisabled
         let live = connected && status.summary != nil
+        let underWay = liveModel.posted
         ScrollView {
             OverviewPanel(
                 name: controller.phone?.name ?? "Phone",
@@ -51,7 +54,9 @@ struct LinkOverview: View {
                 advice: controller.connectionAdvice, connectFailure: controller.connectFailure,
                 reconnecting: controller.reconnecting,
                 canSend: connected && files.canSend, isSending: files.isSending, share: share,
-                activity: activity,
+                underWay: underWay,
+                openNotification: navigator.showNotification,
+                activity: activity(besides: underWay),
                 emptiness: OverviewActivity.emptiness(
                     content: notifications.content,
                     notifications: notifications.notifications,
@@ -97,6 +102,9 @@ struct OverviewPanel: View {
     let canSend: Bool
     let isSending: Bool
     let share: HomeShare
+    /// The phone's live notifications.
+    let underWay: [LiveItem]
+    let openNotification: (String) -> Void
     let activity: [OverviewActivityItem]?
     let emptiness: OverviewActivity.Emptiness
     let openActivity: (OverviewActivityItem.Source) -> Void
@@ -115,6 +123,10 @@ struct OverviewPanel: View {
         VStack(alignment: .leading, spacing: 24) {
             PhoneHero(name: name, model: model, connected: connected, summary: live ? summary : nil,
                       charging: charging, appeared: appeared)
+            if !underWay.isEmpty {
+                LiveNow(items: underWay, open: openNotification)
+                    .transition(.opacity)
+            }
             ContinuityStrip()
             if !live || advice != nil {
                 VStack(alignment: .leading, spacing: 12) {
@@ -145,6 +157,7 @@ struct OverviewPanel: View {
         .animation(reduceMotion ? nil : .smooth(duration: 0.4), value: appeared)
         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: live)
         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: share.running)
+        .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: underWay.map(\.id))
         .onAppear { appeared = true }
     }
 

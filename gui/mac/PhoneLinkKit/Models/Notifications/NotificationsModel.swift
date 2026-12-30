@@ -74,6 +74,8 @@ public struct NotificationSection: Identifiable, Equatable, Sendable {
 public final class NotificationsModel {
     /// The phone's notifications, newest first.
     public private(set) var notifications: [PhoneNotification] = []
+    /// Blank cards of a match left out of the list, because the match has a notification that says more.
+    private(set) var cards: [LiveMatch.Card] = []
     public private(set) var state: NotificationsState?
     /// The search field's text: the list shows the notifications it finds.
     public var searchText = ""
@@ -387,7 +389,9 @@ public final class NotificationsModel {
     /// went, the next one that stayed is selected, as a deleted mail is followed by the next. Actions
     /// queued for a notification that left the list are forgotten — the engine drops them unsent — and
     /// so is the reply being written to it.
-    private func replaceList(with list: [PhoneNotification]) {
+    private func replaceList(with received: [PhoneNotification]) {
+        let (list, cards) = LiveMatch.folding(received)
+        self.cards = cards
         let before = visibleNotifications
         let oldIndex = selection.flatMap { key in before.firstIndex { $0.key == key } }
         notifications = list
@@ -460,7 +464,7 @@ public final class NotificationsModel {
         case .calls:
             navigator.show(.calls)
         case .notifications:
-            navigator.showNotification(key)
+            navigator.showNotification(cards.first { $0.key == key }?.matchKey ?? key)
         }
     }
 

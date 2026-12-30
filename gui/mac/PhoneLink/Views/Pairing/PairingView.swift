@@ -33,7 +33,7 @@ struct PairingView: View {
             progress("Getting a code…")
         case let .qrCode(code, _):
             title("Scan the QR Code with Your Phone")
-            explanation("On your Galaxy S26, open Settings → Connected devices → Link to Windows. Add a computer and scan this code.")
+            explanation("On your Galaxy phone, open Settings → Connected devices → Link to Windows. Add a computer and scan this code.")
             PairingQRCodeView(text: code.value)
             ExpiryText(code: code)
             Button("Pair Manually") { model.showManualInstructions() }

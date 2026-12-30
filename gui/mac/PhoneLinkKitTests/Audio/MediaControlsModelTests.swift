@@ -171,7 +171,7 @@ import PhoneLinkEngine
     }
 }
 
-private final class AudioApiFake: AudioApiProtocol, @unchecked Sendable {
+final class AudioApiFake: AudioApiProtocol, @unchecked Sendable {
     private let lock = NSLock()
     private var stored: Result<MediaControlsState, FeatureApiError> = .failure(.NotStarted)
     private var recorded: [String] = []
@@ -212,7 +212,7 @@ private final class AudioApiFake: AudioApiProtocol, @unchecked Sendable {
 }
 
 @MainActor
-private final class NowPlayingFake: NowPlayingSurface {
+final class NowPlayingFake: NowPlayingSurface {
     var onCommand: (@MainActor (NowPlayingCommand) -> Void)?
     var shown: NowPlayingItem?
     var clears = 0
@@ -228,7 +228,7 @@ private final class NowPlayingFake: NowPlayingSurface {
 }
 
 /// A defaults domain that lives only in memory.
-private final class MediaTestDefaults: UserDefaults, @unchecked Sendable {
+final class MediaTestDefaults: UserDefaults, @unchecked Sendable {
     private var values: [String: Any] = [:]
 
     init() {

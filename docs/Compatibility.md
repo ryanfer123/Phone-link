@@ -65,10 +65,12 @@ modification is involved.
    device. Registration may persist server-side even after local reset. This is an
    unofficial implementation and may stop working if the services change.
 2. The engine gets the signed-in account’s device list. The picker preserves an explicit
-   selection and otherwise suggests a unique Galaxy S26 match. The user confirms.
-   [Samsung identifies SM-S942B](https://www.samsung.com/ie/business/smartphones/galaxy-s/galaxy-s26-black-256gb-sm-s942bzkgeub/)
-   as a base S26. Regional suffixes and underscores are accepted. A friendly name can
-   also identify the device. Plus, Ultra and FE are not prioritized by name.
+   selection and otherwise suggests the Samsung phone, the one seen last if there are
+   several. The user confirms. A phone counts as Samsung by its hardware code (SM-, or
+   the SC- and SCG codes of Japanese carriers) or by “Galaxy” or “Samsung” in its name.
+   This only orders the list: other phones stay selectable, and the features of any phone
+   follow from the capabilities it reports, never from its model. Of all models, only the
+   S26 has been tested. [Microsoft lists the phones with Link to Windows built in](https://support.microsoft.com/en-us/windows/apps/phonelink/supported-devices-for-phone-link-experiences).
 3. For a new link, the app requests a pairing session. The Mac displays the service’s
    QR code, with a manual PIN path if needed. The phone completes consent. The UI
    tracks deadlines and ignores events from old sessions. An expired code requires

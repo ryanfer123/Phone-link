@@ -462,7 +462,7 @@ private final class AlertSpy {
 }
 
 /// The device-status API with canned answers.
-private final class DeviceStatusApiFake: DeviceStatusApiProtocol, @unchecked Sendable {
+final class DeviceStatusApiFake: DeviceStatusApiProtocol, @unchecked Sendable {
     struct Store {
         var status: Result<PhoneStatus, FeatureApiError> = .failure(.NotStarted)
         var toggle: Result<StatusControlOutcome, FeatureApiError> = .success(.sent)

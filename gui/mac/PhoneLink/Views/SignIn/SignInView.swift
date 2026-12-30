@@ -116,7 +116,7 @@ struct GalaxyWelcome: View {
             Image(nsImage: NSApp.applicationIconImage)
                 .resizable().frame(width: 76, height: 76).accessibilityHidden(true)
             VStack(spacing: 5) {
-                Text("Connect your Galaxy S26")
+                Text("Connect your Galaxy phone")
                     .font(.system(size: 25, weight: .bold))
                 Text("Use Link to Windows on your phone.")
                     .foregroundStyle(.secondary)

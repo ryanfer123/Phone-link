@@ -1,7 +1,8 @@
-Phone Link for Mac • Galaxy S26 edition • 0.8.4
+Phone Link for Mac • For Samsung Galaxy phones • 0.9.0
 
 This independent client uses the Link to Windows feature built into One UI.
-Galaxy S26 edition designed and made by Ryan Fernandes.
+Only the Galaxy S26 has been tested. Other Galaxy phones may work.
+This edition is designed and made by Ryan Fernandes.
 See the included licenses for upstream and third-party notices.
 Microsoft and Samsung do not endorse this fork.
 
@@ -14,14 +15,14 @@ Install on macOS 14 or newer
 To update an earlier version, quit Phone Link first. Then replace the copy
 in Applications with this one.
 
-Connect your Galaxy S26
+Connect your Galaxy phone
 1. Use the same trusted Wi-Fi network on both devices.
 2. Open Settings → Connected devices → Link to Windows on your Galaxy.
 3. In the Mac app, review the registration notice. Continuing with sign-in
    registers your Mac as a Windows device on your Microsoft account.
    The entry may remain after resetting the app. Continue only if you agree.
 4. Use the same personal Microsoft account on both devices. Choose your
-   existing S26 and click Connect. If needed, choose Pair a New Phone and
+   existing phone and click Connect. If needed, choose Pair a New Phone and
    scan the Mac’s QR code with Link to Windows. Follow the prompts.
 5. Grant only the permissions you want. Check that the Mac shows your
    phone’s battery level, then try a non-sensitive photo or notification.

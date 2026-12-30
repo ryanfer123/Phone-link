@@ -12,6 +12,7 @@ struct SettingsGeneralPane: View {
     @Environment(GlobalHotKey.self) private var hotKey
     @AppStorage(PreferenceKeys.showMenuBarExtra) private var showMenuBarExtra = true
     @AppStorage(PreferenceKeys.showWindowAtLaunch) private var showWindowAtLaunch = true
+    @AppStorage(PreferenceKeys.showsLiveActivities) private var showsLiveActivities = true
     /// The login item's state as macOS reports it; read when the pane appears and when the app becomes
     /// active (the user changes it in System Settings).
     @State private var loginItem: SMAppService.Status?
@@ -35,6 +36,12 @@ struct SettingsGeneralPane: View {
                 }
                 Toggle("Open the Phone Link window at launch", isOn: $showWindowAtLaunch)
                 Toggle("Show Phone Link in the menu bar", isOn: $showMenuBarExtra)
+                if #available(macOS 27.3, *) {
+                    Toggle(isOn: $showsLiveActivities) {
+                        Text("Show Live Activities in the menu bar")
+                        Text("Matches, file transfers, music and charging. They start while a Phone Link window is open.")
+                    }
+                }
                 Toggle(isOn: Binding(get: { hotKey.isEnabled }, set: { hotKey.setEnabled($0) })) {
                     Text("Open Quick Find from any app with ⌃⌘K")
                     if hotKey.failed {

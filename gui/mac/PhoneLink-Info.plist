@@ -6,6 +6,8 @@
 	<string>$(PHONELINK_BUNDLE_ID)</string>
 	<key>PhoneLinkUpdateRepository</key>
 	<string>$(PHONELINK_UPDATE_REPOSITORY)</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>NSServices</key>
 	<array>
 		<dict>

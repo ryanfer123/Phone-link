@@ -17,6 +17,9 @@ public enum PreferenceKeys {
     public static let useWallpaperAsBackground = "useWallpaperAsBackground"
     /// Whether the phone's media shows in macOS's Now Playing and answers the media keys (default off).
     public static let useNowPlaying = "useNowPlaying"
+    /// Whether what is live on the phone shows in the menu bar as macOS's Live Activities (default on;
+    /// macOS 27.3 and later).
+    public static let showsLiveActivities = "showsLiveActivities"
     /// Whether the app checks for updates once a day (default on).
     public static let updatesCheckAutomatically = "updatesCheckAutomatically"
     /// The update channel, `stable` or `beta` (default `stable`).

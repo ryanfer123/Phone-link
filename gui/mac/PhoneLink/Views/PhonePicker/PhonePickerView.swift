@@ -59,15 +59,7 @@ struct PhoneChoiceRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            HStack {
-                Text(phone.name)
-                if phone.isGalaxyS26 {
-                    Image(systemName: "star.fill")
-                        .font(.caption)
-                        .foregroundStyle(.orange)
-                        .accessibilityLabel("Galaxy S26")
-                }
-            }
+            Text(phone.name)
             if let detail {
                 Text(detail)
                     .font(.caption)

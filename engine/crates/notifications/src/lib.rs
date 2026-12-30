@@ -529,6 +529,8 @@ fn view_of(item: &item::NotificationItem, pinned: bool) -> NotificationView {
         open_target,
         launch_supported: item.launch_supported(),
         is_read_only_group_message: item.is_read_only_group_message(),
+        group_key: item.group_key().map(str::to_string),
+        live_style: item.is_live_style(),
         reply: item.list_reply(),
         actions: item.list_actions(),
     }

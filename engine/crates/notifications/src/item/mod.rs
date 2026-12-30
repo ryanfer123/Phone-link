@@ -229,6 +229,18 @@ impl NotificationItem {
         self.string("template").unwrap_or_default()
     }
 
+    /// The phone shows the notification as something under way: Samsung's Now Bar card or Android's Live
+    /// Update, by the style its `template` names.
+    pub fn is_live_style(&self) -> bool {
+        let template = self.template();
+        template.contains("$OngoingActivityStyle") || template.contains("$ProgressStyle")
+    }
+
+    /// `groupKey`: the group the app put the notification in, with its package around it.
+    pub fn group_key(&self) -> Option<&str> {
+        self.string("groupKey")
+    }
+
     pub fn app_name(&self) -> Option<&str> {
         self.string("appName")
     }

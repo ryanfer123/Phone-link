@@ -511,19 +511,19 @@ public final class EngineController {
 }
 
 public extension PhoneChoice {
-    /// The account may use a personal nickname and expose only a regional hardware code.
-    var isGalaxyS26: Bool {
+    /// A Samsung phone, whose One UI has Link to Windows built in.
+    var isGalaxy: Bool {
         GalaxyModel.matches(name: name, model: model)
     }
 }
 
 public enum GalaxyModel {
+    /// The account may use a personal nickname and expose only a hardware code: "SM-S942B", or the "SC-"
+    /// and "SCG" codes of Japan's carriers.
     public static func matches(name: String, model: String?) -> Bool {
         [model, name].compactMap { $0 }.contains { field in
-            let normalized = field.uppercased().replacingOccurrences(of: "_", with: "-")
-            return normalized.hasPrefix("SM-S942") ||
-                normalized.range(of: #"\bGALAXY S26(?![+A-Z0-9]|\s+(?:ULTRA|PLUS|FE)\b)"#,
-                                 options: .regularExpression) != nil
+            field.uppercased().replacingOccurrences(of: "_", with: "-")
+                .range(of: #"^(SM-[A-Z]\d|SC-\d\d[A-Z]|SCG\d\d)|\b(GALAXY|SAMSUNG)\b"#, options: .regularExpression) != nil
         }
     }
 }
@@ -531,13 +531,16 @@ public enum GalaxyModel {
 public extension Array where Element == PhoneChoice {
     /// Preserve account order within each group. Selecting a row never initiates a connection.
     var galaxyFirst: [PhoneChoice] {
-        sorted { $0.isGalaxyS26 && !$1.isGalaxyS26 }
+        filter(\.isGalaxy) + filter { !$0.isGalaxy }
     }
 
+    /// The phone in use, the only one, or the Samsung phone: of several, the one seen last, as people
+    /// keep the phone they replaced on their account.
     var suggestedPhoneID: String? {
         if let current = first(where: { $0.selected }) { return current.id }
         if count == 1 { return first?.id }
-        let matches = filter { $0.isGalaxyS26 }
-        return matches.count == 1 ? matches.first?.id : nil
+        let galaxies = filter(\.isGalaxy).sorted { $0.lastSeen > $1.lastSeen }
+        guard let newest = galaxies.first else { return nil }
+        return galaxies.count == 1 || newest.lastSeen > galaxies[1].lastSeen ? newest.id : nil
     }
 }

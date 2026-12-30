@@ -40,11 +40,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let phoneApps: PhoneAppsModel
     let mirroring: ScreenMirroringModel
     let updates: UpdateModel
+    let live: LiveModel
     let hotKey = GlobalHotKey()
     private(set) lazy var quickFind: QuickFindController = QuickFindController { [unowned self] in
         AnyView(self.environments(QuickFindView()).environment(self.quickFind.model))
     }
     private let chargeAlert: ChargeAlert
+    /// macOS's Live Activities (`LiveActivities`); `nil` before macOS 27.3.
+    private var liveActivities: AnyObject?
 
     private var mainWindow: NSWindow?
     private var signInWindow: NSWindow?
@@ -154,6 +157,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             phoneName: { controller.phone?.name }
         )
         updates = UpdateModel()
+        live = LiveModel(notifications: notifications, files: fileTransfer, media: mediaControls, deviceStatus: deviceStatus,
+                         isConnected: { controller.connected && !controller.allFeaturesDisabled })
         chargeAlert = ChargeAlert(notifier: edges.notifier)
 
         super.init()
@@ -288,6 +293,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .environment(phoneApps)
             .environment(mirroring)
             .environment(updates)
+            .environment(live)
             .environment(hotKey)
     }
 
@@ -355,6 +361,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         observeSystemEvents()
         observeWindows()
         showDockBadge()
+        showLiveActivities()
         connectedCamera.activateExtension()
         controller.start()
         updates.start()
@@ -379,6 +386,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Files dropped on the app or opened with it go to the phone, reported by notifications; while
     /// the phone is not offered as a target, the send window says why.
     func application(_ application: NSApplication, open urls: [URL]) {
+        if urls.contains(where: { $0.scheme == "phonelink-live" }) {
+            navigator.show(.overview)
+        }
         sendFromOutside(urls.filter(\.isFileURL))
     }
 
@@ -410,8 +420,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         terminationRequested = true
         photoSync.reset()
         share.stop()
+        live.onChange = { _ in }
 
         Task {
+            if #available(macOS 27.3, *) { await (liveActivities as? LiveActivities)?.end() }
             await controller.stop()
             replyToTermination()
         }
@@ -727,6 +739,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private static func isAppWindow(_ window: NSWindow) -> Bool {
         window.styleMask.contains(.titled) && !(window is NSPanel)
+    }
+
+    /// Keeps macOS's Live Activities in step with what is live, while the user has them on.
+    private func showLiveActivities() {
+        guard #available(macOS 27.3, *) else { return }
+        let activities = LiveActivities()
+        liveActivities = activities
+        var on = Self.wantsLiveActivities
+        live.onChange = { activities.show(Self.wantsLiveActivities ? $0 : []) }
+
+        let center = NotificationCenter.default
+        let defaults = center.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard on != Self.wantsLiveActivities else { return }
+                on.toggle()
+                self?.live.refresh()
+            }
+        }
+        let key = center.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { activities.retry() }
+        }
+        observers.append((center, defaults))
+        observers.append((center, key))
+    }
+
+    private static var wantsLiveActivities: Bool {
+        UserDefaults.standard.object(forKey: PreferenceKeys.showsLiveActivities) as? Bool ?? true
     }
 
     /// The Dock icon's badge (`DockBadge`), set now and again whenever a count it is made of changes.

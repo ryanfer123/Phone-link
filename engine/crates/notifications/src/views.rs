@@ -59,6 +59,10 @@ pub struct NotificationView {
     /// `featureFlags` bit 2.
     pub launch_supported: bool,
     pub is_read_only_group_message: bool,
+    /// `groupKey` as sent.
+    pub group_key: Option<String>,
+    /// The phone shows it as something under way (a Now Bar card, a Live Update).
+    pub live_style: bool,
     /// The reply box: the first reply action.
     pub reply: Option<ItemAction>,
     /// Up to four buttons.

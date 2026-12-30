@@ -79,6 +79,7 @@ private struct PhoneStatusItems: View {
     @Environment(MessagesModel.self) private var messages
     @Environment(CallsModel.self) private var calls
     @Environment(NotificationsModel.self) private var notifications
+    @Environment(LiveModel.self) private var live
 
     private var items: PhoneMenuItems {
         PhoneMenuItems(
@@ -121,6 +122,7 @@ private struct PhoneStatusItems: View {
                 }
             }
         }
+        LiveMenuItems(items: live.posted + live.transfers, navigator: navigator)
         if !items.waiting.isEmpty {
             Divider()
             ForEach(items.waiting) { waiting in
@@ -149,6 +151,51 @@ private struct PhoneStatusItems: View {
         } else {
             String(localized: "\(name) · Not Connected")
         }
+    }
+}
+
+/// What is live: each match and live notification, which open their notification, and the running
+/// transfers. What plays and the charge have their own items.
+private struct LiveMenuItems: View {
+    let items: [LiveItem]
+    let navigator: AppNavigator
+
+    var body: some View {
+        if !items.isEmpty {
+            Divider()
+            ForEach(items) { item in
+                Button {
+                    if let key = item.notificationKey {
+                        navigator.showNotification(key)
+                    } else {
+                        navigator.show(.overview)
+                    }
+                } label: {
+                    row(item)
+                }
+            }
+        }
+    }
+
+    /// A label followed by a text: SwiftUI makes the text the menu item's second line.
+    @ViewBuilder private func row(_ item: LiveItem) -> some View {
+        switch item {
+        case let .match(match):
+            Label(match.line, systemImage: "sportscourt")
+            second(match.detail)
+        case let .notice(notice):
+            Label(notice.title, systemImage: "dot.radiowaves.left.and.right")
+            second(notice.detail)
+        case let .transfer(transfer):
+            Label(transfer.title, systemImage: transfer.sending ? "arrow.up.circle" : "arrow.down.circle")
+            second([transfer.detail, transfer.fraction.map { "\(Int($0 * 100))%" } ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
+        case .media, .charging:
+            EmptyView()
+        }
+    }
+
+    @ViewBuilder private func second(_ text: String) -> some View {
+        if !text.isEmpty { Text(text) }
     }
 }
 

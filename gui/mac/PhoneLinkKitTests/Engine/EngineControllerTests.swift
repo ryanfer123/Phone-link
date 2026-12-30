@@ -627,30 +627,39 @@ private final class FakePhoneApi: PhoneApi, @unchecked Sendable {
 }
 
 struct GalaxyPickerTests {
-    private func phone(_ name: String, _ model: String? = nil, selected: Bool = false) -> PhoneChoice {
-        PhoneChoice(id: name, name: name, model: model, lastSeen: 0, selected: selected)
+    private func phone(_ name: String, _ model: String? = nil, seen: Int64 = 0, selected: Bool = false) -> PhoneChoice {
+        PhoneChoice(id: name, name: name, model: model, lastSeen: seen, selected: selected)
     }
 
-    @Test func regionalModelsAndNicknames() {
-        let other = phone("Galaxy S26 Ultra", "SM-S948B")
-        let mine = phone("Personal", "SM-S942B/DS")
-        let plus = phone("Galaxy S26+")
-        let phones = [other, mine, plus]
-        #expect(phones.galaxyFirst.map(\.id) == ["Personal", "Galaxy S26 Ultra", "Galaxy S26+"])
-        #expect(phones.suggestedPhoneID == "Personal")
-        #expect(phone("Samsung Galaxy S26").isGalaxyS26)
-        #expect(phone("Test", "sm_s942u").isGalaxyS26)
-        #expect(!phone("Galaxy S26 FE").isGalaxyS26)
+    @Test(arguments: [
+        ("Personal", "SM-S942B/DS"), ("Test", "sm_s942u"), ("Galaxy S26 Ultra", nil), ("Samsung Galaxy S26", nil), ("Fold", "SM-F966B"),
+        ("Work", "SM-A556E"), ("Old", "SM-G960F"), ("Tokyo", "SC-51F"), ("Osaka", "SCG28"),
+    ] as [(String, String?)])
+    func everySamsungPhoneIsRecognised(_ name: String, _ model: String?) {
+        #expect(phone(name, model).isGalaxy)
     }
 
-    @Test func selectionIsUnambiguousAndRespectsExistingChoice() {
-        let a = phone("Galaxy S26")
-        let b = phone("Second", "SM-S942B")
-        let c = phone("Other", selected: true)
-        #expect([a, b].suggestedPhoneID == nil)
-        #expect([a, c].suggestedPhoneID == "Other")
+    @Test(arguments: [("Pixel 10", "GPQQ1"), ("OnePlus 15", "CPH2747"), ("SM", nil), ("Phone", nil)] as [(String, String?)])
+    func otherPhonesAreNot(_ name: String, _ model: String?) {
+        #expect(!phone(name, model).isGalaxy)
+    }
+
+    @Test func samsungPhonesComeFirstInTheAccountsOrder() {
+        let phones = [phone("Pixel 10"), phone("Work", "SM-A556E"), phone("OnePlus 15"), phone("Galaxy S26")]
+        #expect(phones.galaxyFirst.map(\.id) == ["Work", "Galaxy S26", "Pixel 10", "OnePlus 15"])
+    }
+
+    @Test func suggestionIsUnambiguousAndRespectsTheExistingChoice() {
+        let pixel = phone("Pixel 10", seen: 900)
+        let old = phone("Galaxy S22", seen: 100)
+        let new = phone("Personal", "SM-S942B", seen: 500)
+        #expect([pixel, new].suggestedPhoneID == "Personal")
+        #expect([pixel, old, new].suggestedPhoneID == "Personal")
+        #expect([phone("Galaxy S22"), phone("Galaxy S26")].suggestedPhoneID == nil)
+        #expect([new, phone("Other", selected: true)].suggestedPhoneID == "Other")
         #expect([PhoneChoice]().suggestedPhoneID == nil)
         #expect([phone("Other")].suggestedPhoneID == "Other")
+        #expect([pixel, phone("OnePlus 15")].suggestedPhoneID == nil)
     }
 }
 

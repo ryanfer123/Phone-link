@@ -26,7 +26,7 @@ struct AboutView: View {
             Text("Phone Link")
                 .font(.system(size: 29, weight: .bold, design: .rounded))
                 .accessibilityAddTraits(.isHeader)
-            Text("Galaxy S26 edition")
+            Text("For Samsung Galaxy phones")
                 .font(.headline).foregroundStyle(.secondary)
                 .padding(.top, 3)
             Text("Designed and made by Ryan Fernandes")

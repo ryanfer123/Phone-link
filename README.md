@@ -5,17 +5,17 @@
 <h1 align="center">Phone Link for Mac</h1>
 
 <p align="center">
-  <strong>Galaxy S26 edition</strong> · Designed and made by <a href="https://github.com/ryanfer123">Ryan Fernandes</a><br>
+  <strong>For Samsung Galaxy phones</strong> · Designed and made by <a href="https://github.com/ryanfer123">Ryan Fernandes</a><br>
   macOS 14 or later · Apple silicon and Intel
 </p>
 
 <p align="center">
-  <a href="https://github.com/ryanfer123/Phone-link/releases/download/v0.8.4/PhoneLink-0.8.4.dmg"><strong>Download the DMG · 0.8.4</strong></a>
-  &nbsp; · &nbsp; <a href="https://github.com/ryanfer123/Phone-link/releases/download/v0.8.4/PhoneLink-0.8.4.dmg.sha256">SHA-256</a>
+  <a href="https://github.com/ryanfer123/Phone-link/releases/download/v0.9.0/PhoneLink-0.9.0.dmg"><strong>Download the DMG · 0.9.0</strong></a>
+  &nbsp; · &nbsp; <a href="https://github.com/ryanfer123/Phone-link/releases/download/v0.9.0/PhoneLink-0.9.0.dmg.sha256">SHA-256</a>
   &nbsp; · &nbsp; <a href="https://github.com/ryanfer123/Phone-link/releases/latest">Latest release</a>
 </p>
 
-Use **Link to Windows** on your Galaxy S26 to get notifications, reply to messages and browse photos on your Mac. No extra Android app, USB debugging or Windows PC is required.
+Use **Link to Windows** on your Samsung Galaxy phone to get notifications, reply to messages and browse photos on your Mac. No extra Android app, USB debugging or Windows PC is required.
 
 <p align="center">
   <picture>
@@ -40,22 +40,24 @@ Use **Link to Windows** on your Galaxy S26 to get notifications, reply to messag
   <br><sub>Quick Find with sample data</sub>
 </p>
 
+**Live now**, at the top of Overview and in the menu bar menu, shows a match your phone follows, as a scoreboard in the teams’ colors, and other live notifications with text. On macOS 27.3 or later, matches, file transfers, music and charging also show as Live Activities in the menu bar. macOS starts one only while a Phone Link window is open; it then stays when you close the window. Turn them off in **Settings → General**.
+
 To open Quick Find from any app with ⌃⌘K, turn it on in **Settings → General**. To hear when your phone has charged, choose 80%, 90% or 100% in **Settings → Notifications**. If battery protection is on, pick a level at or below the phone’s limit.
 
-## Connect your S26
+## Connect your phone
 
 1. **Install on the Mac.** Save the DMG and its SHA-256 file in Downloads. Run the commands below and check for `OK`. Open the DMG and drag **PhoneLink** to **Applications**. The app is ad-hoc signed and has no Apple notarization. If macOS blocks it, read [Apple’s guidance](https://support.apple.com/en-us/102445) before proceeding.
 
    ```sh
    cd ~/Downloads
-   shasum -a 256 -c PhoneLink-0.8.4.dmg.sha256
+   shasum -a 256 -c PhoneLink-0.9.0.dmg.sha256
    ```
 
    To update an earlier version, quit Phone Link before you replace the copy in Applications.
 
 2. **Connect both devices** to the same trusted Wi-Fi network. On your Galaxy, turn on [Settings → Connected devices → Link to Windows](https://www.samsung.com/us/support/answer/ANS10001471/).
 3. **On the Mac**, review the registration notice. **Signing in registers this Mac as a Windows device on your Microsoft account.** That entry can remain after a local reset. If you agree, use the same personal Microsoft account on both devices.
-4. **Select your S26** and click **Connect**. If it’s missing, choose **Pair a New Phone** and scan the QR code with Link to Windows. Keep the code private. Allow the features you want and check for **Live** and the current battery level in Overview.
+4. **Select your phone** and click **Connect**. If it’s missing, choose **Pair a New Phone** and scan the QR code with Link to Windows. Keep the code private. Allow the features you want and check for **Live** and the current battery level in Overview.
 
 <details>
 <summary>See the Galaxy setup screen</summary>
@@ -108,7 +110,9 @@ The gallery reads from Drive without creating a second photo library. [Drive may
 
 ## Compatibility and privacy
 
-0.8.4 was tried with a paired Galaxy S26: it connected, and Overview and Settings showed the phone’s data. The message list, contacts, photos and apps were last tried in 0.8.3. Sending messages, calls and sending files were not part of either test. Fresh QR enrollment has only been tested in simulation. See the [test report](docs/Verification.md) for hardware coverage and remaining checks.
+Phone Link is made for Samsung phones with One UI and Link to Windows built in. Microsoft lists [the models that have it](https://support.microsoft.com/en-us/windows/apps/phonelink/supported-devices-for-phone-link-experiences), which include most Galaxy S phones since the S9. What each phone offers varies, and the app shows only what yours reports. **Only the Galaxy S26 has been tested**; if you use another model, please [report how it goes](https://github.com/ryanfer123/Phone-link/issues). Phones from other makers aren’t supported yet.
+
+0.9.0 was tried with a paired Galaxy S26: it connected, and Overview showed the phone’s data and a real upcoming match. A match in play hasn’t been seen yet. Settings was last tried in 0.8.4, and the message list, contacts, photos and apps in 0.8.3. Sending messages, calls and sending files were not part of any of these tests. Fresh QR enrollment has only been tested in simulation. See the [test report](docs/Verification.md) for hardware coverage and remaining checks.
 
 - Phone permissions and service support determine whether clipboard sharing, contacts, apps and screen mirroring are available. Bluetooth call controls leave audio on the phone or headset. Finder integration is unverified. This build lacks provisioning for the Mac webcam extension.
 - Use a trusted Mac. The app uses the login Keychain and local stores for synced content. After an update, macOS may ask again for permission to use the Keychain, and the app can stay at “Connecting to your phone…” until you answer. Review diagnostics in **Settings → Advanced** before sharing them. Remote power controls are off for new phones. Enabling them lets the phone lock, sleep, restart or shut down this Mac without another prompt.
@@ -117,7 +121,7 @@ The gallery reads from Drive without creating a second photo library. [Drive may
 <details>
 <summary><strong>Build and test from source</strong></summary>
 
-Install full Xcode 26 or later, Go 1.26 or later and stable Rust 1.89 or later via rustup.
+Install full Xcode 27.3 or later, Go 1.26 or later and stable Rust 1.89 or later via rustup.
 
 ```sh
 rustup target add aarch64-apple-darwin x86_64-apple-darwin
@@ -136,7 +140,7 @@ Find the universal DMG and checksum in `dist/`. Run `./script/build_and_run.sh` 
 
 Open **Phone Link → About Phone Link** to check the installed version, view licenses or report an issue.
 
-<img src="docs/about.png" width="340" alt="About Phone Link for Mac, Galaxy S26 edition, designed and made by Ryan Fernandes">
+<img src="docs/about.png" width="340" alt="About Phone Link for Mac, designed and made by Ryan Fernandes">
 
 ## License and credits
 

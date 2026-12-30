@@ -90,6 +90,12 @@ pub struct PhoneNotification {
     pub reply: Option<NotificationButton>,
     /// Up to four buttons.
     pub actions: Vec<NotificationButton>,
+    /// The group the app put it in, as the phone names it.
+    #[uniffi(default = None)]
+    pub group_key: Option<String>,
+    /// The phone shows it as something under way (a Now Bar card, a Live Update).
+    #[uniffi(default = false)]
+    pub live_style: bool,
 }
 
 impl From<&NotificationView> for PhoneNotification {
@@ -116,6 +122,8 @@ impl From<&NotificationView> for PhoneNotification {
             is_read_only_group_message: v.is_read_only_group_message,
             reply: v.reply.as_ref().map(Into::into),
             actions: v.actions.iter().map(Into::into).collect(),
+            group_key: v.group_key.clone(),
+            live_style: v.live_style,
         }
     }
 }

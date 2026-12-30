@@ -798,7 +798,7 @@ private func waitUntil(_ condition: () -> Bool) async {
 }
 
 /// The notifications API with canned answers; it records every call that changes something.
-private final class NotificationsApiFake: NotificationsApiProtocol, @unchecked Sendable {
+final class NotificationsApiFake: NotificationsApiProtocol, @unchecked Sendable {
     enum Call: Equatable {
         case dismiss(String)
         case clearAll

@@ -31,16 +31,6 @@
         }
       }
     },
-    "Galaxy S26 edition" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Galaxy S26 에디션"
-          }
-        }
-      }
-    },
     "Designed and made by Ryan Fernandes" : {
       "localizations" : {
         "ko" : {
@@ -1021,26 +1011,6 @@
         }
       }
     },
-    "Galaxy S26" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Galaxy S26"
-          }
-        }
-      }
-    },
-    "Connect your Galaxy S26" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Galaxy S26 연결"
-          }
-        }
-      }
-    },
     "Use Link to Windows on your phone." : {
       "localizations" : {
         "ko" : {
@@ -1127,16 +1097,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Microsoft로 계속"
-          }
-        }
-      }
-    },
-    "On your Galaxy S26, open Settings → Connected devices → Link to Windows. Add a computer and scan this code." : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Galaxy S26에서 설정 → 기기 간 연결 → Windows와 연결을 여세요. 컴퓨터를 추가하고 이 코드를 스캔하세요."
           }
         }
       }
@@ -13030,6 +12990,116 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "접힘"
+          }
+        }
+      }
+    },
+    "Live now" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "실시간"
+          }
+        }
+      }
+    },
+    "Live match" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "실시간 경기"
+          }
+        }
+      }
+    },
+    "Show in Notifications" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "알림에서 보기"
+          }
+        }
+      }
+    },
+    "Updated %@" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "업데이트: %@"
+          }
+        }
+      }
+    },
+    "Phone charging" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "휴대폰 충전 중"
+          }
+        }
+      }
+    },
+    "Show Live Activities in the menu bar" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "메뉴 막대에 실시간 현황 표시"
+          }
+        }
+      }
+    },
+    "Matches, file transfers, music and charging. They start while a Phone Link window is open." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "경기, 파일 전송, 음악, 충전 상태를 보여 줍니다. Phone Link 창이 열려 있을 때 시작됩니다."
+          }
+        }
+      }
+    },
+    "For Samsung Galaxy phones" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "삼성 Galaxy 휴대폰용"
+          }
+        }
+      }
+    },
+    "Connect your Galaxy phone" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Galaxy 휴대폰 연결"
+          }
+        }
+      }
+    },
+    "On your Galaxy phone, open Settings → Connected devices → Link to Windows. Add a computer and scan this code." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Galaxy 휴대폰에서 설정 → 기기 간 연결 → Windows와 연결을 여세요. 컴퓨터를 추가하고 이 코드를 스캔하세요."
+          }
+        }
+      }
+    },
+    "chance of winning" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "승리 확률"
           }
         }
       }

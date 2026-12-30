@@ -23,6 +23,8 @@ public final class MediaControlsModel {
         public let artist: String?
         /// The album art; `nil` → a placeholder.
         public let albumArt: NSImage?
+        /// The album art small enough for a Live Activity, which holds 4 KB in all.
+        public let cover: Data?
         /// The app's notification icon as a template image the view tints; `nil` → a placeholder.
         public let appIcon: NSImage?
         public let playing: Bool
@@ -34,8 +36,29 @@ public final class MediaControlsModel {
             title = view.title.flatMap(Self.nonEmpty) ?? appName
             artist = view.artist.flatMap(Self.nonEmpty)
             albumArt = view.albumArt.flatMap { NSImage(data: $0) }
+            cover = view.albumArt.flatMap(Self.cover)
             appIcon = view.appIcon.flatMap(Self.silhouette)
             playing = view.playing
+        }
+
+        static let coverLimit = 1_800
+
+        /// `art` as a square JPEG within `coverLimit`, as large and as good as that allows.
+        static func cover(_ art: Data) -> Data? {
+            guard let image = try? EdgeImageIO.decode(art), image.width > 0, image.height > 0 else { return nil }
+            for side in [84, 64, 48] {
+                // A device color space: a named one would add a profile larger than the picture.
+                guard let context = try? EdgeImageIO.context(width: side, height: side, space: CGColorSpaceCreateDeviceRGB(), alpha: .noneSkipLast) else { return nil }
+                let scale = CGFloat(side) / CGFloat(min(image.width, image.height))
+                let size = CGSize(width: CGFloat(image.width) * scale, height: CGFloat(image.height) * scale)
+                context.interpolationQuality = .high
+                context.draw(image, in: CGRect(x: (CGFloat(side) - size.width) / 2, y: (CGFloat(side) - size.height) / 2, width: size.width, height: size.height))
+                guard let small = context.makeImage() else { return nil }
+                for quality in [0.6, 0.4, 0.2] {
+                    if let data = try? EdgeImageIO.encode(small, as: .jpeg, quality: quality), data.count <= coverLimit { return data }
+                }
+            }
+            return nil
         }
 
         private static func nonEmpty(_ s: String) -> String? {

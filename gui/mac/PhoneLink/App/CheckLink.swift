@@ -19,7 +19,7 @@ extension AppDelegate {
             case .selectingPhone: state = "select-phone"
             case .failed: state = "startup-failed"
             case .running:
-                let s26 = controller.phone.map { GalaxyModel.matches(name: $0.name, model: $0.model) } ?? false
+                let galaxy = controller.phone.map { GalaxyModel.matches(name: $0.name, model: $0.model) } ?? false
                 let live = controller.connected && !controller.allFeaturesDisabled && deviceStatus.summary != nil
                 let battery = deviceStatus.summary?.batteryPercent.map { String($0) } ?? "unknown"
                 if tick.isMultiple(of: 5) {
@@ -49,7 +49,7 @@ extension AppDelegate {
                     "mirroringOffered": mirroring.isOffered, "drive": fileTransfer.usesGoogleDrive
                 ]
                 let flags = features.keys.sorted().map { "\($0)=\(features[$0] == true)" }.joined(separator: " ")
-                state = "s26=\(s26) connected=\(controller.connected) live=\(live) battery=\(battery) disabled=\(controller.allFeaturesDisabled) failed=\(controller.connectFailure != nil) \(flags)"
+                state = "galaxy=\(galaxy) connected=\(controller.connected) live=\(live) battery=\(battery) disabled=\(controller.allFeaturesDisabled) failed=\(controller.connectFailure != nil) \(flags)"
             }
             if state != last || tick == duration - 1 {
                 FileHandle.standardOutput.write(Data("link-check \(tick)s \(state)\n".utf8))

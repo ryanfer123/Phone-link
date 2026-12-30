@@ -106,6 +106,19 @@ fn classification_and_flags() {
 }
 
 #[test]
+fn live_style_and_group() {
+    let i = item(base()).unwrap();
+    assert!(!i.is_live_style());
+    assert!(!with(json!({"template": "android.app.Notification$BigTextStyle"})).is_live_style());
+
+    let i = with(json!({"template": "android.app.Notification$OngoingActivityStyle", "groupKey": "0|p|g:sports"}));
+    assert!(i.is_live_style());
+    assert_eq!(i.group_key(), Some("0|p|g:sports"));
+    assert!(with(json!({"template": "android.app.Notification$ProgressStyle"})).is_live_style());
+    assert_eq!(with(json!({"groupKey": 7})).group_key(), None, "a mistyped group reads as absent");
+}
+
+#[test]
 fn multi_line_content_and_dedupe_description() {
     assert!(
         with(json!({"template": "android.app.Notification$InboxStyle", "textLines": ["a"]})).has_multi_line_content()

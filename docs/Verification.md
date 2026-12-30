@@ -1,4 +1,36 @@
-# Verification for 0.8.4
+# Verification for 0.9.0
+
+## What changed
+
+0.9.0 shows what is live on the phone. Overview has a Live now part with a scoreboard for matches the phone follows, and with its other live notifications. On macOS 27.3 or later, matches, file transfers, music and charging also appear in the menu bar as Live Activities. Setup and the phone list accept other Samsung Galaxy phones, not only the S26. The Rust engine now passes on which group a notification belongs to and whether it is a live one.
+
+## Test results
+
+Build 23 passed all 632 Swift tests across 71 suites. That is 25 more than 0.8.4, and the new ones cover reading scores, minutes and chances of winning, pairing Samsung’s blank cards with their match, team colors, the size of album covers, and choosing a Galaxy phone. All 1,984 Rust tests passed and one was skipped. Every new string has a Korean translation.
+
+The universal release passed the SHA-256 check, read-only mount, strict ad-hoc signature verification, both architecture checks and the license checks. The DMG is 42,546,176 bytes with SHA-256 `933b90d64fc81b8dc1999f1aba7ddb9f8d11419dddb3b798ebfeb693458d4bd2`. It has no Apple notarization.
+
+## Visual review
+
+Compared SwiftUI renders of Live now with synthetic data: before and during a match, one and two matches, long team names, light, dark, Korean and the smallest window size. Every Live Activity was compared in its short, shortest and full form, outside the menu bar.
+
+## Device observations
+
+The installed 0.9.0 connected to a previously paired physical S26 within five seconds. Overview showed a real upcoming match with its teams, competition and chance of winning. macOS started the Live Activity extension and drew the match without an error.
+
+## Not verified
+
+- A real match in play: the score, the match clock and the animation after a goal.
+- How Live Activities look in the menu bar itself, and those for transfers, music and charging with a physical phone.
+- Any phone other than the Galaxy S26.
+- Whether a Live Activity stays after Phone Link’s window is closed.
+- Live now with VoiceOver.
+- Sending messages and replies, calls, dismissing notifications, saving photos and sending files with a physical phone.
+- Running on macOS 14, on an Intel Mac, and fresh QR enrollment.
+
+After an update, macOS can keep drawing the menu bar with the old version until the Mac restarts.
+
+## Prior release 0.8.4
 
 ## What changed
 

@@ -26,6 +26,7 @@
 		D00000000000000000000045 /* libPhoneLinkKit.a in Frameworks */ = {isa = PBXBuildFile; fileRef = D00000000000000000000032 /* libPhoneLinkKit.a */; };
 		D00000000000000000000046 /* PhoneFilesProvider.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D00000000000000000000035 /* PhoneFilesProvider.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		D00000000000000000000047 /* $(PHONELINK_BUNDLE_ID).CameraExtension.systemextension in Embed System Extensions */ = {isa = PBXBuildFile; fileRef = D00000000000000000000036 /* $(PHONELINK_BUNDLE_ID).CameraExtension.systemextension */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		D00000000000000000000048 /* PhoneLiveActivity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D00000000000000000000037 /* PhoneLiveActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -78,6 +79,13 @@
 			remoteGlobalIDString = D00000000000000000000056;
 			remoteInfo = PhoneCameraExtension;
 		};
+		D000000000000000000000A8 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = D00000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D00000000000000000000057;
+			remoteInfo = PhoneLiveActivity;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -88,6 +96,7 @@
 			dstSubfolderSpec = 13;
 			files = (
 				D00000000000000000000046 /* PhoneFilesProvider.appex in Embed Foundation Extensions */,
+				D00000000000000000000048 /* PhoneLiveActivity.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -128,6 +137,7 @@
 		D00000000000000000000034 /* PhoneLinkKitTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PhoneLinkKitTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D00000000000000000000035 /* PhoneFilesProvider.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PhoneFilesProvider.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		D00000000000000000000036 /* $(PHONELINK_BUNDLE_ID).CameraExtension.systemextension */ = {isa = PBXFileReference; explicitFileType = "wrapper.system-extension"; includeInIndex = 0; path = "$(PHONELINK_BUNDLE_ID).CameraExtension.systemextension"; sourceTree = BUILT_PRODUCTS_DIR; };
+		D00000000000000000000037 /* PhoneLiveActivity.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PhoneLiveActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -169,6 +179,16 @@
 		D00000000000000000000018 /* PhoneLinkShared */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = PhoneLinkShared;
+			sourceTree = "<group>";
+		};
+		D00000000000000000000019 /* LiveActivityShared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = LiveActivityShared;
+			sourceTree = "<group>";
+		};
+		D0000000000000000000001A /* PhoneLiveActivity */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = PhoneLiveActivity;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -220,6 +240,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D00000000000000000000087 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -234,6 +261,8 @@
 				D00000000000000000000016 /* PhoneCameraShared */,
 				D00000000000000000000017 /* PhoneCameraExtension */,
 				D00000000000000000000018 /* PhoneLinkShared */,
+				D00000000000000000000019 /* LiveActivityShared */,
+				D0000000000000000000001A /* PhoneLiveActivity */,
 				D00000000000000000000004 /* Generated */,
 				D00000000000000000000003 /* Products */,
 				D00000000000000000000025 /* Signing.xcconfig */,
@@ -271,6 +300,7 @@
 				D00000000000000000000034 /* PhoneLinkKitTests.xctest */,
 				D00000000000000000000035 /* PhoneFilesProvider.appex */,
 				D00000000000000000000036 /* $(PHONELINK_BUNDLE_ID).CameraExtension.systemextension */,
+				D00000000000000000000037 /* PhoneLiveActivity.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -296,8 +326,10 @@
 				D000000000000000000000B3 /* PBXTargetDependency */,
 				D000000000000000000000B6 /* PBXTargetDependency */,
 				D000000000000000000000B7 /* PBXTargetDependency */,
+				D000000000000000000000B8 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
+				D00000000000000000000019 /* LiveActivityShared */,
 				D00000000000000000000011 /* PhoneLink */,
 			);
 			name = PhoneLink;
@@ -411,6 +443,27 @@
 			productReference = D00000000000000000000036;
 			productType = "com.apple.product-type.system-extension";
 		};
+		D00000000000000000000057 /* PhoneLiveActivity */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D000000000000000000000C7;
+			buildPhases = (
+				D00000000000000000000077 /* Sources */,
+				D00000000000000000000087 /* Frameworks */,
+				D00000000000000000000098 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				D0000000000000000000001A /* PhoneLiveActivity */,
+				D00000000000000000000019 /* LiveActivityShared */,
+			);
+			name = PhoneLiveActivity;
+			productName = PhoneLiveActivity;
+			productReference = D00000000000000000000037;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -442,6 +495,7 @@
 				D00000000000000000000054 /* PhoneLinkKitTests */,
 				D00000000000000000000055 /* PhoneFilesProvider */,
 				D00000000000000000000056 /* PhoneCameraExtension */,
+				D00000000000000000000057 /* PhoneLiveActivity */,
 			);
 		};
 /* End PBXProject section */
@@ -469,6 +523,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		D00000000000000000000094 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D00000000000000000000098 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -593,6 +654,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D00000000000000000000077 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -630,6 +698,11 @@
 			isa = PBXTargetDependency;
 			target = D00000000000000000000056 /* PhoneCameraExtension */;
 			targetProxy = D000000000000000000000A7 /* PBXContainerItemProxy */;
+		};
+		D000000000000000000000B8 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D00000000000000000000057 /* PhoneLiveActivity */;
+			targetProxy = D000000000000000000000A8 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -733,7 +806,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSUIElement = YES;
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Phone Link uses Bluetooth to pair with your phone, to connect to it directly for the features that work over Bluetooth, and to check whether it's connected to this Mac.";
-				INFOPLIST_KEY_NSHumanReadableCopyright = "Galaxy S26 edition © 2026 Ryan Fernandes. See included licenses.";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "For Samsung Galaxy phones. © 2026 Ryan Fernandes. See included licenses.";
 				INFOPLIST_KEY_NSLocationUsageDescription = "Phone Link looks for your phone's hotspot among nearby Wi-Fi networks, which macOS shows only to apps allowed to use Location Services.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Phone Link looks for your phone's hotspot among nearby Wi-Fi networks, which macOS shows only to apps allowed to use Location Services.";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -767,7 +840,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSUIElement = YES;
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Phone Link uses Bluetooth to pair with your phone, to connect to it directly for the features that work over Bluetooth, and to check whether it's connected to this Mac.";
-				INFOPLIST_KEY_NSHumanReadableCopyright = "Galaxy S26 edition © 2026 Ryan Fernandes. See included licenses.";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "For Samsung Galaxy phones. © 2026 Ryan Fernandes. See included licenses.";
 				INFOPLIST_KEY_NSLocationUsageDescription = "Phone Link looks for your phone's hotspot among nearby Wi-Fi networks, which macOS shows only to apps allowed to use Location Services.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Phone Link looks for your phone's hotspot among nearby Wi-Fi networks, which macOS shows only to apps allowed to use Location Services.";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -891,6 +964,40 @@
 			};
 			name = Release;
 		};
+		D000000000000000000000EE /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = PhoneLiveActivity.entitlements;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "PhoneLiveActivity-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Phone Link";
+				MACOSX_DEPLOYMENT_TARGET = 27.3;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(PHONELINK_BUNDLE_ID).LiveActivity";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		D000000000000000000000EF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = PhoneLiveActivity.entitlements;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "PhoneLiveActivity-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Phone Link";
+				MACOSX_DEPLOYMENT_TARGET = 27.3;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(PHONELINK_BUNDLE_ID).LiveActivity";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -953,6 +1060,15 @@
 			buildConfigurations = (
 				D000000000000000000000EC /* Debug */,
 				D000000000000000000000ED /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D000000000000000000000C7 /* Build configuration list for PBXNativeTarget "PhoneLiveActivity" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D000000000000000000000EE /* Debug */,
+				D000000000000000000000EF /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

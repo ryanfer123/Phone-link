@@ -263,7 +263,7 @@ private final class OpenedURLs {
     var folders: Set<URL> = []
 }
 
-private final class FileTransferApiFake: FileTransferApiProtocol, @unchecked Sendable {
+final class FileTransferApiFake: FileTransferApiProtocol, @unchecked Sendable {
     struct Store {
         var settings: Result<FileTransferSettings, FeatureApiError> = .failure(.NotStarted)
         var transfers = FileTransfers(send: nil, receive: nil)
