@@ -135,6 +135,39 @@ Open **Phone Link → About Phone Link** to check the installed version, view li
 
 <img src="docs/about.png" width="340" alt="About Phone Link for Mac, Galaxy S26 edition, designed and made by Ryan Fernandes">
 
-## License
+## License and credits
 
-This edition is a fork of [nnnlog/phone-link at 71f1896](https://github.com/nnnlog/phone-link/tree/71f18964e2ab3c05eeebe4521e73f57739c5cd29). See the [MIT license for this edition](LICENSE) and [upstream MIT notice](LICENSE.upstream).
+This edition is released under the [MIT license](LICENSE).
+
+It’s built on [nnnlog/phone-link](https://github.com/nnnlog/phone-link/tree/71f18964e2ab3c05eeebe4521e73f57739c5cd29) by **Chansol Park (nlog)**, whose code is also under the MIT license. Keep this notice in copies of the project:
+
+<details>
+<summary>Original copyright and license notice</summary>
+
+<!-- credits:start (gui/mac/scripts/make-dmg.sh copies this notice into the disk image) -->
+```text
+MIT License
+
+Copyright (c) 2026 Chansol Park (nlog)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+<!-- credits:end -->
+
+</details>

@@ -82,7 +82,7 @@ struct AboutView: View {
             Link("Report an Issue", destination: repository.appending(path: "issues"))
             Menu("Licenses") {
                 Link("License", destination: repository.appending(path: "blob/HEAD/LICENSE"))
-                Link("Upstream license", destination: repository.appending(path: "blob/HEAD/LICENSE.upstream"))
+                Link("Credits", destination: URL(string: "#license-and-credits", relativeTo: repository)!.absoluteURL)
                 Link("File sharing licenses", destination: repository.appending(path: "blob/HEAD/gui/mac/PhoneLink/HomeShare-Licenses.txt"))
             }
             .menuStyle(.borderlessButton).fixedSize()

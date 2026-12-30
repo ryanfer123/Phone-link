@@ -31,7 +31,18 @@ trap 'rm -rf "$staging"' EXIT
 ditto "$app" "$staging/$(basename "$app")"
 ln -s /Applications "$staging/Applications"
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
-cp "$root/LICENSE.upstream" "$staging/License - upstream.txt"
+# The original author's MIT notice has to travel with every copy. It lives in the README.
+{
+    echo "Phone Link for Mac is built on nnnlog/phone-link by Chansol Park (nlog)."
+    echo "https://github.com/nnnlog/phone-link"
+    echo
+    sed -n '/<!-- credits:start/,/<!-- credits:end/p' "$root/README.md" | sed '/^<!--/d; /^```/d'
+} >"$staging/Credits.txt"
+if ! grep -q '^Copyright (c) 2026 Chansol Park' "$staging/Credits.txt" ||
+    ! grep -q '^SOFTWARE\.$' "$staging/Credits.txt"; then
+    echo "error: README.md no longer holds the original author's full license notice" >&2
+    exit 1
+fi
 cp "$root/LICENSE" "$staging/License.txt"
 cp "$root/engine/vendor/postcard-1.1.3/LICENSE-MIT" "$staging/License - Postcard.txt"
 cp "$root/docs/Start.txt" "$staging/Start Here.txt"

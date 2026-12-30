@@ -21,7 +21,12 @@ read_plist() { /usr/libexec/PlistBuddy -c "Print :$1" "$plist"; }
 [[ "$(read_plist CFBundleShortVersionString)" == "$version" ]]
 [[ "$(read_plist PhoneLinkUpdateRepository)" == "ryanfer123/Phone-link" ]]
 [[ "$(readlink "$mount/Applications")" == /Applications ]]
-for item in 'License - upstream.txt' 'License.txt' 'Start Here.txt'; do test -s "$mount/$item"; done
+for item in 'License.txt' 'Start Here.txt'; do test -s "$mount/$item"; done
+# The original author's notice: Credits.txt, or a file of its own up to 0.7.0.
+credits="$mount/Credits.txt"
+[ -e "$credits" ] || credits="$mount/License - upstream.txt"
+grep -q '^Copyright (c) 2026 Chansol Park' "$credits"
+grep -q '^Permission is hereby granted' "$credits"
 codesign --verify --deep --strict --all-architectures --verbose=2 "$app"
 archs=$(lipo -archs "$app/Contents/MacOS/PhoneLink")
 [[ " $archs " == *" arm64 "* && " $archs " == *" x86_64 "* ]]

@@ -41,12 +41,12 @@
         }
       }
     },
-    "Upstream license" : {
+    "Credits" : {
       "localizations" : {
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "원본 프로젝트 라이선스"
+            "value" : "만든 사람들"
           }
         }
       }

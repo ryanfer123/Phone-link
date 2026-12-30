@@ -101,6 +101,6 @@ identifier separates this fork from an upstream installation. Each phone starts
 with power control disabled. Enabling it allows actions such as restart without
 a second confirmation. This setting is local to the Mac.
 
-Distribution uses an ad-hoc signature and includes both license files. It does not
+Distribution uses an ad-hoc signature and includes the license and the original author’s notice. It does not
 assert Apple notarization, Microsoft approval, or hardware validation.
 See [Apple’s guidance](https://support.apple.com/en-us/102445).
