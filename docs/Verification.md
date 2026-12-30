@@ -1,4 +1,35 @@
-# Verification for 0.8.0
+# Verification for 0.8.1
+
+## What changed
+
+0.8.1 changes the Mac app only: the phone panel and the cards at the top of Overview, which rows Recent keeps, and repeated contacts in a new message. The Rust engine source is the same as in 0.6.3.
+
+## Test results
+
+Build 19 passed all 607 Swift tests across 69 suites. 0.8.0 had 602. The Rust tests were not run again, because the engine source did not change.
+
+The universal release passed the SHA-256 check, read-only mount, strict ad-hoc signature verification, both architecture checks and the license checks. The DMG is 41,734,144 bytes with SHA-256 `d8706637d764ce3f46a0d8bcf48c3d845a6a0328c2a5a01f84134eafe03ef4b9`. It has no Apple notarization.
+
+## Visual review
+
+Compared SwiftUI renders of Overview in light and dark, at the smallest window size, with a long phone name, empty, offline and with all features off, with synthetic data. The documentation images use the same data and contain no personal content.
+
+## Device observations
+
+The installed 0.8.0 and 0.8.1 each connected to a previously paired physical S26 within five seconds and showed live battery updates.
+
+- 0.8.0: the unsent draft label, contact suggestions with the arrow keys, selecting photos with Shift, the photo preview, photos in a real Google Drive folder, Quick Find, Notifications, Apps and Reconnect worked.
+- 0.8.0 left the missed calls and unread messages out of Recent when five notifications were newer, and listed contacts saved twice with the same number two times. In 0.8.1, Recent showed both, and each contact showed once.
+- 0.8.1: the panel showed the phone’s own wallpaper, the carrier and the signal, and the cards showed its newest photos and the apps waiting.
+
+## Not verified
+
+- Sending messages and replies, calls, dismissing notifications, saving photos and sending files with a physical phone.
+- Drag and drop, the file picker, tooltips and VoiceOver speech in the running app.
+- Scrolling in Messages on macOS 14, which uses separate code from macOS 15 and later. That code was compiled but not run.
+- Fresh QR enrollment and running on an Intel Mac.
+
+## Prior release 0.8.0
 
 ## What changed
 

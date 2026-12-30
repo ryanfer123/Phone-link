@@ -258,6 +258,12 @@ func theTranscriptMovesOnlyForWhoIsAtItsEnd(_ atBottom: Bool, _ outgoing: Bool, 
     #expect(ranked(["Anna-Maria", "Emma"], "ma") == ["Anna-Maria", "Emma"], "a hyphen parts words")
 }
 
+@Test func aContactHeldTwiceIsSuggestedOnce() {
+    let found = [("Omar", "+15550123456"), ("Omar", "555-0123456"), ("omar", "5550123456"), ("Omar", "+15550199999"), ("Work", "+15550123456")]
+        .enumerated().map { ContactSuggestion(contactId: Int64($0), name: $1.0, number: $1.1, kind: .mobile, label: "", hasThumbnail: false) }
+    #expect(MessagesSuggestions.distinct(found).map(\.contactId) == [0, 3, 4])
+}
+
 // MARK: - Texts
 
 @Test func previewsShowTheLatestMessage() {

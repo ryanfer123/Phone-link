@@ -11,7 +11,13 @@ private let logger = AppLog(category: "wallpaper")
 @Observable
 public final class WallpaperModel {
     /// The phone's wallpaper; `nil` when there is none (or it does not decode).
-    public private(set) var image: NSImage?
+    public private(set) var image: NSImage? {
+        didSet { colors = image.flatMap(Self.colors(of:)) }
+    }
+
+    /// The wallpaper reduced to a few pixels: stretched, a soft wash of its colors. Those of a dark
+    /// wallpaper are brightened, or the wash would be black.
+    public private(set) var colors: NSImage?
 
     /// The user's setting (default on), kept in the app's preferences.
     public var usesAsBackground: Bool {
@@ -67,6 +73,26 @@ public final class WallpaperModel {
         hub.onStart { [weak self] in
             self?.reload()
         }
+    }
+
+    private static func colors(of image: NSImage) -> NSImage? {
+        let width = 3, height = 4
+        guard let source = image.cgImage(forProposedRect: nil, context: nil, hints: nil),
+              let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                                      space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+        else { return nil }
+        context.interpolationQuality = .high
+        context.draw(source, in: CGRect(x: 0, y: 0, width: width, height: height))
+        if let bytes = context.data?.assumingMemoryBound(to: UInt8.self) {
+            // Four bytes a pixel, the last unused.
+            let channels = (0..<height * context.bytesPerRow).filter { $0 % 4 != 3 && $0 % context.bytesPerRow < width * 4 }
+            let brightest = Double(channels.map { bytes[$0] }.max() ?? 0)
+            if brightest > 0 {
+                let gain = min(max(190 / brightest, 1), 6)
+                for index in channels { bytes[index] = UInt8(min(Double(bytes[index]) * gain, 255)) }
+            }
+        }
+        return context.makeImage().map { NSImage(cgImage: $0, size: .zero) }
     }
 
     /// Re-reads Reduce Transparency.

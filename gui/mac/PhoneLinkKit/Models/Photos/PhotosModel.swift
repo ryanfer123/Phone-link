@@ -464,6 +464,16 @@ public final class PhotosModel {
 
     // MARK: - Thumbnails
 
+    /// A small picture of a photo for use outside the gallery, which keeps none for it: the thumbnail
+    /// the engine already has, `nil` without one. Fetches nothing from the phone.
+    public func preview(of id: Int64) async -> NSImage? {
+        guard itemsByID[id]?.photo.hasThumbnail == true else { return nil }
+        let image = await Task.detached(priority: .utility) { [api] in
+            (try? api.thumbnail(id: id)).flatMap { PhotosImageDecoder.thumbnail(of: $0, maxPixelSize: 160) }
+        }.value
+        return image.map { NSImage(cgImage: $0, size: .zero) }
+    }
+
     /// Decodes the item's picture off the main thread unless it is current or under way: its
     /// thumbnail, or without one its full image scaled down.
     private func loadThumbnail(of item: PhotosGridItem) {

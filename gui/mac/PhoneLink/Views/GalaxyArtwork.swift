@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Scalable vector landscape, shared by the phone display and empty album.
-/// No personal wallpaper, camera roll, or network images are needed.
+/// No camera roll or network images are needed.
 struct Horizon: View {
     var body: some View {
         Canvas { context, size in
@@ -31,30 +31,64 @@ struct Horizon: View {
     }
 }
 
+/// The phone as it lies on the desk: its own wallpaper on the screen (the landscape when it sent
+/// none) and, while it is live, the time.
 struct GalaxyArtwork: View {
+    let wallpaper: NSImage?
     let live: Bool
-    let appeared: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduce
+
+    static let size = CGSize(width: 132, height: 280)
+    private static let bezel: CGFloat = 4
 
     var body: some View {
-        ZStack {
-            ForEach(0..<3) { index in
-                Circle().stroke(Color.blue.opacity(live ? 0.16 - Double(index) * 0.04 : 0.05), lineWidth: 1)
-                    .frame(width: CGFloat(94 + index * 32))
+        let body = RoundedRectangle(cornerRadius: 23, style: .continuous)
+        let screen = RoundedRectangle(cornerRadius: 19, style: .continuous)
+        ZStack(alignment: .top) {
+            Color.clear.overlay {
+                if let wallpaper {
+                    Image(nsImage: wallpaper).resizable().scaledToFill()
+                } else {
+                    Horizon()
+                }
             }
-            Horizon()
-                .frame(width: 45, height: 96)
-                .overlay(alignment: .top) { Circle().fill(.black).frame(width: 3).padding(.top, 3) }
-                .clipShape(RoundedRectangle(cornerRadius: 7))
-                .padding(2.5)
-                .background(Color(white: 0.09), in: RoundedRectangle(cornerRadius: 9))
-                .overlay { RoundedRectangle(cornerRadius: 9).stroke(Color(white: 0.53), lineWidth: 1.2) }
-                .shadow(color: .indigo.opacity(0.24), radius: 7, x: 0, y: 5)
-                .rotationEffect(.degrees(reduce || !appeared ? 0 : live ? 9 : -5))
-                .saturation(live ? 1 : 0.15)
-                .offset(y: reduce || appeared ? 0 : 12)
+            // Keeps the time readable on a bright wallpaper.
+            LinearGradient(colors: [.black.opacity(0.42), .clear], startPoint: .top, endPoint: .center)
+            if live {
+                TimelineView(.everyMinute) { context in
+                    VStack(spacing: 0) {
+                        Text(context.date, format: .dateTime.hour(.defaultDigits(amPM: .omitted)).minute())
+                            .font(.system(size: 36, weight: .semibold, design: .rounded)).monospacedDigit()
+                        Text(context.date, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated))
+                            .font(.system(size: 10.5, weight: .medium))
+                    }
+                    .foregroundStyle(.white)
+                    .shadow(color: .black.opacity(0.45), radius: 4)
+                    .lineLimit(1)
+                }
+                .padding(.top, 27)
+            } else {
+                Color.black.opacity(0.5)
+            }
+            Circle().fill(.black).frame(width: 7).padding(.top, 8)
         }
-        .frame(width: 110, height: 102)
+        .clipShape(screen)
+        .padding(Self.bezel)
+        .background(.black, in: body)
+        .overlay {
+            body.strokeBorder(LinearGradient(colors: [Color(white: 0.82), Color(white: 0.42), Color(white: 0.66)],
+                                             startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.5)
+        }
+        // The volume and side buttons.
+        .background(alignment: .topTrailing) {
+            VStack(spacing: 12) {
+                Capsule().frame(width: 3, height: 42)
+                Capsule().frame(width: 3, height: 26)
+            }
+            .foregroundStyle(Color(white: 0.5))
+            .offset(x: 1.5, y: 58)
+        }
+        .frame(width: Self.size.width, height: Self.size.height)
+        .saturation(live ? 1 : 0.2)
         .accessibilityHidden(true)
     }
 }

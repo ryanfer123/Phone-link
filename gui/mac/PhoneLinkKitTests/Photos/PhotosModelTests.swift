@@ -107,6 +107,23 @@ import UniformTypeIdentifiers
         #expect(rig.item(2)?.thumbnail != nil)
     }
 
+    @Test func aPreviewLeavesTheGalleryAsItIs() async {
+        let rig = PhotosRig()
+        defer { rig.removeFiles() }
+        rig.api.update {
+            $0.gallery = [photo(1), photo(2, thumbnail: false)]
+            $0.thumbnails[1] = png()
+        }
+        rig.hub.postStarted()
+
+        #expect(await rig.model.preview(of: 1) != nil)
+        #expect(await rig.model.preview(of: 2) == nil, "it has no thumbnail")
+        #expect(await rig.model.preview(of: 9) == nil, "the gallery does not list it")
+        #expect(rig.item(1)?.thumbnail == nil)
+        #expect(rig.api.calls.filter { $0 == .thumbnail(1) }.count == 1)
+        #expect(!rig.api.calls.contains(.thumbnail(2)) && !rig.api.calls.contains(.fullImage(2)), "nothing is fetched")
+    }
+
     @Test func thumbnailsOfCellsOffScreenAreEvictedBeyondTheLimit() async {
         let rig = PhotosRig(thumbnailLimit: 2)
         defer { rig.removeFiles() }

@@ -54,6 +54,27 @@ import PhoneLinkEngine
         #expect(model.image == nil)
     }
 
+    @Test func theColorsOfADarkWallpaperAreBrightened() throws {
+        func wash(red: CGFloat, green: CGFloat) throws -> NSColor {
+            let context = try #require(CGContext(data: nil, width: 30, height: 60, bitsPerComponent: 8, bytesPerRow: 0,
+                                                 space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+            context.setFillColor(CGColor(srgbRed: red, green: green, blue: 0, alpha: 1))
+            context.fill(CGRect(x: 0, y: 0, width: 30, height: 60))
+            let bitmap = NSBitmapImageRep(cgImage: try #require(context.makeImage()))
+            let model = model()
+            api.result = .success(PhoneWallpaper(image: try #require(bitmap.representation(using: .png, properties: [:])), origin: .phoneLink))
+            model.reload()
+            let colors = try #require(model.colors?.cgImage(forProposedRect: nil, context: nil, hints: nil))
+            return try #require(NSBitmapImageRep(cgImage: colors).colorAt(x: 1, y: 1))
+        }
+
+        let dark = try wash(red: 0.2, green: 0.1)
+        #expect(abs(dark.redComponent - 0.745) < 0.03 && abs(dark.greenComponent - 0.37) < 0.04, "brighter, the same hue")
+        let bright = try wash(red: 0.9, green: 0.4)
+        #expect(abs(bright.redComponent - 0.9) < 0.03 && abs(bright.greenComponent - 0.4) < 0.03, "as it is")
+        #expect(try wash(red: 0, green: 0).redComponent == 0)
+    }
+
     @Test func theBackgroundNeedsTheSettingTransparencyAndAnImage() {
         let model = model()
         #expect(model.usesAsBackground, "on by default")

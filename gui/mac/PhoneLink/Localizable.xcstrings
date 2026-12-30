@@ -701,16 +701,6 @@
         }
       }
     },
-    "·  Link to Windows" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "·  Windows와 연결"
-          }
-        }
-      }
-    },
     "Charging" : {
       "localizations" : {
         "ko" : {

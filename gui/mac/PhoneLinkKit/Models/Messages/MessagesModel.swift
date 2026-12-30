@@ -778,7 +778,7 @@ public final class MessagesModel {
                 let others = found.filter { suggestion in
                     !newRecipients.contains { MessagesAddress.same($0.address, suggestion.number) }
                 }
-                show(Array(MessagesSuggestions.ranked(others, query: query).prefix(Self.suggestionsShown)), for: query)
+                show(Array(MessagesSuggestions.ranked(MessagesSuggestions.distinct(others), query: query).prefix(Self.suggestionsShown)), for: query)
             case let .failure(error):
                 record(error, "contact suggestions not read")
             }

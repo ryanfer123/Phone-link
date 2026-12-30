@@ -1,4 +1,4 @@
-Phone Link for Mac • Galaxy S26 edition • 0.8.0
+Phone Link for Mac • Galaxy S26 edition • 0.8.1
 
 This independent client uses the Link to Windows feature built into One UI.
 Galaxy S26 edition designed and made by Ryan Fernandes.
@@ -29,8 +29,9 @@ Connect your Galaxy S26
 No USB debugging, companion APK, or Windows VM is needed. Keep the app
 running. Bluetooth call audio stays on the phone or its headset. The Mac
 webcam extension requires a separate provisioning profile and is unavailable
-in this build. Version 0.7.0 reconnected to a paired S26. This version has
-not been tried with a phone yet. Fresh QR enrollment has only been simulated.
+in this build. Version 0.8.0 was tried with a paired S26: it connected and
+showed messages, notifications, photos and apps. Sending messages from it was
+not tried. Fresh QR enrollment has only been simulated.
 
 Find things, write messages and send files quickly
 1. Press Command-K in Phone Link to search messages, contacts, apps,

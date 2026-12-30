@@ -107,6 +107,27 @@ struct OverviewActivityTests {
         #expect(OverviewActivity.items(conversations: nil, notifications: [notification("a", at: 1, title: nil)])[0].title == "Example")
     }
 
+    @Test func newerNotificationsDoNotHideMissedCallsAndMessages() {
+        let many = (1...9).map { notification("\($0)", at: Int64($0) * 1000) }
+        let missed = OverviewActivity.MissedCalls(unseen: 1, calls: [call(1, "Dad", at: 20)])
+        let items = OverviewActivity.items(conversations: [conversation(1, at: 10), conversation(2, at: 30)], missedCalls: missed, notifications: many)
+        #expect(items.map(\.source) == [
+            .notification(key: "9", packageName: "com.example"), .notification(key: "8", packageName: "com.example"),
+            .notification(key: "7", packageName: "com.example"), .conversation(2), .missedCalls,
+        ])
+    }
+
+    @Test func theAppsWaitingAreNamedOnceNewestFirst() {
+        func posted(_ app: String, at ms: Int64, target: NotificationOpenTarget = .notifications) -> PhoneNotification {
+            var one = notification("\(app)\(ms)", at: ms, target: target)
+            one.packageName = app
+            return one
+        }
+        let list = [posted("mail", at: 1), posted("chat", at: 5), posted("mail", at: 9), posted("sms", at: 8, target: .messaging), posted("maps", at: 3)]
+        #expect(OverviewActivity.waitingApps(in: list) == ["mail", "chat", "maps"])
+        #expect(OverviewActivity.waitingApps(in: list, limit: 2) == ["mail", "chat"])
+    }
+
     @Test func onlyTheNewestShow() {
         let many = (1...9).map { notification("\($0)", at: Int64($0)) }
         let items = OverviewActivity.items(conversations: nil, notifications: many, limit: 2)

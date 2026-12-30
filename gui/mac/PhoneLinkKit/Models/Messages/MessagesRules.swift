@@ -62,6 +62,17 @@ enum MessagesSuggestions {
         }
     }
 
+    /// `found` without the repeats of a person's number: a phone can hold the same contact
+    /// twice. A number under two names stays under both.
+    static func distinct(_ found: [ContactSuggestion]) -> [ContactSuggestion] {
+        found.reduce(into: []) { kept, suggestion in
+            let repeated = kept.contains {
+                $0.name.caseInsensitiveCompare(suggestion.name) == .orderedSame && MessagesAddress.same($0.number, suggestion.number)
+            }
+            if !repeated { kept.append(suggestion) }
+        }
+    }
+
     private static func rank(_ name: String, _ query: String) -> Int {
         if starts(name, with: query) { return 0 }
         let words = name.split { !$0.isLetter && !$0.isNumber }

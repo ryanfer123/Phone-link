@@ -46,7 +46,7 @@ struct LinkOverview: View {
                 name: controller.phone?.name ?? "Phone",
                 model: controller.phone?.model,
                 connected: connected, live: live,
-                battery: live ? status.summary?.batteryPercent.map(Int.init) : nil,
+                summary: status.summary,
                 charging: status.lines.first(where: { $0.id == .battery })?.symbol.contains("bolt") == true,
                 advice: controller.connectionAdvice, connectFailure: controller.connectFailure,
                 reconnecting: controller.reconnecting,
@@ -88,7 +88,7 @@ struct OverviewPanel: View {
     let model: String?
     let connected: Bool
     let live: Bool
-    let battery: Int?
+    let summary: PhoneStatusSummary?
     let charging: Bool
     /// What to do about the connection, or what to update.
     let advice: String?
@@ -117,50 +117,8 @@ struct OverviewPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            HStack(spacing: 20) {
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(spacing: 6) {
-                        Circle().fill(live ? Color.mint : Color.orange).frame(width: 8, height: 8)
-                        Text(live ? "Live" : connected ? "Waiting for status" : "Offline")
-                            .fontWeight(.semibold)
-                        Text("·  Link to Windows").foregroundStyle(.secondary)
-                    }
-                    Text(name).font(.system(size: 28, weight: .bold, design: .rounded))
-                        .lineLimit(2).truncationMode(.middle).textSelection(.enabled)
-                    if let model, model != name, !model.isEmpty {
-                        Text(model).foregroundStyle(.secondary).lineLimit(1)
-                    }
-                }
-                Spacer(minLength: 0)
-                ViewThatFits(in: .horizontal) {
-                    GalaxyArtwork(live: live, appeared: appeared)
-                    Color.clear.frame(width: 0, height: 0)
-                }
-                ZStack {
-                    Circle().stroke(.primary.opacity(0.08), lineWidth: 7)
-                    if let battery {
-                        Circle().trim(from: 0, to: appeared || reduceMotion ? CGFloat(min(max(battery, 0), 100)) / 100 : 0)
-                            .stroke(AngularGradient(colors: [.blue, .teal, .mint, .blue], center: .center),
-                                    style: StrokeStyle(lineWidth: 7, lineCap: .round))
-                            .rotationEffect(.degrees(-90))
-                        VStack(spacing: 2) {
-                            Text("\(battery)%").font(.title2.bold()).monospacedDigit()
-                                .contentTransition(.numericText())
-                            Text(charging ? "Charging" : "Battery").font(.caption).foregroundStyle(.secondary)
-                        }
-                    } else {
-                        Image(systemName: connected ? "iphone" : "iphone.slash").font(.largeTitle).foregroundStyle(.secondary)
-                    }
-                }
-                .frame(width: 90, height: 90)
-                .animation(reduceMotion ? nil : .smooth(duration: 0.32), value: battery)
-                .accessibilityElement(children: .combine)
-            }
-            .padding(24)
-            .background(LinearGradient(colors: [.blue.opacity(0.14), .teal.opacity(0.09)],
-                                       startPoint: .topLeading, endPoint: .bottomTrailing),
-                        in: RoundedRectangle(cornerRadius: 20))
-            .clipShape(RoundedRectangle(cornerRadius: 20))
+            PhoneHero(name: name, model: model, connected: connected, summary: live ? summary : nil,
+                      charging: charging, appeared: appeared)
             ContinuityStrip()
             if !live || advice != nil {
                 VStack(alignment: .leading, spacing: 12) {

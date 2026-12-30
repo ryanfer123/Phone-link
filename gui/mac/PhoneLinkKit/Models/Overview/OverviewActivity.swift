@@ -59,6 +59,18 @@ public enum OverviewActivity {
         return messagesShown ? .caughtUp : .noNotifications
     }
 
+    /// The apps with notifications waiting in Notifications, the newest one's first. Messages' and
+    /// calls' are counted in their own sections.
+    public static func waitingApps(in notifications: [PhoneNotification], limit: Int = 4) -> [String] {
+        var names: [String] = []
+        for notification in notifications.sorted(by: { $0.timeMs > $1.timeMs })
+            where notification.openTarget == .notifications && !names.contains(notification.packageName) {
+            names.append(notification.packageName)
+            if names.count == limit { break }
+        }
+        return names
+    }
+
     /// The rows Overview shows: `nil` when it has nothing to say, because Messages shows no
     /// conversations and Notifications no list (each `nil` then), and no call was missed.
     public static func shown(
@@ -70,7 +82,8 @@ public enum OverviewActivity {
         return items(conversations: conversations, missedCalls: missedCalls, notifications: notifications ?? [])
     }
 
-    /// The newest `limit` things waiting, newest first. `conversations` is `nil` while Messages shows
+    /// The newest `limit` things waiting, newest first. The missed calls and the newest unread
+    /// conversation are always among them: a busy hour of notifications must not hide them. `conversations` is `nil` while Messages shows
     /// none. As on the Dock badge, a message counts once: while Messages lists conversations, its
     /// notification is left out. So is a call's while the missed calls have their row.
     public static func items(
@@ -116,6 +129,10 @@ public enum OverviewActivity {
                 unread: 0
             )
         }
-        return Array((unread + [missed].compactMap(\.self) + posted).sorted { $0.date > $1.date }.prefix(limit))
+        let newestFirst = { (a: OverviewActivityItem, b: OverviewActivityItem) in a.date > b.date }
+        let messages = unread.sorted(by: newestFirst)
+        let kept = Array(([missed].compactMap(\.self) + messages.prefix(1)).prefix(limit))
+        let others = (messages.dropFirst() + posted).sorted(by: newestFirst)
+        return (kept + others.prefix(limit - kept.count)).sorted(by: newestFirst)
     }
 }
