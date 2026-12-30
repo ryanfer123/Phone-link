@@ -84,15 +84,24 @@ struct SettingsAccessRow: View {
     let request: () -> Void
 
     var body: some View {
-        LabeledContent(title) {
+        LabeledContent {
             if allowed {
                 Text("Allowed")
             } else if pending {
-                ProgressView()
-                    .controlSize(.small)
-                    .accessibilityLabel("Waiting for your phone")
+                HStack(spacing: 6) {
+                    ProgressView()
+                        .controlSize(.small)
+                        .accessibilityHidden(true)
+                    Text("Waiting for your phone…")
+                }
             } else {
                 Button("Send Request to Phone", action: request)
+            }
+        } label: {
+            Text(title)
+            // The phone shows the request only once it is unlocked.
+            if pending, !allowed {
+                Text("Unlock your phone to continue.")
             }
         }
     }

@@ -11,8 +11,14 @@ struct SettingsCameraPane: View {
         @Bindable var model = model
         Form {
             Section {
-                LabeledContent("Camera extension") {
+                LabeledContent {
                     extensionState
+                } label: {
+                    Text("Camera extension")
+                    switch model.extensionState {
+                    case let .unavailable(reason), let .failed(reason): Text(reason)
+                    default: EmptyView()
+                    }
                 }
             } footer: {
                 Text("Phone Link adds your phone to this Mac's cameras through a camera extension that macOS asks you to allow once.")
@@ -34,6 +40,15 @@ struct SettingsCameraPane: View {
                             pending: model.requestingPermission
                         ) {
                             Task { await model.requestPermission() }
+                        }
+                        if model.permissionStillOff, !status.cameraPermission {
+                            Label {
+                                Text("Camera access is turned off")
+                                Text("Allow camera access for Link to Windows in your phone's settings, then try again.")
+                                    .foregroundStyle(.secondary)
+                            } icon: {
+                                Image(systemName: "exclamationmark.triangle")
+                            }
                         }
                     }
                     if status.registrationFailed {
@@ -73,9 +88,11 @@ struct SettingsCameraPane: View {
             Button("Allow in System Settings…") { model.openExtensionSettings() }
         case .needsRestart:
             Text("Restart this Mac to finish")
-        case let .failed(reason):
+        case .unavailable:
+            Text("Not available")
+        case .failed:
             HStack {
-                Text("Not installed").help(reason)
+                Text("Not installed")
                 Button("Try Again") { model.activateExtension() }
             }
         }

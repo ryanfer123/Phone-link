@@ -56,8 +56,11 @@ public enum UserText {
         switch outcome {
         case .success, .accepted, .appLaunched:
             return nil
-        case .denied, .permanentlyDenied:
-            return String(localized: "Your phone denied the request.")
+        case .denied:
+            return String(localized: "Your phone denied the request. Allow it on the phone when asked, then try again.")
+        case .permanentlyDenied:
+            // Android no longer shows its prompt.
+            return String(localized: "Turn this on in your phone's settings for Link to Windows, then try again.")
         case .needsPermission, .needsInitialPermission:
             return String(localized: "Allow access on your phone first.")
         case .timedOut:

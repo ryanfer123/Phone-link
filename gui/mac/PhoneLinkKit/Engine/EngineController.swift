@@ -59,6 +59,9 @@ public final class EngineController {
     /// Why the last connect the user or the app's activation started did not reach the phone; `nil`
     /// once a connect succeeds or the session is up.
     public private(set) var connectFailure: String?
+    /// A connect the user asked for is under way: until it ends, the session comes up, or
+    /// `reconnectTimeout` passes.
+    public private(set) var reconnecting = false
 
     public let hub: EngineEventHub
     public let notifications: any NotificationsApiProtocol
@@ -99,10 +102,18 @@ public final class EngineController {
     /// Responses to notifications that arrived while the phase was not `.running` — the click that
     /// launched the app, or one during a sign-in page or a phone choice — sent once it is.
     private var pendingResponses: [(id: String, userInfo: [String: String], response: NotificationResponse)] = []
+    /// Ends `reconnecting` when nothing else does: the engine reports no end of a connect whose request
+    /// it could not build.
+    @ObservationIgnored private var reconnectTimer: Task<Void, Never>?
+    private let reconnectTimeout: Duration
 
-    public init(engine: any EngineProtocol, hub: EngineEventHub) {
+    /// The engine's `request_timeout` (120 s), by which an immediate connect has ended, and a margin.
+    public static let reconnectTimeout: Duration = .seconds(130)
+
+    public init(engine: any EngineProtocol, hub: EngineEventHub, reconnectTimeout: Duration = EngineController.reconnectTimeout) {
         self.engine = engine
         self.hub = hub
+        self.reconnectTimeout = reconnectTimeout
 
         notifications = engine.notifications()
         messaging = engine.messaging()
@@ -133,6 +144,7 @@ public final class EngineController {
     /// `webSignIn`; a start that fails leaves `failed` and can be tried again.
     public func start() {
         guard startTask == nil else { return }
+        endReconnecting()
         phase = .starting
         phaseBeforeSignIn = nil
         startTask = Task { [weak self, engine] in
@@ -192,6 +204,7 @@ public final class EngineController {
     /// switches to it (the previous phone is disconnected) and every model reloads for it.
     public func selectPhone(_ id: String) {
         guard startTask == nil else { return }
+        endReconnecting()
         if phase == .selectingPhone { phase = .starting }
         startTask = Task { [weak self, phoneApi] in
             do {
@@ -223,16 +236,51 @@ public final class EngineController {
     public func refresh() {
         switch phase {
         case .running:
+            beginReconnecting()
             do {
                 try engine.refresh()
             } catch {
                 logger.error("reconnect not started: \(error: error)")
+                endReconnecting()
                 phase = .failed(message: UserText.describe(error))
             }
         case .idle, .failed, .accountRemoved:
             start()
         case .starting, .webSignIn, .selectingPhone, .signedOut:
             break
+        }
+    }
+
+    private func beginReconnecting() {
+        reconnecting = true
+        reconnectTimer?.cancel()
+        reconnectTimer = Task { [weak self, reconnectTimeout] in
+            try? await Task.sleep(for: reconnectTimeout)
+            guard !Task.isCancelled else { return }
+            logger.notice("the engine reported no end of the reconnect")
+            self?.endReconnecting()
+        }
+    }
+
+    private func endReconnecting() {
+        reconnectTimer?.cancel()
+        reconnectTimer = nil
+        if reconnecting { reconnecting = false }
+    }
+
+    /// Why the phone is not connected, or what to update, in one sentence: the same wherever it shows.
+    /// `nil` while it is connected and nothing needs an update.
+    public var connectionAdvice: String? {
+        if allFeaturesDisabled {
+            String(localized: "Turn on Link to Windows on your phone, then reconnect.")
+        } else if !connected {
+            connectFailure ?? String(localized: "Open Link to Windows on your phone and check that both devices are on the same Wi-Fi.")
+        } else if needsAppUpdate {
+            String(localized: "Update Phone Link on this Mac.")
+        } else if needsLinkToWindowsUpdate {
+            String(localized: "Update Link to Windows on your phone, then reconnect.")
+        } else {
+            nil
         }
     }
 
@@ -290,6 +338,7 @@ public final class EngineController {
         guard canSignOut else { return }
         try await engine.signOut()
 
+        endReconnecting()
         pendingResponses = []
         phone = nil
         phones = []
@@ -315,6 +364,7 @@ public final class EngineController {
         guard canSignOut else { return }
         try await engine.resetDeviceRegistration()
 
+        endReconnecting()
         pendingResponses = []
         phone = nil
         phones = []
@@ -375,9 +425,11 @@ public final class EngineController {
             self.connected = connected
             if connected {
                 connectFailure = nil
+                endReconnecting()
             }
             reloadPhone()
         case .phoneUnlinked:
+            endReconnecting()
             // The selected phone left the account's linked devices: the user picks another one (or
             // pairs one) in the phone picker, as after a start that finds no phone selected. The
             // models drop the phone's data on the same event. A start or selection under way settles
@@ -395,6 +447,7 @@ public final class EngineController {
             phase = .selectingPhone
             onPhoneSelectionNeeded?()
         case .accountRemoved:
+            endReconnecting()
             phaseBeforeSignIn = nil
             phase = .accountRemoved
             connected = false
@@ -405,6 +458,9 @@ public final class EngineController {
         case let .bringWindowForward(uri):
             onBringWindowForward?(uri)
         case let .connectCompleted(immediate, outcome):
+            if immediate {
+                endReconnecting()
+            }
             if let failure = UserText.failure(outcome) {
                 // A background connect's failure is retried without the user; it is not news.
                 if immediate {
@@ -430,6 +486,9 @@ public final class EngineController {
         }
 
         phone = info
+        if info.connected, !connected {
+            endReconnecting()
+        }
         connected = info.connected
         allFeaturesDisabled = info.allFeaturesDisabled
     }

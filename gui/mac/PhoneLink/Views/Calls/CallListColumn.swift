@@ -10,6 +10,7 @@ struct CallListColumn: View {
     @Environment(CallsModel.self) private var model
     @Environment(CallControlModel.self) private var control
     @Environment(EngineController.self) private var controller
+    @Environment(\.appearsActive) private var appearsActive
     @State private var keypadShown = false
     @State private var introShown = false
 
@@ -61,6 +62,9 @@ struct CallListColumn: View {
         }
         .onAppear { model.viewAppeared() }
         .onDisappear { model.viewDisappeared() }
+        .onChange(of: appearsActive, initial: true) { _, active in
+            model.setWindowFocused(active)
+        }
         // Outermost: under `searchable` and `toolbar` the split view left the column at its minimum.
         .navigationSplitViewColumnWidth(min: 260, ideal: 300, max: 420)
     }

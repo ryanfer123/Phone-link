@@ -18,8 +18,6 @@ enum SidebarMetrics {
 /// Files dropped on it are sent to the phone.
 struct PhoneArea: View {
     @Environment(EngineController.self) private var controller
-    @Environment(FileTransferModel.self) private var files
-    @Environment(AppNavigator.self) private var navigator
     @State private var dropTargeted = false
 
     var body: some View {
@@ -27,8 +25,8 @@ struct PhoneArea: View {
             VStack(alignment: .leading, spacing: 14) {
                 PhoneHeader()
                     .padding(.horizontal, SidebarMetrics.content - SidebarMetrics.edge)
-                if showsConnectionNotice {
-                    ConnectionNotice()
+                if controller.phone != nil, let advice = controller.connectionAdvice {
+                    ConnectionNotice(advice: advice)
                 }
                 PhoneControlTiles()
             }
@@ -44,17 +42,31 @@ struct PhoneArea: View {
                 .opacity(dropTargeted ? 1 : 0)
                 .padding(.horizontal, SidebarMetrics.edge / 2)
         }
-        .onDrop(of: [.fileURL], isTargeted: $dropTargeted) { providers in
-            guard files.canSend else { return false }
-            Task { await send(providers) }
-            return true
-        }
+        .modifier(PhoneFileDrop(isTargeted: $dropTargeted))
     }
+}
 
-    private var showsConnectionNotice: Bool {
-        controller.phone != nil
-            && (controller.allFeaturesDisabled || !controller.connected || controller.needsAppUpdate
-                || controller.needsLinkToWindowsUpdate)
+/// Sends files dropped on the view to the phone. While they cannot be sent now, because sending is not
+/// offered or another send runs, the view takes no files and is not targeted.
+struct PhoneFileDrop: ViewModifier {
+    /// The view can take files as far as it knows.
+    var isEnabled = true
+    @Binding var isTargeted: Bool
+    @Environment(FileTransferModel.self) private var files
+    @Environment(AppNavigator.self) private var navigator
+
+    private var takesFiles: Bool { isEnabled && files.canSend && !files.isSending }
+
+    func body(content: Content) -> some View {
+        content
+            .onDrop(of: takesFiles ? [.fileURL] : [], isTargeted: $isTargeted) { providers in
+                guard takesFiles else { return false }
+                Task { await send(providers) }
+                return true
+            }
+            .onChange(of: takesFiles) { _, takes in
+                if !takes { isTargeted = false }
+            }
     }
 
     /// Sends the dropped files from the send window, which shows the progress and the outcome.
@@ -214,7 +226,7 @@ private struct ConnectionLine: View {
             } else if controller.connected {
                 Circle().fill(.green).frame(width: 7, height: 7)
                 Text("Connected")
-            } else if controller.phone == nil {
+            } else if controller.phone == nil || controller.reconnecting {
                 ProgressView().controlSize(.mini)
                 Text("Connecting…")
             } else {
@@ -230,32 +242,21 @@ private struct ConnectionLine: View {
 }
 
 /// While the phone cannot be reached, Link to Windows is turned off on it, or this app or Link to
-/// Windows is too old for the other: the reason or what to do, and Reconnect. The header already names the connection state, so this
-/// row gives only that. The turned-off state ends only with the phone's reply to a request this Mac
+/// Windows is too old for the other: the reason or what to do, and Reconnect. The header already names
+/// the connection state, so this row gives only that. The turned-off state ends only with the phone's reply to a request this Mac
 /// sends, and an updated Link to Windows reports its version in that reply, which Reconnect sends at
 /// once.
 private struct ConnectionNotice: View {
+    let advice: String
     @Environment(EngineController.self) private var controller
-
-    private var text: String {
-        if controller.allFeaturesDisabled {
-            String(localized: "Turn on Link to Windows on your phone, then reconnect.")
-        } else if controller.connected, controller.needsAppUpdate {
-            String(localized: "Update Phone Link on this Mac.")
-        } else if controller.connected, controller.needsLinkToWindowsUpdate {
-            String(localized: "Update Link to Windows on your phone, then reconnect.")
-        } else {
-            controller.connectFailure ?? String(localized: "Your phone can't be reached right now.")
-        }
-    }
 
     var body: some View {
         HStack(spacing: 8) {
-            Text(text)
+            Text(advice)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Button("Reconnect") { controller.refresh() }
+            ReconnectButton(isReconnecting: controller.reconnecting, action: controller.refresh)
                 .controlSize(.small)
         }
         .padding(.horizontal, SidebarMetrics.content - SidebarMetrics.edge)
@@ -264,9 +265,43 @@ private struct ConnectionNotice: View {
     }
 }
 
+/// Reconnect; while that runs, a spinner in the button's place and as wide, so the advice beside it stays
+/// where it is: it says what to do on the phone, which the reconnect may be waiting for.
+struct ReconnectButton: View {
+    let isReconnecting: Bool
+    /// The spinner says what it is for; not in the sidebar, whose header does, and which has no room.
+    var showsProgressText = false
+    let action: () -> Void
+
+    var body: some View {
+        ZStack(alignment: showsProgressText ? .trailing : .center) {
+            Button("Reconnect", action: action)
+                .disabled(isReconnecting)
+                .opacity(isReconnecting ? 0 : 1)
+                .accessibilityHidden(isReconnecting)
+            // Always laid out, so nothing moves when it shows.
+            HStack(spacing: 6) {
+                if isReconnecting {
+                    ProgressView().controlSize(.small)
+                }
+                if showsProgressText {
+                    Text("Connecting…").foregroundStyle(.secondary)
+                }
+            }
+            .fixedSize()
+            .opacity(isReconnecting ? 1 : 0)
+            .help("Connecting…")
+            .allowsHitTesting(isReconnecting)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Connecting…")
+            .accessibilityHidden(!isReconnecting)
+        }
+    }
+}
+
 /// The phone's controls, two per row, each only while the phone offers it: Do Not Disturb, Ringer,
-/// Hotspot, Find Phone, Send Files, Phone Screen, Share Clipboard. While the phone is not connected
-/// its modes are unknown, so the tiles show names only and cannot be clicked — except Share
+/// Hotspot, Find Phone, Send Files, Phone Screen, Clipboard. While the phone is not connected
+/// its modes are unknown, so the tiles show names only and cannot be clicked — except
 /// Clipboard, a setting this Mac keeps, which works then as it does in Settings.
 private struct PhoneControlTiles: View {
     @Environment(EngineController.self) private var controller
@@ -302,8 +337,11 @@ private struct PhoneControlTiles: View {
 
         return all.compactMap { tile in
             guard let tile else { return nil }
-            guard controller.connected || tile.id == .clipboard else {
-                return PhoneControlTile(tile.id, tile.title, symbol: tile.symbol, isEnabled: false)
+            if tile.id == .clipboard { return tile }
+            if !controller.connected { return tile.unavailable(because: controller.connectionAdvice) }
+            // Connected, but the phone has not told its modes yet.
+            if !tile.isEnabled, !tile.isBusy, !tile.isOn, deviceStatus.summary == nil {
+                return tile.unavailable(because: controller.connectionAdvice ?? String(localized: "Waiting for a fresh update from your phone."))
             }
             return tile
         }
@@ -373,7 +411,8 @@ private struct PhoneControlTileView: View {
         .animation(reduced ? nil : .snappy(duration: 0.24), value: tile.isOn)
         .disabled(!tile.isEnabled)
         .opacity(tile.isEnabled || tile.isBusy || tile.isOn ? 1 : 0.5)
-        .accessibilityLabel(tile.title)
+        .help(tile.help ?? "")
+        .accessibilityLabel(tile.fullTitle)
         .accessibilityValue(tile.state ?? "")
     }
 }

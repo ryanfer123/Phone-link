@@ -2,10 +2,12 @@ import PhoneLinkEngine
 import PhoneLinkKit
 import SwiftUI
 
-/// Overview's recent activity: the newest unread conversations and notifications, each opening where
-/// it belongs.
+/// Overview's recent activity: the newest unread conversations, the missed calls and notifications,
+/// each opening where it belongs.
 struct RecentActivity: View {
     let items: [OverviewActivityItem]
+    /// Why `items` is empty, when it is.
+    let emptiness: OverviewActivity.Emptiness
     let open: (OverviewActivityItem.Source) -> Void
 
     var body: some View {
@@ -13,7 +15,7 @@ struct RecentActivity: View {
             Text("Recent").font(.title3.bold())
                 .accessibilityAddTraits(.isHeader)
             if items.isEmpty {
-                Label("You're all caught up.", systemImage: "checkmark.circle")
+                Label(emptyText, systemImage: "checkmark.circle")
                     .foregroundStyle(.secondary)
                     .padding(.vertical, 4)
             } else {
@@ -29,6 +31,14 @@ struct RecentActivity: View {
                 .clipShape(shape)
                 .overlay { shape.strokeBorder(.primary.opacity(0.08)) }
             }
+        }
+    }
+
+    private var emptyText: LocalizedStringKey {
+        switch emptiness {
+        case .caughtUp: "You're all caught up."
+        case .noUnreadMessages: "No unread messages"
+        case .noNotifications: "No notifications"
         }
     }
 
@@ -84,7 +94,7 @@ private struct ActivityRow: View {
     }
 }
 
-/// The person who wrote, or the app that posted.
+/// The person who wrote, a missed call, or the app that posted.
 private struct ActivityIcon: View {
     let source: OverviewActivityItem.Source
     @Environment(MessagesModel.self) private var messages
@@ -93,6 +103,13 @@ private struct ActivityIcon: View {
         switch source {
         case let .conversation(threadId):
             MessagesAvatar(recipients: messages.conversations.first { $0.threadId == threadId }?.recipients ?? [], size: 32)
+        case .missedCalls:
+            Image(systemName: "phone.arrow.down.left")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(.red)
+                .frame(width: 32, height: 32)
+                .background(.red.opacity(0.12), in: Circle())
+                .accessibilityHidden(true)
         case let .notification(_, packageName):
             PhoneAppIcon(packageName: packageName, size: 32)
         }

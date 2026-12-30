@@ -18,6 +18,9 @@ public struct PhoneControlTile: Equatable, Identifiable, Sendable {
     /// A change is under way: the tile shows progress in place of its symbol.
     public let isBusy: Bool
     public let isEnabled: Bool
+    /// The tile's tooltip: what a click does next, the control's full name, or why it cannot be used
+    /// now; `nil` where the title says it all.
+    public let help: String?
 
     public init(
         _ id: Kind,
@@ -26,7 +29,8 @@ public struct PhoneControlTile: Equatable, Identifiable, Sendable {
         symbol: String,
         isOn: Bool = false,
         isBusy: Bool = false,
-        isEnabled: Bool = true
+        isEnabled: Bool = true,
+        help: String? = nil
     ) {
         self.id = id
         self.title = title
@@ -35,6 +39,18 @@ public struct PhoneControlTile: Equatable, Identifiable, Sendable {
         self.isOn = isOn
         self.isBusy = isBusy
         self.isEnabled = isEnabled
+        self.help = help
+    }
+
+    /// The control's full name, for VoiceOver: a tile has little room for its title.
+    public var fullTitle: String {
+        id == .clipboard ? String(localized: "Share Clipboard") : title
+    }
+
+    /// The tile while the control cannot be used and its state is not known: its name only, and the
+    /// reason as its tooltip.
+    public func unavailable(because reason: String?) -> PhoneControlTile {
+        PhoneControlTile(id, title, symbol: symbol, isEnabled: false, help: reason)
     }
 }
 
@@ -105,7 +121,7 @@ extension DeviceStatusModel {
             // A mode outside 0/1/2 is still one the phone reported: shown as Sound, which the
             // ringer command switches it to.
             let mode = RingerMode(rawValue: raw) ?? .sound
-            return PhoneControlTile(.ringer, title, state: mode.name, symbol: mode.symbol, isEnabled: control.enabled)
+            return PhoneControlTile(.ringer, title, state: mode.name, symbol: mode.symbol, isEnabled: control.enabled, help: ringer?.hint)
         case .unknown:
             return PhoneControlTile(.ringer, title, symbol: RingerMode.sound.symbol, isEnabled: false)
         case .turningVibrate:
@@ -178,10 +194,11 @@ extension SettingsModel {
         let on = state.toggle
         return PhoneControlTile(
             .clipboard,
-            String(localized: "Share Clipboard"),
+            String(localized: "Clipboard"),
             state: on ? String(localized: "On", comment: "Control state") : String(localized: "Off", comment: "Control state"),
             symbol: "doc.on.clipboard",
-            isOn: on
+            isOn: on,
+            help: String(localized: "Share Clipboard")
         )
     }
 

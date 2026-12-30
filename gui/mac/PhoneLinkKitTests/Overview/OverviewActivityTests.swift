@@ -40,6 +40,52 @@ struct OverviewActivityTests {
         )
     }
 
+    private func call(_ id: Int64, _ name: String?, _ kind: CallKind = .missed, at ms: Int64) -> CallHistoryItem {
+        CallHistoryItem(callId: id, number: "+15550101", name: name, contactId: nil, photoContactId: nil, kind: kind, startMs: ms, durationSecs: 0, isRead: false, phoneAccountId: "")
+    }
+
+    @Test func missedCallsAreOneRowAndTheirNotificationsAreLeftOut() throws {
+        let posted = [notification("call", at: 5000, target: .calls), notification("mail", at: 1000)]
+        let calls = [call(3, "Newer", .incoming, at: 6000), call(2, "Sam Rivera", at: 5000), call(1, "Dad", at: 2000)]
+
+        let one = OverviewActivity.items(conversations: [], missedCalls: .init(unseen: 1, calls: calls), notifications: posted)
+        #expect(one.map(\.source) == [.missedCalls, .notification(key: "mail", packageName: "com.example")])
+        #expect(one[0].detail == "Sam Rivera")
+
+        let two = OverviewActivity.items(conversations: [], missedCalls: .init(unseen: 2, calls: calls), notifications: posted)
+        #expect(two.count == 2)
+        #expect(two[0].title == "2 missed calls" && two[0].detail == "Latest from Sam Rivera")
+    }
+
+    @Test func withoutAMissedCallsRowTheNotificationStays() {
+        let posted = [notification("call", at: 5000, target: .calls)]
+        let seen = OverviewActivity.MissedCalls(unseen: 0, calls: [call(1, "Dad", at: 1)])
+        let unknown = OverviewActivity.MissedCalls(unseen: 1, calls: [])
+        #expect(seen == nil && unknown == nil)
+        #expect(OverviewActivity.items(conversations: [], missedCalls: seen, notifications: posted).count == 1)
+    }
+
+    @Test func missedCallsShowWithoutMessagesAndNotifications() {
+        let missed = OverviewActivity.MissedCalls(unseen: 1, calls: [call(1, "Dad", at: 1)])
+        #expect(OverviewActivity.shown(conversations: nil, missedCalls: missed, notifications: nil)?.map(\.source) == [.missedCalls])
+        #expect(OverviewActivity.shown(conversations: nil, missedCalls: nil, notifications: nil) == nil, "there is no list to tell of")
+        #expect(OverviewActivity.shown(conversations: [], missedCalls: nil, notifications: nil) == [])
+        #expect(OverviewActivity.shown(conversations: nil, missedCalls: nil, notifications: []) == [])
+    }
+
+    @Test func onlyAListKnownToBeEmptyIsAllCaughtUp() {
+        func emptiness(_ content: NotificationsContent, _ list: [PhoneNotification] = [], messages: Bool = true) -> OverviewActivity.Emptiness {
+            OverviewActivity.emptiness(content: content, notifications: list, messagesShown: messages)
+        }
+        #expect(emptiness(.empty) == .caughtUp)
+        #expect(emptiness(.list) == .caughtUp)
+        for unknown in [NotificationsContent.loading, .unavailable, .needsPostNotificationPermission, .turnedOff, .needsAccess, .syncing, .failed("x")] {
+            #expect(emptiness(unknown) == .noUnreadMessages, "\(unknown)")
+        }
+        #expect(emptiness(.list, [notification("sms", at: 1, target: .messaging)]) == .noUnreadMessages, "it is still in the list")
+        #expect(emptiness(.empty, messages: false) == .noNotifications)
+    }
+
     @Test func newestFirstAcrossBothLists() {
         let items = OverviewActivity.items(conversations: [conversation(1, at: 2000)], notifications: [notification("a", at: 3000), notification("b", at: 1000)])
         #expect(items.map(\.source) == [

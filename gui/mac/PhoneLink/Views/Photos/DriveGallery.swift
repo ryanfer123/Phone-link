@@ -8,13 +8,25 @@ struct DriveGallery: View {
     @State private var selected: DrivePhoto?
     @AppStorage("drivePhotoSize") private var size = 150.0
 
-    private func month(_ date: Date) -> Date {
-        Calendar.current.dateInterval(of: .month, for: date)?.start ?? date
+    /// The start of the photo's month; `distantPast` for one without a date, whose group comes last.
+    private func month(_ item: DrivePhoto) -> Date {
+        guard let date = item.knownDate else { return .distantPast }
+        return Calendar.current.dateInterval(of: .month, for: date)?.start ?? date
     }
 
     var body: some View {
         ZStack {
-            if sync.items.isEmpty {
+            if sync.items.isEmpty, sync.isFirstCheck {
+                ProgressView().accessibilityLabel("Checking Drive…")
+            } else if sync.items.isEmpty, let issue = sync.issue {
+                ContentUnavailableView {
+                    Label("Google Drive Needs Attention", systemImage: "exclamationmark.icloud")
+                } description: {
+                    Text(issue)
+                } actions: {
+                    Button("Try Again") { sync.refresh() }.disabled(sync.busy)
+                }
+            } else if sync.items.isEmpty {
                 ContentUnavailableView {
                     VStack(spacing: 8) {
                         AlbumArtwork()
@@ -43,13 +55,20 @@ struct DriveGallery: View {
     }
 
     private var timeline: some View {
-        let groups = Dictionary(grouping: sync.items) { month($0.date) }
+        let groups = Dictionary(grouping: sync.items) { month($0) }
         let months = groups.keys.sorted(by: >)
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: 12) {
                 ForEach(months, id: \.self) { date in
                     HStack {
-                        Text(date, format: .dateTime.month(.wide).year()).font(.title2.bold())
+                        Group {
+                            if date == .distantPast {
+                                Text("No Date")
+                            } else {
+                                Text(date, format: .dateTime.month(.wide).year())
+                            }
+                        }
+                        .font(.title2.bold())
                         Spacer()
                         if date == months.first {
                             Image(systemName: "square.grid.3x3").foregroundStyle(.secondary)
@@ -72,13 +91,44 @@ struct DriveGallery: View {
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(PhotoPressStyle())
-                            .accessibilityLabel(Text(item.date, format: .dateTime.year().month().day().hour().minute()))
+                            .help(item.title)
+                            .accessibilityHint("")
+                            .accessibilityLabel(item.title)
+                            .modifier(DrivePhotoActions(item: item))
                         }
                     }
                 }
             }
             .padding(.horizontal, 16).padding(.vertical, 10)
         }
+    }
+}
+
+/// The file actions of a photo in Drive, wherever it shows: its context menu, and dragging its file out.
+/// None reads the file here, which for one Drive has not downloaded would wait for the network; whoever
+/// receives it does. There is no Delete: the album is the user's copy.
+struct DrivePhotoActions: ViewModifier {
+    let item: DrivePhoto
+
+    func body(content: Content) -> some View {
+        content
+            .contextMenu { DrivePhotoMenu(item: item) }
+            .onDrag { NSItemProvider(object: item.url as NSURL) }
+    }
+}
+
+struct DrivePhotoMenu: View {
+    let item: DrivePhoto
+
+    var body: some View {
+        Button("Open") { PhotosFilePanels.open(item.url) }
+        Divider()
+        Button("Copy") { PhotosFilePanels.copy([item.url]) }
+        Button("Share…") {
+            PhotosFilePanels.share(files: [item.url], anchor: .pointer(in: NSApp.keyWindow))
+        }
+        Divider()
+        Button("Show in Finder") { PhotosFilePanels.reveal([item.url]) }
     }
 }
 
@@ -169,8 +219,11 @@ private struct DriveViewer: View {
                         }
                         .id(item.id)
                         .buttonStyle(PhotoPressStyle())
-                        .accessibilityLabel(Text(item.date, format: .dateTime.year().month().day().hour().minute()))
+                        .help(item.title)
+                        .accessibilityHint("")
+                        .accessibilityLabel(item.title)
                         .accessibilityAddTraits(active ? .isSelected : [])
+                        .modifier(DrivePhotoActions(item: item))
                     }
                 }
             }
@@ -189,7 +242,7 @@ private struct DriveViewer: View {
                 Button { select(nil) } label: { Label("Library", systemImage: "chevron.left") }
                     .keyboardShortcut(.cancelAction)
                 Spacer()
-                Text(current.date, format: .dateTime.year().month().day().hour().minute())
+                Text(current.title)
                     .font(.headline).lineLimit(1)
                 Spacer()
                 Button { zoom = zoom > 1 ? 1 : 2 } label: {
@@ -203,6 +256,7 @@ private struct DriveViewer: View {
                         .id(current.id)
                         .transition(.opacity)
                         .onTapGesture(count: 2) { zoom = zoom > 1 ? 1 : 2 }
+                        .modifier(DrivePhotoActions(item: current))
                 }
                 .scrollDisabled(zoom == 1)
                 .animation(reduce ? nil : .smooth(duration: 0.22), value: zoom)

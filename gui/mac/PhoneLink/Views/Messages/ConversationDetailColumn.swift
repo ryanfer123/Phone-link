@@ -23,7 +23,7 @@ struct ConversationDetailColumn: View {
         }
         .onChange(of: navigator.conversationRequest, initial: true) { _, request in
             guard let request else { return }
-            model.select(request)
+            model.open(request)
             navigator.conversationRequest = nil
         }
         .onChange(of: navigator.messageRequest, initial: true) { _, request in
@@ -77,9 +77,16 @@ private struct MessagesDetailView: View {
             model.addAttachments(items.map(\.attachment))
         }
         .onChange(of: model.detail == .newMessage, initial: true) { _, isNewMessage in
-            if isNewMessage {
+            // One already addressed goes on in the composer.
+            if isNewMessage, model.recipients.isEmpty {
                 recipientFieldFocused = true
             }
+        }
+        // Also when the new message shows already and the insertion point is elsewhere.
+        .onChange(of: model.recipientFieldTakesFocus, initial: true) { _, takesFocus in
+            guard takesFocus else { return }
+            recipientFieldFocused = true
+            model.recipientFieldTookFocus()
         }
     }
 

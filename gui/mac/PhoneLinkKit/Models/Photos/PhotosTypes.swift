@@ -77,6 +77,49 @@ public enum PhotosPrompt: Equatable, Sendable {
     }
 }
 
+/// How far a save of several photos is.
+public struct PhotosSaveProgress: Equatable, Sendable {
+    /// The photos already tried, saved or not.
+    public internal(set) var done: Int
+    public let total: Int
+    /// The user stopped it: it ends after the photo under way.
+    public internal(set) var isStopping: Bool
+
+    public var text: String {
+        isStopping
+            ? String(localized: "Stopping…")
+            : String(localized: "Saving \(min(done + 1, total)) of \(total)")
+    }
+}
+
+/// How a save of several photos ended.
+public struct PhotosSaveResult: Equatable, Sendable {
+    /// The files written, in the order they were saved.
+    public let files: [URL]
+    public let total: Int
+    /// The user stopped it before every photo was tried.
+    public let stopped: Bool
+
+    public var text: String {
+        stopped
+            ? String(localized: "Stopped. \(files.count) of \(total) photos saved")
+            : String(localized: "\(files.count) photos saved")
+    }
+}
+
+extension Photo {
+    /// When the photo was taken; `nil` when the phone does not know, which it reports as 0.
+    public var takenDate: Date? {
+        takenMs > 0 ? Date(timeIntervalSince1970: TimeInterval(takenMs) / 1000) : nil
+    }
+
+    /// The photo's name and, when known, when it was taken: "IMG_0001.jpg · Dec 30, 2026 at 3:04 PM".
+    public var details: String {
+        guard let takenDate else { return name }
+        return name + " · " + takenDate.formatted(date: .abbreviated, time: .shortened)
+    }
+}
+
 /// What Quick Look shows for the selected photo.
 public struct PhotosPreview: Equatable, Sendable {
     public let id: Int64

@@ -155,6 +155,121 @@ struct EngineControllerTests {
         #expect(controller.connectFailure == nil)
     }
 
+    /// A controller whose engine runs.
+    private func running(_ engine: FakeEngine, _ hub: EngineEventHub, timeout: Duration = .seconds(60)) async -> EngineController {
+        let controller = EngineController(engine: engine, hub: hub, reconnectTimeout: timeout)
+        controller.start()
+        let start = controller.pendingStart
+        engine.gate.open(.success(()))
+        await start?.value
+        return controller
+    }
+
+    @Test func theAdviceNamesTheReasonAndElseWhatToCheck() async {
+        let engine = FakeEngine()
+        let hub = EngineEventHub()
+        let controller = await running(engine, hub)
+        #expect(controller.connectionAdvice == nil, "connected, nothing to update")
+
+        engine.phoneState.withLock { $0.needsLinkToWindowsUpdate = true }
+        hub.post(.phoneChanged)
+        #expect(controller.connectionAdvice == "Update Link to Windows on your phone, then reconnect.")
+
+        engine.phoneState.withLock { $0.needsLinkToWindowsUpdate = false; $0.needsAppUpdate = true }
+        hub.post(.phoneChanged)
+        #expect(controller.connectionAdvice == "Update Phone Link on this Mac.")
+
+        engine.phoneState.withLock { $0.connected = false }
+        hub.post(.phoneSession(connected: false, failure: nil))
+        #expect(controller.connectionAdvice == "Open Link to Windows on your phone and check that both devices are on the same Wi-Fi.")
+
+        hub.post(.connectCompleted(immediate: true, outcome: .timedOut))
+        #expect(controller.connectionAdvice != nil && controller.connectionAdvice == UserText.failure(.timedOut))
+
+        hub.post(.allFeaturesDisabled(disabled: true))
+        #expect(controller.connectionAdvice == "Turn on Link to Windows on your phone, then reconnect.")
+    }
+
+    @Test func aReconnectShowsUntilItEnds() async throws {
+        let engine = FakeEngine()
+        let hub = EngineEventHub()
+        let controller = await running(engine, hub)
+        engine.phoneState.withLock { $0.connected = false }
+        hub.post(.phoneSession(connected: false, failure: nil))
+        #expect(!controller.reconnecting)
+
+        func reconnect() {
+            controller.refresh()
+            #expect(controller.reconnecting)
+        }
+
+        reconnect()
+        hub.post(.connectCompleted(immediate: false, outcome: .timedOut))
+        #expect(controller.reconnecting, "a background connect is another one")
+        hub.post(.phoneChanged)
+        #expect(controller.reconnecting, "the phone is still not connected")
+        hub.post(.connectCompleted(immediate: true, outcome: .timedOut))
+        #expect(!controller.reconnecting)
+
+        reconnect()
+        hub.post(.phoneSession(connected: true, failure: nil))
+        #expect(!controller.reconnecting)
+
+        reconnect()
+        hub.post(.phoneUnlinked)
+        #expect(!controller.reconnecting)
+        #expect(controller.phase == .selectingPhone)
+        controller.refresh()
+        #expect(!controller.reconnecting, "nothing to reconnect to")
+
+        let removed = await running(FakeEngine(), hub)
+        removed.refresh()
+        #expect(removed.reconnecting)
+        hub.post(.accountRemoved)
+        #expect(!removed.reconnecting)
+    }
+
+    @Test func aReconnectEndsWithTheAccountOrThePhoneItWasFor() async throws {
+        let signedOut = await running(FakeEngine(), EngineEventHub())
+        signedOut.refresh()
+        #expect(signedOut.reconnecting)
+        try await signedOut.signOut()
+        #expect(!signedOut.reconnecting)
+
+        let reset = await running(FakeEngine(), EngineEventHub())
+        reset.refresh()
+        #expect(reset.reconnecting)
+        try await reset.resetDeviceRegistration()
+        #expect(!reset.reconnecting)
+
+        let switched = await running(FakeEngine(), EngineEventHub())
+        switched.refresh()
+        #expect(switched.reconnecting)
+        switched.selectPhone("phone")
+        #expect(!switched.reconnecting)
+        await switched.pendingStart?.value
+    }
+
+    @Test func aReconnectThatCannotStartOrIsNeverReportedEnds() async throws {
+        let engine = FakeEngine()
+        let controller = await running(engine, EngineEventHub(), timeout: .milliseconds(20))
+        controller.refresh()
+        #expect(controller.reconnecting)
+        for _ in 0..<200 where controller.reconnecting {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(!controller.reconnecting, "the timeout")
+        #expect(controller.phase == .running)
+
+        engine.refreshFails.withLock { $0 = true }
+        controller.refresh()
+        #expect(!controller.reconnecting)
+        guard case .failed = controller.phase else {
+            Issue.record("expected a failure, got \(controller.phase)")
+            return
+        }
+    }
+
     @Test func aWebSignInRequestShowsTheSignInUntilTheStartEnds() async {
         let engine = FakeEngine()
         let hub = EngineEventHub()
@@ -388,6 +503,8 @@ private final class FakeEngine: EngineProtocol, Sendable {
     let gate = StartGate()
     let calls = OSAllocatedUnfairLock(initialState: Calls())
     let needsPhoneSelection: Bool
+    let refreshFails = OSAllocatedUnfairLock(initialState: false)
+    let phoneState = PhoneState(initialState: FakePhoneState())
 
     init(needsPhoneSelection: Bool = false) {
         self.needsPhoneSelection = needsPhoneSelection
@@ -399,7 +516,11 @@ private final class FakeEngine: EngineProtocol, Sendable {
     func deviceStatus() -> DeviceStatusApi { DeviceStatusApi(noPointer: .init()) }
     func messaging() -> MessagingApi { MessagingApi(noPointer: .init()) }
     func notifications() -> NotificationsApi { NotificationsApi(noPointer: .init()) }
-    func phone() -> PhoneApi { FakePhoneApi(noPointer: .init()) }
+    func phone() -> PhoneApi {
+        let phone = FakePhoneApi(noPointer: .init())
+        phone.state = phoneState
+        return phone
+    }
     func photos() -> PhotosApi { PhotosApi(noPointer: .init()) }
     func remoteControl() -> RemoteControlApi { RemoteControlApi(noPointer: .init()) }
     func audio() -> AudioApi { AudioApi(noPointer: .init()) }
@@ -418,6 +539,7 @@ private final class FakeEngine: EngineProtocol, Sendable {
     }
 
     func refresh() throws {
+        if refreshFails.withLock({ $0 }) { throw EngineError.Setup(message: "no runtime") }
         calls.withLock { $0.refreshes += 1 }
     }
 
@@ -465,18 +587,29 @@ private final class FakeEngine: EngineProtocol, Sendable {
 
 private enum FakeError: Error { case cancelled }
 
+private struct FakePhoneState {
+    var connected = true
+    var needsLinkToWindowsUpdate = false
+    var needsAppUpdate = false
+}
+
+private typealias PhoneState = OSAllocatedUnfairLock<FakePhoneState>
+
 private final class FakePhoneApi: PhoneApi, @unchecked Sendable {
+    var state = PhoneState(initialState: FakePhoneState())
+
     override func info() throws -> PhoneInfo {
-        PhoneInfo(
+        let state = state.withLock { $0 }
+        return PhoneInfo(
             id: "phone",
             name: "Test Phone",
             manufacturer: nil,
             model: nil,
             osVersion: nil,
-            connected: true,
+            connected: state.connected,
             allFeaturesDisabled: false,
-            needsLinkToWindowsUpdate: false,
-            needsAppUpdate: false
+            needsLinkToWindowsUpdate: state.needsLinkToWindowsUpdate,
+            needsAppUpdate: state.needsAppUpdate
         )
     }
     override func phones() throws -> [PhoneChoice] {

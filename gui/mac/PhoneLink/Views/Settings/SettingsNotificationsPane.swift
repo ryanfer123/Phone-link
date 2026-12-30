@@ -1,8 +1,8 @@
 import PhoneLinkKit
 import SwiftUI
 
-/// Notifications: whether the phone's notifications show on this Mac, how each app's do, and the
-/// access the phone gives.
+/// Notifications: a pause under way, whether the phone's notifications show on this Mac, the access
+/// the phone gives, and how each app's notifications show.
 struct SettingsNotificationsPane: View {
     @Environment(SettingsModel.self) private var model
     @Environment(EngineController.self) private var controller
@@ -13,6 +13,15 @@ struct SettingsNotificationsPane: View {
         Form {
             if !model.isAvailable {
                 SettingsUnavailableNote()
+            }
+            if let paused = model.pausedUntilText {
+                Section {
+                    LabeledContent {
+                        Button("Resume") { model.pausesAllNotifications = false }
+                    } label: {
+                        Label(paused, systemImage: "bell.slash")
+                    }
+                }
             }
             Section {
                 Toggle("Show notifications from my phone", isOn: $model.showsPhoneNotifications)
@@ -33,22 +42,6 @@ struct SettingsNotificationsPane: View {
             .disabled(!model.isAvailable)
             AlertDeliverySection()
             if let state = model.notificationsState {
-                // Per-app settings apply only while the phone reports its apps.
-                if state.appListSupported {
-                    Section {
-                        if model.defaultChoice != nil {
-                            DefaultRow()
-                        }
-                        ForEach(model.notificationApps) { app in
-                            AppRow(app: app)
-                        }
-                    } header: {
-                        Text("Apps")
-                    } footer: {
-                        Text("Apps appear here after they send a notification. Choosing Off for an app also stops your phone from sending its notifications.")
-                    }
-                    .disabled(!state.pcPermission)
-                }
                 if state.capable {
                     Section("On \(controller.phone?.name ?? String(localized: "Your Phone"))") {
                         if state.lowRamDevice && !state.devicePermission {
@@ -72,6 +65,22 @@ struct SettingsNotificationsPane: View {
                             }
                         }
                     }
+                }
+                // Per-app settings apply only while the phone reports its apps.
+                if state.appListSupported {
+                    Section {
+                        if model.defaultChoice != nil {
+                            DefaultRow()
+                        }
+                        ForEach(model.notificationApps) { app in
+                            AppRow(app: app)
+                        }
+                    } header: {
+                        Text("Apps")
+                    } footer: {
+                        Text("Apps appear here after they send a notification. Choosing Off for an app also stops your phone from sending its notifications.")
+                    }
+                    .disabled(!state.pcPermission)
                 }
             }
         }
@@ -110,15 +119,27 @@ private struct DefaultRow: View {
     }
 }
 
-/// An app's pop-up: how its notifications reach this Mac.
+/// An app's pop-up: how its notifications reach this Mac; and while its banners are muted, until when
+/// and the button that ends it.
 private struct AppRow: View {
     let app: SettingsNotificationApp
     @Environment(SettingsModel.self) private var model
 
     var body: some View {
-        Picker(selection: choice) {
-            ForEach(SettingsNotificationChoice.allCases, id: \.self) { choice in
-                Text(choice.title).tag(choice)
+        LabeledContent {
+            HStack {
+                if app.mutedText != nil {
+                    Button("Unmute") { model.unmute(packageName: app.packageName) }
+                        .accessibilityLabel("Unmute \(app.name)")
+                }
+                Picker(app.name, selection: choice) {
+                    ForEach(SettingsNotificationChoice.allCases, id: \.self) { choice in
+                        Text(choice.title).tag(choice)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .fixedSize()
             }
         } label: {
             Text(app.name)
@@ -126,7 +147,6 @@ private struct AppRow: View {
                 Text(muted)
             }
         }
-        .pickerStyle(.menu)
         .disabled(model.pendingApps.contains(app.packageName))
     }
 

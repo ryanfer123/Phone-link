@@ -3,6 +3,8 @@ import PhoneLinkEngine
 import PhoneLinkKit
 
 struct LinkOverview: View {
+    /// The entrance was played: the window keeps this, as the view goes with its section.
+    @Binding var appeared: Bool
     @Environment(EngineController.self) private var controller
     @Environment(DeviceStatusModel.self) private var status
     @Environment(AppNavigator.self) private var navigator
@@ -11,23 +13,27 @@ struct LinkOverview: View {
     @Environment(HomeShare.self) private var share
     @Environment(MessagesModel.self) private var messages
     @Environment(NotificationsModel.self) private var notifications
+    @Environment(CallsModel.self) private var calls
+    @State private var choosing = false
 
-    /// What waits on the phone; `nil` while neither Messages nor Notifications shows its list.
+    /// What waits on the phone; `nil` while there is no list to tell it from.
     private var activity: [OverviewActivityItem]? {
-        let listed = switch notifications.content {
-        case .list, .empty: true
-        default: false
+        let posted: [PhoneNotification]? = switch notifications.content {
+        case .list: notifications.notifications
+        case .empty: []
+        default: nil
         }
-        guard listed || messages.showsConversations else { return nil }
-        return OverviewActivity.items(
+        return OverviewActivity.shown(
             conversations: messages.showsConversations ? messages.conversations : nil,
-            notifications: notifications.content == .list ? notifications.notifications : []
+            missedCalls: calls.showsHistory ? .init(unseen: calls.badgeCount, calls: calls.calls) : nil,
+            notifications: posted
         )
     }
 
     private func open(_ source: OverviewActivityItem.Source) {
         switch source {
         case let .conversation(threadId): navigator.showConversation(threadId)
+        case .missedCalls: navigator.show(.calls)
         case let .notification(key, _): navigator.showNotification(key)
         }
     }
@@ -42,20 +48,35 @@ struct LinkOverview: View {
                 connected: connected, live: live,
                 battery: live ? status.summary?.batteryPercent.map(Int.init) : nil,
                 charging: status.lines.first(where: { $0.id == .battery })?.symbol.contains("bolt") == true,
-                canSend: connected && files.canSend, share: share,
-                activity: activity, openActivity: open,
-                reconnect: controller.refresh, send: navigator.showSendFiles,
+                advice: controller.connectionAdvice, connectFailure: controller.connectFailure,
+                reconnecting: controller.reconnecting,
+                canSend: connected && files.canSend, isSending: files.isSending, share: share,
+                activity: activity,
+                emptiness: OverviewActivity.emptiness(
+                    content: notifications.content,
+                    notifications: notifications.notifications,
+                    messagesShown: messages.showsConversations
+                ),
+                openActivity: open,
+                reconnect: controller.refresh, send: { choosing = true },
                 drive: files.usesGoogleDrive, folder: files.receivedFilesFolder?.lastPathComponent,
                 openFolder: files.openReceivedFilesFolder, configure: {
                     UserDefaults.standard.set(SettingsPane.files.rawValue, forKey: PreferenceKeys.settingsPane)
                     openSettings()
-                }
+                },
+                appeared: $appeared
             )
             .padding(28)
             .frame(maxWidth: 850)
             .frame(maxWidth: .infinity)
         }
         .navigationTitle("Overview")
+        // The send window shows the progress and the outcome.
+        .fileImporter(isPresented: $choosing, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
+            guard case let .success(urls) = result, !urls.isEmpty else { return }
+            navigator.showSendFiles()
+            files.sendFromWindow(urls)
+        }
         .onDisappear { share.stop() }
         .onChange(of: live) { _, active in if !active { share.stop() } }
     }
@@ -69,9 +90,15 @@ struct OverviewPanel: View {
     let live: Bool
     let battery: Int?
     let charging: Bool
+    /// What to do about the connection, or what to update.
+    let advice: String?
+    let connectFailure: String?
+    let reconnecting: Bool
     let canSend: Bool
+    let isSending: Bool
     let share: HomeShare
     let activity: [OverviewActivityItem]?
+    let emptiness: OverviewActivity.Emptiness
     let openActivity: (OverviewActivityItem.Source) -> Void
     let reconnect: () -> Void
     let send: () -> Void
@@ -82,7 +109,8 @@ struct OverviewPanel: View {
     let configure: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State private var appeared = false
+    @Binding var appeared: Bool
+    @State private var sendTargeted = false
     @State private var revealed = false
     @State private var confirm = false
     @Environment(\.colorScheme) private var scheme
@@ -134,26 +162,28 @@ struct OverviewPanel: View {
                         in: RoundedRectangle(cornerRadius: 20))
             .clipShape(RoundedRectangle(cornerRadius: 20))
             ContinuityStrip()
-            // The steps matter only until every one is done; the header says Live from then on.
-            if !live {
+            if !live || advice != nil {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Connection").font(.title3.bold()).accessibilityAddTraits(.isHeader)
-                    HStack(spacing: 14) {
-                        step("Phone selected", done: true)
-                        step("Session connected", done: connected)
-                        step("Live status", done: live)
+                    // The steps matter only until every one is done; the header says Live from then on.
+                    if !live {
+                        HStack(spacing: 14) {
+                            step("Phone selected", done: true)
+                            step("Session connected", done: connected)
+                            step("Live status", done: live)
+                        }
                     }
                     HStack {
-                        Text(connected ? "Waiting for a fresh update from your phone." :
-                            "Open Link to Windows on your phone and check that both devices are on the same Wi-Fi.")
-                            .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        Text(advice ?? connectFailure ?? String(localized: "Waiting for a fresh update from your phone."))
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                         Spacer()
-                        if !connected { Button("Reconnect", action: reconnect) }
+                        ReconnectButton(isReconnecting: reconnecting, showsProgressText: true, action: reconnect)
                     }
                 }
             }
             if let activity {
-                RecentActivity(items: activity, open: openActivity)
+                RecentActivity(items: activity, emptiness: emptiness, open: openActivity)
             }
             Divider()
             VStack(alignment: .leading, spacing: 16) {
@@ -166,8 +196,16 @@ struct OverviewPanel: View {
                             .foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Button("Choose Files…", action: send).disabled(!canSend)
+                    Button("Choose Files…", action: send).disabled(!canSend || isSending)
                 }
+                .contentShape(Rectangle())
+                .background {
+                    RoundedRectangle(cornerRadius: SidebarMetrics.moduleRadius, style: .continuous)
+                        .strokeBorder(.tint, lineWidth: 2)
+                        .opacity(sendTargeted ? 1 : 0)
+                        .padding(-8)
+                }
+                .modifier(PhoneFileDrop(isEnabled: canSend, isTargeted: $sendTargeted))
                 Divider().padding(.leading, 52)
                 HStack(spacing: 14) {
                     icon(drive ? "externaldrive.fill" : "arrow.down.doc")

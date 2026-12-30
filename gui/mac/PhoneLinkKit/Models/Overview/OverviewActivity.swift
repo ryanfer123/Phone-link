@@ -1,10 +1,12 @@
 import Foundation
 import PhoneLinkEngine
 
-/// One row of Overview's recent activity: a conversation with unread messages, or a notification.
+/// One row of Overview's recent activity: a conversation with unread messages, the missed calls, or a
+/// notification.
 public struct OverviewActivityItem: Identifiable, Equatable, Sendable {
     public enum Source: Hashable, Sendable {
         case conversation(Int64)
+        case missedCalls
         case notification(key: String, packageName: String)
     }
 
@@ -12,7 +14,7 @@ public struct OverviewActivityItem: Identifiable, Equatable, Sendable {
     public let title: String
     public let detail: String
     public let date: Date
-    /// Unread messages of a conversation; 0 for a notification.
+    /// Unread messages of a conversation; 0 for the other rows.
     public let unread: Int
 
     public var id: Source { source }
@@ -27,11 +29,53 @@ public struct OverviewActivityItem: Identifiable, Equatable, Sendable {
 }
 
 public enum OverviewActivity {
+    /// The missed calls not yet seen, as one row.
+    public struct MissedCalls: Equatable, Sendable {
+        let count: Int
+        let latest: CallHistoryItem
+
+        /// `nil` when none is unseen, or the history does not hold the call.
+        public init?(unseen: Int, calls: [CallHistoryItem]) {
+            guard unseen > 0, let latest = calls.filter({ $0.kind == .missed }).max(by: { $0.startMs < $1.startMs }) else { return nil }
+            count = unseen
+            self.latest = latest
+        }
+    }
+
+    /// What Overview says when nothing is listed.
+    public enum Emptiness: Equatable, Sendable {
+        /// Nothing waits in any list.
+        case caughtUp
+        /// No message waits; of the notifications nothing is known (not allowed, not loaded), or some
+        /// are there that tell of messages already read.
+        case noUnreadMessages
+        /// No notification waits; Messages shows no conversations.
+        case noNotifications
+    }
+
+    /// The empty list's text. `messagesShown` is false while Messages shows no conversations.
+    public static func emptiness(content: NotificationsContent, notifications: [PhoneNotification], messagesShown: Bool) -> Emptiness {
+        guard content == .empty || (content == .list && notifications.isEmpty) else { return .noUnreadMessages }
+        return messagesShown ? .caughtUp : .noNotifications
+    }
+
+    /// The rows Overview shows: `nil` when it has nothing to say, because Messages shows no
+    /// conversations and Notifications no list (each `nil` then), and no call was missed.
+    public static func shown(
+        conversations: [Conversation]?,
+        missedCalls: MissedCalls?,
+        notifications: [PhoneNotification]?
+    ) -> [OverviewActivityItem]? {
+        guard conversations != nil || missedCalls != nil || notifications != nil else { return nil }
+        return items(conversations: conversations, missedCalls: missedCalls, notifications: notifications ?? [])
+    }
+
     /// The newest `limit` things waiting, newest first. `conversations` is `nil` while Messages shows
     /// none. As on the Dock badge, a message counts once: while Messages lists conversations, its
-    /// notification is left out.
+    /// notification is left out. So is a call's while the missed calls have their row.
     public static func items(
         conversations: [Conversation]?,
+        missedCalls: MissedCalls? = nil,
         notifications: [PhoneNotification],
         limit: Int = 5
     ) -> [OverviewActivityItem] {
@@ -44,7 +88,24 @@ public enum OverviewActivity {
                 unread: Int(conversation.unread)
             )
         }
-        let posted = notifications.filter { conversations == nil || $0.openTarget != .messaging }.map { notification in
+        let missed = missedCalls.map { missed in
+            let name = CallsFormat.name(missed.latest)
+            return OverviewActivityItem(
+                source: .missedCalls,
+                title: String(localized: "\(missed.count) missed calls"),
+                detail: missed.count == 1 ? name : String(localized: "Latest from \(name)"),
+                date: CallsFormat.date(ms: missed.latest.startMs),
+                unread: 0
+            )
+        }
+        let listed = notifications.filter { notification in
+            switch notification.openTarget {
+            case .notifications: true
+            case .messaging: conversations == nil
+            case .calls: missedCalls == nil
+            }
+        }
+        let posted = listed.map { notification in
             let app = NotificationsModel.appName(of: notification)
             let title = notification.title ?? ""
             return OverviewActivityItem(
@@ -55,6 +116,6 @@ public enum OverviewActivity {
                 unread: 0
             )
         }
-        return Array((unread + posted).sorted { $0.date > $1.date }.prefix(limit))
+        return Array((unread + [missed].compactMap(\.self) + posted).sorted { $0.date > $1.date }.prefix(limit))
     }
 }

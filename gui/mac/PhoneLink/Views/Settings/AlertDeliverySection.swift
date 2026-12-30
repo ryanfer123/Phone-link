@@ -38,7 +38,7 @@ struct AlertDeliverySection: View {
                         check("macOS banners", icon: "rectangle.topthird.inset.filled",
                               enabled: system.allowed.map { $0 && system.banners })
                         check("Default app banners", icon: "square.grid.2x2", enabled: settings.notificationsState.map { _ in
-                            (settings.defaultChoice ?? .bannersAndList) == .bannersAndList && !settings.pausesAllNotifications
+                            (settings.defaultChoice ?? .bannersAndList) == .bannersAndList
                         })
                     }
                 }

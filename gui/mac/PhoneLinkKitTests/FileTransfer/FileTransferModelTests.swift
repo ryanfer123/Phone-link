@@ -16,7 +16,9 @@ import PhoneLinkEngine
             api: api,
             hub: hub,
             open: { opened.opened.append($0) },
-            reveal: { opened.revealed.append($0) }
+            reveal: { opened.revealed.append($0) },
+            exists: { !opened.deleted.contains($0) },
+            isFolder: { opened.folders.contains($0) }
         )
     }
 
@@ -99,6 +101,128 @@ import PhoneLinkEngine
         #expect(model.outcome?.message == "The transfer channel closed.")
     }
 
+    /// Files to send, and a phone that takes files.
+    private func ready(_ names: String..., result: FileSendResult) -> [URL] {
+        api.update {
+            $0.settings = .success(Self.settings())
+            $0.sendResult = .success(result)
+        }
+        hub.postStarted()
+        return names.map { URL(fileURLWithPath: "/tmp/" + $0) }
+    }
+
+    private func send(_ files: [URL]) async {
+        model.sendFromWindow(files)
+        await model.sending?.value
+    }
+
+    private func retry() async {
+        model.retryLastSend()
+        await model.sending?.value
+    }
+
+    @Test func aFailedSendCanBeSentAgainWithTheSameFiles() async {
+        let files = ready("a", "b", result: .failed(failure: .metered, message: "x"))
+        #expect(!model.canRetry)
+        await send(files)
+        #expect(model.canRetry)
+
+        await retry()
+        #expect(model.canRetry, "failed again")
+        api.update { $0.sendResult = .success(.sent(count: 2)) }
+        await retry()
+        #expect(api.sends.map(\.paths) == Array(repeating: files.map(\.path), count: 3))
+        #expect(model.outcome?.succeeded == true)
+        #expect(!model.canRetry, "sent")
+
+        await retry()
+        #expect(api.sends.count == 3, "nothing to send again")
+    }
+
+    @Test(arguments: [FileSendFailure.cancelled, .noFile])
+    func aSendThatTheUserEndedOrThatHeldNoFileIsNotOfferedAgain(failure: FileSendFailure) async {
+        await send(ready("a", result: .failed(failure: failure, message: "x")))
+        #expect(model.outcome?.succeeded == false)
+        #expect(!model.canRetry)
+    }
+
+    @Test func anotherPhoneForgetsTheFiles() async {
+        let files = ready("a", result: .failed(failure: .metered, message: "x"))
+        await send(files)
+        #expect(model.canRetry)
+        hub.postStarted()
+        #expect(!model.canRetry && model.outcome == nil, "a phone was selected")
+
+        await send(files)
+        hub.post(.phoneChanged)
+        #expect(model.canRetry, "only the phone's record changed")
+        hub.post(.phoneUnlinked)
+        #expect(!model.canRetry && model.outcome == nil)
+
+        // The phone changes while a send runs: its failure does not offer the files to the new one.
+        hub.postStarted()
+        model.sendFromWindow(files)
+        hub.postStarted()
+        await model.sending?.value
+        #expect(model.outcome?.succeeded == false)
+        #expect(!model.canRetry)
+    }
+
+    @Test func aGrantedPermissionOffersTheFilesAgainAndSendsNothing() async {
+        await send(ready("a", result: .failed(failure: .permissionRequired, message: "x")))
+        #expect(model.outcome?.needsPermission == true)
+
+        await model.requestPermission()
+        #expect(model.outcome?.title == "Access Allowed")
+        #expect(model.outcome?.needsPermission == false)
+        #expect(model.outcome?.message.hasSuffix("Your files haven't been sent yet.") == true)
+        #expect(model.canRetry)
+        #expect(api.sends.count == 1, "the user sends them")
+    }
+
+    @Test func aSendThatDeliveredNothingFailedAndCanBeSentAgain() async {
+        await send(ready("a", "b", result: .sent(count: 0)))
+        #expect(model.outcome?.succeeded == false)
+        #expect(model.outcome?.message == "Your phone didn't receive any of the files.")
+        #expect(model.canRetry)
+    }
+
+    @Test func aSendThatDeliveredSomeFilesSaysSoAndIsNotRepeated() async {
+        await send(ready("a", "b", "c", result: .sent(count: 2)))
+        #expect(model.outcome?.title == "Some Files Weren't Sent")
+        #expect(model.outcome?.succeeded == false)
+        #expect(model.outcome?.message == "2 of 3 files were sent. Check on your phone which ones arrived.")
+        #expect(!model.canRetry, "it is not known which arrived")
+
+        // The phone takes no folders: one among the files is not a file that is missing.
+        let files = ready("a", "folder", result: .sent(count: 1))
+        opened.folders.insert(files[1])
+        await send(files)
+        #expect(model.outcome?.title == "Sent")
+    }
+
+    @Test func aDeletedFileIsLeftOutAndTheOutcomeSaysSo() async {
+        let files = ready("a", "b", "c", "d", result: .failed(failure: .metered, message: "x"))
+        await send(files)
+        // One is gone at the first retry, one more at the second.
+        opened.deleted.insert(files[0])
+        await retry()
+        #expect(api.sends.last?.paths == files.dropFirst().map(\.path))
+        opened.deleted.insert(files[3])
+        api.update { $0.sendResult = .success(.sent(count: 2)) }
+        await retry()
+        #expect(api.sends.last?.paths == [files[1].path, files[2].path])
+        #expect(model.outcome?.message == "2 files sent to your phone. 2 files are no longer on this Mac and were left out.")
+
+        api.update { $0.sendResult = .success(.failed(failure: .metered, message: "x")) }
+        await send([files[1]])
+        opened.deleted.insert(files[1])
+        await retry()
+        #expect(api.sends.count == 4, "nothing is left to send")
+        #expect(model.outcome?.message == "The files are no longer on this Mac.")
+        #expect(!model.canRetry)
+    }
+
     @Test func theProgressAndTheStatusFollowTheTransfers() {
         api.update {
             $0.settings = .success(Self.settings())
@@ -135,6 +259,8 @@ import PhoneLinkEngine
 private final class OpenedURLs {
     var opened: [URL] = []
     var revealed: [URL] = []
+    var deleted: Set<URL> = []
+    var folders: Set<URL> = []
 }
 
 private final class FileTransferApiFake: FileTransferApiProtocol, @unchecked Sendable {

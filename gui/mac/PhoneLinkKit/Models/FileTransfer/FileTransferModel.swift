@@ -27,12 +27,19 @@ public final class FileTransferModel {
     public private(set) var transfers = FileTransfers(send: nil, receive: nil)
     /// The last window send's outcome; cleared when the next one starts.
     public private(set) var outcome: Outcome?
+    /// The files of the last window send while it has not delivered them, to send again: forgotten once
+    /// they are sent, the user cancels, or another phone may be selected.
+    private var requested: [URL] = []
+    /// Files of `requested` that were gone when it was sent again, and left out.
+    private var leftOut = 0
     /// The last change of the user's that failed, for an alert; the view clears it.
     public var failure: SettingsFailure?
 
     private let api: any FileTransferApiProtocol
     private let open: @MainActor (URL) -> Void
     private let reveal: @MainActor (URL) -> Void
+    private let exists: @MainActor (URL) -> Bool
+    private let isFolder: @MainActor (URL) -> Bool
 
     public convenience init(api: any FileTransferApiProtocol, hub: EngineEventHub) {
         self.init(
@@ -51,16 +58,24 @@ public final class FileTransferModel {
         api: any FileTransferApiProtocol,
         hub: EngineEventHub,
         open: @escaping @MainActor (URL) -> Void,
-        reveal: @escaping @MainActor (URL) -> Void
+        reveal: @escaping @MainActor (URL) -> Void,
+        exists: @escaping @MainActor (URL) -> Bool = { FileManager.default.fileExists(atPath: $0.path) },
+        isFolder: @escaping @MainActor (URL) -> Bool = {
+            (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
+        }
     ) {
         self.api = api
         self.open = open
         self.reveal = reveal
+        self.exists = exists
+        self.isFolder = isFolder
 
         hub.onEvent { [weak self] event in
             self?.handle(event)
         }
         hub.onStart { [weak self] in
+            // Also after another phone was selected.
+            self?.forgetSend()
             self?.reload()
         }
     }
@@ -179,15 +194,48 @@ public final class FileTransferModel {
     /// Sends `files` from the send window: the window shows the progress and the outcome.
     public func sendFromWindow(_ files: [URL]) {
         guard !files.isEmpty, sending == nil else { return }
+        leftOut = 0
+        startSend(files)
+    }
+
+    /// The last window send ended without its files reaching the phone, and they can be sent again.
+    public var canRetry: Bool {
+        canSend && !isSending && outcome != nil && !requested.isEmpty
+    }
+
+    /// Sends the last window send's files again, without those that no longer exist; the outcome says
+    /// how many were left out.
+    public func retryLastSend() {
+        guard canRetry else { return }
+        let files = requested.filter(exists)
+        leftOut += requested.count - files.count
+        guard !files.isEmpty else {
+            outcome = Outcome(
+                title: String(localized: "Couldn't Send"),
+                message: String(localized: "The files are no longer on this Mac."),
+                succeeded: false,
+                needsPermission: false
+            )
+            requested = []
+            return
+        }
+        startSend(files)
+    }
+
+    private func startSend(_ files: [URL]) {
         outcome = nil
+        requested = files
         let paths = files.map(\.path)
+        // The phone takes no folders, and the engine leaves them out.
+        let count = files.count { !isFolder($0) }
 
         sending = Task { [api] in
             let result: Outcome
             do {
                 let sent = try await api.send(paths: paths, origin: .window)
                 Self.logFailure(of: sent)
-                result = Self.outcome(of: sent)
+                result = Self.outcome(of: sent, requested: count, leftOut: leftOut)
+                if !Self.isWorthRetrying(sent) { requested = [] }
             } catch {
                 log.error("file send not started: \(error: error)")
                 result = Outcome(title: String(localized: "Couldn't Send"), message: UserText.describe(error), succeeded: false, needsPermission: false)
@@ -197,6 +245,23 @@ public final class FileTransferModel {
             sending = nil
             reload()
         }
+    }
+
+    /// A send that failed for a reason that can pass, or ended without a file: not one that was delivered
+    /// or canceled, nor one that held no file to send. Neither is one of which some files arrived: the
+    /// phone does not say which, and sending all again would leave it with two of those.
+    private static func isWorthRetrying(_ result: FileSendResult) -> Bool {
+        switch result {
+        case .sent(0): true
+        case .sent, .failed(.cancelled, _), .failed(.noFile, _): false
+        case .failed: true
+        }
+    }
+
+    private func forgetSend() {
+        requested = []
+        leftOut = 0
+        outcome = nil
     }
 
     /// Sends `files` handed to the app from outside its windows: notifications report the progress
@@ -221,12 +286,22 @@ public final class FileTransferModel {
         }
     }
 
-    /// Asks the phone for the files permission (it prompts).
+    /// Asks the phone for the files permission (it prompts). Once it is given the files can be sent
+    /// again; nothing is sent by itself.
     public func requestPermission() async {
         do {
             switch try await api.requestPermission() {
             case .granted:
-                outcome = nil
+                var message = String(localized: "Your phone can now receive files from this Mac.")
+                if !requested.isEmpty {
+                    message += " " + String(localized: "Your files haven't been sent yet.")
+                }
+                outcome = Outcome(
+                    title: String(localized: "Access Allowed"),
+                    message: message,
+                    succeeded: true,
+                    needsPermission: false
+                )
             case .required:
                 outcome = Outcome(
                     title: String(localized: "Check Your Phone"),
@@ -257,10 +332,25 @@ public final class FileTransferModel {
         }
     }
 
-    static func outcome(of result: FileSendResult) -> Outcome {
+    /// `requested` files were to be sent; `leftOut` more were gone from this Mac.
+    static func outcome(of result: FileSendResult, requested: Int, leftOut: Int = 0) -> Outcome {
         switch result {
+        case .sent(0):
+            return Outcome(title: String(localized: "Couldn't Send"), message: String(localized: "Your phone didn't receive any of the files."), succeeded: false, needsPermission: false)
         case let .sent(count):
-            return Outcome(title: String(localized: "Sent"), message: String(localized: "\(count) files sent to your phone."), succeeded: true, needsPermission: false)
+            let isWhole = Int(count) >= requested
+            var message = isWhole
+                ? String(localized: "\(count) files sent to your phone.")
+                : String(localized: "\(Int(count)) of \(requested) files were sent. Check on your phone which ones arrived.")
+            if leftOut > 0 {
+                message += " " + String(localized: "\(leftOut) files are no longer on this Mac and were left out.")
+            }
+            return Outcome(
+                title: isWhole ? String(localized: "Sent") : String(localized: "Some Files Weren't Sent"),
+                message: message,
+                succeeded: isWhole,
+                needsPermission: false
+            )
         case let .failed(failure, message):
             let text: String
             var needsPermission = false
@@ -294,6 +384,7 @@ public final class FileTransferModel {
             // The received files' folder: it opens in a Finder window.
             open(URL(fileURLWithPath: path, isDirectory: true))
         case .accountRemoved, .phoneUnlinked:
+            forgetSend()
             settings = nil
             transfers = FileTransfers(send: nil, receive: nil)
         default:

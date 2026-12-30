@@ -23,10 +23,9 @@ struct UpdateView: View {
             }
             if let release = model.offered {
                 ScrollView {
-                    Text(Self.notes(release.notes))
+                    ReleaseNotesView(notes: ReleaseNotes(release.notes))
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .textSelection(.enabled)
-                        .padding(10)
+                        .padding(12)
                 }
                 .frame(minHeight: 160, maxHeight: 280)
                 .background(.background, in: .rect(cornerRadius: 6))
@@ -72,10 +71,16 @@ struct UpdateView: View {
                     .keyboardShortcut(.cancelAction)
             case .installing:
                 Spacer()
-            case .failed:
+            case let .failed(_, release):
                 Spacer()
                 Button("Close", action: close)
                     .keyboardShortcut(.cancelAction)
+                if let release {
+                    Button("Open Release Page") {
+                        NSWorkspace.shared.open(release.page)
+                        close()
+                    }
+                }
                 Button("Try Again") { model.checkNow() }
                     .keyboardShortcut(.defaultAction)
             case .idle, .checking, .upToDate:
@@ -96,8 +101,8 @@ struct UpdateView: View {
             String(localized: "Phone Link \(release.version.description) Is Available")
         case let .installing(release):
             String(localized: "Installing Phone Link \(release.version.description)…")
-        case .failed:
-            String(localized: "Phone Link Couldn't Update")
+        case let .failed(_, release):
+            release == nil ? String(localized: "Couldn't Check for Updates") : String(localized: "Phone Link Couldn't Update")
         }
     }
 
@@ -112,22 +117,57 @@ struct UpdateView: View {
             case .available:
                 String(localized: "You have version \(model.current.description). Phone Link relaunches after installing it, which briefly disconnects your phone.")
             case .unsigned:
-                String(localized: "You have version \(model.current.description). This copy of Phone Link wasn't signed by its developer, so it can't check and install the update itself. Download it from its release page.")
+                String(localized: "You have version \(model.current.description). This copy of Phone Link can't install updates itself. To update:\n1. Open the release page and download the DMG.\n2. Quit Phone Link, open the DMG and drag PhoneLink to Applications, replacing the old copy.\n3. If macOS blocks the new copy when you open it, go to System Settings › Privacy & Security and click Open Anyway.")
             case let .notReplaceable(folder):
                 String(localized: "You have version \(model.current.description). Phone Link can't replace itself in \(folder). Move it to Applications, or download the update from its release page.")
             }
         case .installing:
             String(localized: "Phone Link relaunches in a moment.")
-        case let .failed(message):
+        case let .failed(message, _):
             message
         }
     }
+}
 
-    /// GitHub release notes, with their Markdown's inline styles and links.
-    private static func notes(_ markdown: String) -> AttributedString {
-        if markdown.isEmpty {
-            return AttributedString(String(localized: "This release has no notes."))
+/// A release's notes: headings, list items with their markers in a column of their own, paragraphs and
+/// code, with the inline Markdown's styles and links.
+private struct ReleaseNotesView: View {
+    let notes: ReleaseNotes
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if notes.blocks.isEmpty {
+                Text("This release has no notes.").foregroundStyle(.secondary)
+            }
+            ForEach(Array(notes.blocks.enumerated()), id: \.offset) { index, block in
+                switch block {
+                case let .heading(text, level):
+                    Text(Self.inline(text))
+                        .font(level <= 2 ? .headline : .body.weight(.semibold))
+                        .padding(.top, index == 0 ? 0 : 8)
+                        .accessibilityAddTraits(.isHeader)
+                case let .item(text, marker, depth):
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(verbatim: marker)
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                            .frame(minWidth: 10, alignment: .trailing)
+                        Text(Self.inline(text))
+                    }
+                    .padding(.leading, CGFloat(depth) * 16)
+                    .accessibilityElement(children: .combine)
+                case let .paragraph(text):
+                    Text(Self.inline(text))
+                case let .code(text):
+                    Text(verbatim: text).font(.callout.monospaced())
+                }
+            }
         }
+        .fixedSize(horizontal: false, vertical: true)
+        .textSelection(.enabled)
+    }
+
+    private static func inline(_ markdown: String) -> AttributedString {
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
         return (try? AttributedString(markdown: markdown, options: options)) ?? AttributedString(markdown)
     }

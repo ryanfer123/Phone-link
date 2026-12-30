@@ -42,16 +42,54 @@ enum PhotosFilePanels {
                 urls.append(file.url)
             }
 
-            guard let window = anchor.window, window.isVisible, let view = window.contentView else { return }
-            let point = view.convert(anchor.location, from: nil)
-            let picker = NSSharingServicePicker(items: urls)
-            sharingPicker = picker
-            picker.show(
-                relativeTo: NSRect(x: point.x - 1, y: point.y - 1, width: 2, height: 2),
-                of: view,
-                preferredEdge: view.isFlipped ? .maxY : .minY
-            )
+            showPicker(urls, at: anchor)
         }
+    }
+
+    /// The share picker for files on this Mac.
+    static func share(files: [URL], anchor: PhotosAnchor?) {
+        guard let anchor, !files.isEmpty else { return }
+        showPicker(files, at: anchor)
+    }
+
+    private static func showPicker(_ files: [URL], at anchor: PhotosAnchor) {
+        guard let window = anchor.window, window.isVisible, let view = window.contentView else { return }
+        let point = view.convert(anchor.location, from: nil)
+        let picker = NSSharingServicePicker(items: files)
+        sharingPicker = picker
+        picker.show(
+            relativeTo: NSRect(x: point.x - 1, y: point.y - 1, width: 2, height: 2),
+            of: view,
+            preferredEdge: view.isFlipped ? .maxY : .minY
+        )
+    }
+
+    /// Opens a file on this Mac in its default app, without waiting for it to download.
+    static func open(_ file: URL) {
+        Task {
+            do {
+                try await NSWorkspace.shared.open(file, configuration: NSWorkspace.OpenConfiguration())
+            } catch {
+                let alert = NSAlert(error: error)
+                if let window = NSApp.keyWindow {
+                    await alert.beginSheetModal(for: window)
+                } else {
+                    alert.runModal()
+                }
+            }
+        }
+    }
+
+    /// Puts the files themselves on the pasteboard, as the Finder does.
+    static func copy(_ files: [URL]) {
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.writeObjects(files.map { $0 as NSURL })
+    }
+
+    /// Show in Finder: the files selected in their folder.
+    static func reveal(_ files: [URL]) {
+        NSWorkspace.shared.activateFileViewerSelecting(files)
     }
 
     /// Save of the selection: the save panel for one photo, a folder for several.

@@ -19,7 +19,10 @@ private let log = AppLog(category: "messages")
 public final class MessagesModel {
     /// At most this many images per message (composition rule 5).
     public static let maxAttachments = 2
-    private static let suggestionLimit: UInt32 = 8
+    /// The engine lists matches by name and cuts them at the limit: more are read than shown, so the
+    /// best ones are among them.
+    private static let suggestionsRead: UInt32 = 50
+    private static let suggestionsShown = 8
 
     // MARK: Engine data
 
@@ -49,18 +52,32 @@ public final class MessagesModel {
     public private(set) var transcriptFailed = false
     /// What the user types in the new message's "To:" field.
     public private(set) var recipientQuery = ""
-    /// Contacts matching `recipientQuery`.
+    /// Contacts matching `recipientQuery`, best first.
     public private(set) var suggestions: [ContactSuggestion] = []
+    /// The suggestion the user chose with the arrow keys.
+    private var chosenSuggestion: Int?
     /// Failed sends being sent again.
     public private(set) var retrying: Set<Int64> = []
     public private(set) var isRequestingPermission = false
     public private(set) var isRequestingContacts = false
     /// The failure of an action the user started.
     public var alert: MessagesAlert?
+    /// The composer that should take the insertion point, until its field did.
+    public private(set) var composerFocusRequest: MessagesComposerTarget?
+    /// The new message's "To:" field should take the insertion point, until it did.
+    public private(set) var recipientFieldTakesFocus = false
 
     /// The new message's recipients (it keeps them while another detail is shown).
     private var newRecipients: [MessagesRecipient] = []
+    /// Read and written through `draft(of:)` and `setDraft(_:of:)`. The new message's is apart: the
+    /// list shows it, and must not be drawn again for every key pressed in a conversation.
     private var drafts: [MessagesComposerTarget: MessagesDraft] = [:]
+    private var newMessageDraft: MessagesDraft?
+    /// The list's lines of the unfinished messages in conversations not shown.
+    private var draftLines: [Int64: String] = [:]
+    /// The messages this Mac sent since the engine started that the phone could not deliver, by
+    /// conversation and send.
+    private var undelivered: [Int64: [Int64: SendFailure]] = [:]
     /// Parts whose download request is under way.
     private var requestedDownloads: Set<MessagePartRef> = []
     /// Parts the phone agreed to send, until their bytes arrive: the number of the wait that runs. A
@@ -82,9 +99,15 @@ public final class MessagesModel {
     @ObservationIgnored private var windowFocused: Bool?
     @ObservationIgnored private var generations = ReadGenerations()
     @ObservationIgnored private var suggestionSearch: Task<Void, Never>?
+    /// What was typed when `suggestions` were read.
+    @ObservationIgnored private var suggestionsQuery: String?
+    /// What was typed when Return was pressed, while the suggestions for it are read.
+    @ObservationIgnored private var submittedQuery: String?
     @ObservationIgnored private var withoutImage: Set<String> = []
     /// A picture read failed since the engine started (logged once, since each cell asks again).
     @ObservationIgnored private var pictureFailureLogged = false
+    /// The phone the drafts were written for: a conversation's id means nothing to another phone.
+    @ObservationIgnored private var draftsPhone: String?
     /// Bumped when contacts change, so their photos are read again.
     @ObservationIgnored private var photosGeneration = 0
     @ObservationIgnored private var downloadWaits = 0
@@ -96,6 +119,8 @@ public final class MessagesModel {
     private let navigator: AppNavigator
     private let reads: any MessagesReading
     private let timing: MessagesTiming
+    /// The selected phone's id; `nil` while it is not known.
+    private let phoneID: @MainActor () -> String?
     /// The clock and calendar times are shown with.
     public let time: MessagesTimeFormatter
 
@@ -104,7 +129,8 @@ public final class MessagesModel {
         contacts: any ContactsApiProtocol,
         hub: EngineEventHub,
         navigator: AppNavigator,
-        time: MessagesTimeFormatter = MessagesTimeFormatter()
+        time: MessagesTimeFormatter = MessagesTimeFormatter(),
+        phoneID: @escaping @MainActor () -> String?
     ) {
         self.init(
             api: api,
@@ -113,7 +139,8 @@ public final class MessagesModel {
             navigator: navigator,
             time: time,
             reads: MessagesBackgroundReads(),
-            timing: .live
+            timing: .live,
+            phoneID: phoneID
         )
     }
 
@@ -124,7 +151,8 @@ public final class MessagesModel {
         navigator: AppNavigator,
         time: MessagesTimeFormatter,
         reads: any MessagesReading,
-        timing: MessagesTiming
+        timing: MessagesTiming,
+        phoneID: @escaping @MainActor () -> String?
     ) {
         self.api = api
         self.contacts = contacts
@@ -132,6 +160,7 @@ public final class MessagesModel {
         self.time = time
         self.reads = reads
         self.timing = timing
+        self.phoneID = phoneID
 
         hub.onEvent { [weak self] event in
             self?.handle(event)
@@ -201,12 +230,12 @@ public final class MessagesModel {
 
     /// The new message row's line: its recipients, else its text.
     public var newMessagePreview: String {
-        MessagesFormat.newMessagePreview(recipients: newRecipients, text: drafts[.newMessage]?.text ?? "")
+        MessagesFormat.newMessagePreview(recipients: newRecipients, text: newMessageDraft?.text ?? "")
     }
 
     /// The new message holds recipients, typed text or a draft; Escape does not close it then.
     public var newMessageHasContent: Bool {
-        !newRecipients.isEmpty || !trimmed(recipientQuery).isEmpty || !(drafts[.newMessage]?.isEmpty ?? true)
+        !newRecipients.isEmpty || !trimmed(recipientQuery).isEmpty || !(newMessageDraft?.isEmpty ?? true)
     }
 
     /// The list's selection: the shown detail as a row.
@@ -277,7 +306,45 @@ public final class MessagesModel {
 
     /// The draft of the shown composer.
     public var draft: MessagesDraft {
-        composerTarget.flatMap { drafts[$0] } ?? MessagesDraft()
+        composerTarget.flatMap(draft(of:)) ?? MessagesDraft()
+    }
+
+    /// The unfinished message of a conversation as the list shows it: what is typed, else that it holds
+    /// an image; `nil` when there is none.
+    public func draftText(for threadId: Int64) -> String? {
+        selection == threadId ? MessagesFormat.draftLine(draft(of: .conversation(threadId))) : draftLines[threadId]
+    }
+
+    /// Why a message sent from this Mac in `conversation` was not delivered: the newest such message
+    /// among those that failed while the app ran; `nil` when there is none.
+    public func deliveryFailure(in conversation: Conversation) -> SendFailure? {
+        if let failures = undelivered[conversation.threadId], let newest = failures.keys.max() {
+            return failures[newest]
+        }
+
+        // Sent to its people before the phone created it: listed here, no longer in a row of its own.
+        guard !unsent.isEmpty, let group = unsentGroup(conversation.recipients.map(\.address)) else { return nil }
+        for message in group.messages.reversed() {
+            if case let .failed(reason) = message.sendState { return reason }
+        }
+        return nil
+    }
+
+    /// The shown composer was asked to take the insertion point and can be typed in.
+    public var composerTakesFocus: Bool {
+        composerFocusRequest != nil && composerFocusRequest == composerTarget && composer.isEnabled
+    }
+
+    /// The suggestion Return adds: the one chosen with the arrow keys, else the best match — but a
+    /// number or an email address typed in full only when the suggestion is the same one.
+    public var selectedSuggestion: Int? {
+        if let chosenSuggestion, suggestions.indices.contains(chosenSuggestion) { return chosenSuggestion }
+
+        let typed = trimmed(recipientQuery)
+        if MessagesAddress.isPlausible(typed) {
+            return suggestions.firstIndex { MessagesAddress.same($0.number, typed) }
+        }
+        return suggestions.isEmpty ? nil : 0
     }
 
     public var composer: MessagesComposerState {
@@ -420,12 +487,19 @@ public final class MessagesModel {
         setDetail(threadId.map(MessagesDetail.conversation))
     }
 
+    /// Something outside the list — a notification, Quick Find — asked for a conversation: it shows,
+    /// ready to be written in.
+    public func open(_ threadId: Int64) {
+        select(threadId)
+        focusComposer()
+    }
+
     /// The user selected a row of the list (`nil`: none).
     public func selectItem(_ item: MessagesListItem?) {
         switch item {
         case nil: select(nil)
         case let .conversation(threadId): select(threadId)
-        case .newMessage: startNewMessage()
+        case .newMessage: showNewMessage()
         case let .unsent(addresses): openUnsent(addresses)
         }
     }
@@ -449,7 +523,12 @@ public final class MessagesModel {
 
     private func setDetail(_ new: MessagesDetail?) {
         guard new != detail else { return }
+        if let selection {
+            noteDraftLine(of: selection)
+        }
         detail = new
+        composerFocusRequest = nil
+        recipientFieldTakesFocus = false
         if new != .newMessage {
             cancelSuggestions()
         }
@@ -477,8 +556,18 @@ public final class MessagesModel {
 
     // MARK: - New message
 
-    /// Shows the new message, as far as it was written.
+    /// Shows the new message, as far as it was written: ready to be typed in once it has recipients,
+    /// before that to be addressed.
     public func startNewMessage() {
+        showNewMessage()
+        if newRecipients.isEmpty {
+            recipientFieldTakesFocus = true
+        } else {
+            focusComposer()
+        }
+    }
+
+    private func showNewMessage() {
         guard detail != .newMessage else { return }
         beforeNewMessage = selection
         setDetail(.newMessage)
@@ -499,7 +588,7 @@ public final class MessagesModel {
     public func discardNewMessage() {
         newRecipients = []
         recipientQuery = ""
-        drafts[.newMessage] = nil
+        newMessageDraft = nil
         cancelSuggestions()
         if detail == .newMessage {
             setDetail(shownBeforeNewMessage)
@@ -528,7 +617,7 @@ public final class MessagesModel {
         }
 
         if let found = conversation(matching: [recipient.address]) {
-            select(found.threadId)
+            open(found.threadId)
             return
         }
 
@@ -544,18 +633,40 @@ public final class MessagesModel {
         scheduleSuggestions()
     }
 
-    /// Return in the "To:" field: the first suggestion, else what was typed when it is a number or an
-    /// email address.
+    /// Return in the "To:" field: adds the selected suggestion, else what was typed when it is a number
+    /// or an email address. Suggestions still those of an earlier text name nobody: the ones for the text
+    /// in the field are read first, unless it is an address by itself.
     public func submitRecipientQuery() {
-        if let first = suggestions.first {
-            addRecipient(first)
+        let typed = trimmed(recipientQuery)
+        guard !typed.isEmpty else { return }
+
+        if suggestionsQuery != typed, !MessagesAddress.isPlausible(typed) {
+            guard submittedQuery != typed, canSearchContacts else { return }
+            suggestionSearch?.cancel()
+            generations.suggestions += 1
+            submittedQuery = typed
+            readSuggestions(typed, generation: generations.suggestions)
             return
         }
 
-        let typed = trimmed(recipientQuery)
-        if MessagesAddress.isPlausible(typed) {
+        if let selectedSuggestion {
+            addRecipient(suggestions[selectedSuggestion])
+        } else if MessagesAddress.isPlausible(typed) {
             appendRecipient(MessagesRecipient(address: typed, name: nil))
         }
+    }
+
+    /// An arrow key in the "To:" field: selects the suggestion `offset` rows away; past either end it
+    /// continues at the other. `false` when there are none.
+    @discardableResult
+    public func moveSuggestion(by offset: Int) -> Bool {
+        guard !suggestions.isEmpty else { return false }
+        // Those of an earlier text are about to be replaced: nothing can be chosen among them.
+        guard suggestionsQuery == trimmed(recipientQuery) else { return true }
+
+        let count = suggestions.count
+        chosenSuggestion = selectedSuggestion.map { (($0 + offset) % count + count) % count } ?? (offset > 0 ? 0 : count - 1)
+        return true
     }
 
     public func addRecipient(_ suggestion: ContactSuggestion) {
@@ -616,19 +727,33 @@ public final class MessagesModel {
         suggestionSearch?.cancel()
         suggestionSearch = nil
         generations.suggestions += 1
-        suggestions = []
+        submittedQuery = nil
+        show([], for: nil)
+    }
+
+    private func show(_ found: [ContactSuggestion], for query: String?) {
+        suggestions = found
+        suggestionsQuery = query
+        chosenSuggestion = nil
+    }
+
+    /// The contacts may be searched for another recipient.
+    private var canSearchContacts: Bool {
+        detail == .newMessage && contactsState?.access == .granted && canAddRecipient
     }
 
     /// Searches the contacts for what is typed in "To:" once typing pauses — only while the
     /// contacts may be used and another recipient fits.
     private func scheduleSuggestions() {
         let query = trimmed(recipientQuery)
-        guard detail == .newMessage, !query.isEmpty, contactsState?.access == .granted, canAddRecipient else {
+        guard !query.isEmpty, canSearchContacts else {
             cancelSuggestions()
             return
         }
 
         suggestionSearch?.cancel()
+        submittedQuery = nil
+        chosenSuggestion = nil
         generations.suggestions += 1
         let generation = generations.suggestions
         guard timing.searchDelay > .zero else {
@@ -645,16 +770,24 @@ public final class MessagesModel {
     }
 
     private func readSuggestions(_ query: String, generation: Int) {
-        let limit = Self.suggestionLimit
+        let limit = Self.suggestionsRead
         reads.read({ [contacts] in try contacts.suggestions(query: query, limit: limit) }) { [weak self] result in
             guard let self, generation == self.generations.suggestions else { return }
             switch result {
             case let .success(found):
-                suggestions = found.filter { suggestion in
+                let others = found.filter { suggestion in
                     !newRecipients.contains { MessagesAddress.same($0.address, suggestion.number) }
                 }
+                show(Array(MessagesSuggestions.ranked(others, query: query).prefix(Self.suggestionsShown)), for: query)
             case let .failure(error):
                 record(error, "contact suggestions not read")
+            }
+
+            if submittedQuery == query {
+                submittedQuery = nil
+                if suggestionsQuery == query {
+                    submitRecipientQuery()
+                }
             }
         }
     }
@@ -670,13 +803,16 @@ public final class MessagesModel {
 
         let composed = MessagesComposerTarget.recipients(addresses)
         let destination = MessagesComposerTarget.conversation(found.threadId)
-        if let leftover = drafts[composed] {
+        if let leftover = draft(of: composed) {
             // What is being typed stays as it is; a draft the conversation had follows it.
-            drafts[destination] = Self.joined(leftover, drafts[destination])
-            drafts[composed] = nil
+            setDraft(Self.joined(leftover, draft(of: destination)), of: destination)
+            setDraft(nil, of: composed)
         }
 
         detail = .conversation(found.threadId)
+        if composerFocusRequest == composed {
+            composerFocusRequest = destination
+        }
         // The engine takes this as the selection and marks the conversation read when it is seen.
         reportSelection(replaced: true)
         if found.hidden {
@@ -690,9 +826,25 @@ public final class MessagesModel {
 
     public func setDraftText(_ text: String) {
         guard let target = composerTarget else { return }
-        var draft = drafts[target] ?? MessagesDraft()
+        var draft = draft(of: target) ?? MessagesDraft()
         draft.text = MessagesTextLimit.clamp(text, maxUTF16: composer.maxTextLength)
-        store(draft, for: target)
+        setDraft(draft, of: target)
+    }
+
+    /// The shown composer took the insertion point it was asked to take.
+    public func composerTookFocus() {
+        composerFocusRequest = nil
+    }
+
+    /// The "To:" field took the insertion point it was asked to take.
+    public func recipientFieldTookFocus() {
+        recipientFieldTakesFocus = false
+    }
+
+    /// Asks the shown composer to take the insertion point.
+    private func focusComposer() {
+        recipientFieldTakesFocus = false
+        composerFocusRequest = composerTarget
     }
 
     /// Adds images to the shown draft: images only, at most `maxAttachments` per message. `false` when
@@ -705,12 +857,15 @@ public final class MessagesModel {
             return false
         }
 
-        var draft = drafts[target] ?? MessagesDraft()
+        var draft = draft(of: target) ?? MessagesDraft()
         let images = items.filter(\.isImage)
         let room = max(Self.maxAttachments - draft.attachments.count, 0)
         let added = images.prefix(room)
         draft.attachments += added
-        store(draft, for: target)
+        setDraft(draft, of: target)
+        if !added.isEmpty {
+            focusComposer()
+        }
 
         if images.count < items.count {
             alert = MessagesAlert(title: String(localized: "Images Not Added"), message: String(localized: "Only images can be added to a message."))
@@ -721,9 +876,9 @@ public final class MessagesModel {
     }
 
     public func removeAttachment(_ id: UUID) {
-        guard let target = composerTarget, var draft = drafts[target] else { return }
+        guard let target = composerTarget, var draft = draft(of: target) else { return }
         draft.attachments.removeAll { $0.id == id }
-        store(draft, for: target)
+        setDraft(draft, of: target)
     }
 
     /// Sends the shown draft. The draft clears at once — the message shows in the transcript as it is
@@ -763,28 +918,37 @@ public final class MessagesModel {
             return
         }
 
-        let draft = drafts[target] ?? MessagesDraft()
-        drafts[target] = nil
+        let draft = draft(of: target) ?? MessagesDraft()
+        let phone = draftsPhone
+        setDraft(nil, of: target)
         if let sentTo {
             newRecipients = []
             recipientQuery = ""
             cancelSuggestions()
             setDetail(.unsent(sentTo))
+            focusComposer()
         }
         if case let .conversation(threadId) = target, let conversation = conversation(threadId), conversation.hidden {
             setFlags(threadId, muted: conversation.muted, hidden: false)
         }
 
         do {
-            _ = try await api.send(
+            let result = try await api.send(
                 target: destination,
                 text: draft.text,
                 attachments: draft.attachments.map(\.engineAttachment)
             )
+            // A new recipient's message has a row of its own, which says how its send went.
+            if case let .conversation(threadId) = destination {
+                noteDelivery(result, in: threadId)
+            }
             reloadSnapshot()
             reloadTranscript()
         } catch {
-            restore(draft, of: target, sentTo: sentTo)
+            // Another phone's conversation with the same id is with someone else.
+            if phone == draftsPhone || !target.isConversation {
+                restore(draft, of: target, sentTo: sentTo)
+            }
             log.error("message not sent: \(error: error)")
             alert = MessagesAlert(title: String(localized: "Message Not Sent"), message: UserText.describe(error))
         }
@@ -795,21 +959,21 @@ public final class MessagesModel {
     /// to the new message with its recipients, editable again — unless another new message was started.
     private func restore(_ draft: MessagesDraft, of target: MessagesComposerTarget, sentTo: [MessagesRecipient]?) {
         guard let sentTo else {
-            drafts[target] = Self.joined(draft, drafts[target])
+            setDraft(Self.joined(draft, self.draft(of: target)), of: target)
             return
         }
 
         let addresses = sentTo.map(\.address)
         if unsentGroup(addresses) != nil {
             let composed = MessagesComposerTarget.recipients(addresses)
-            drafts[composed] = Self.joined(draft, drafts[composed])
+            setDraft(Self.joined(draft, self.draft(of: composed)), of: composed)
             return
         }
 
         let reopen = detail == .unsent(sentTo)
-        if newRecipients.isEmpty, trimmed(recipientQuery).isEmpty, drafts[.newMessage]?.isEmpty ?? true {
+        if newRecipients.isEmpty, trimmed(recipientQuery).isEmpty, newMessageDraft?.isEmpty ?? true {
             newRecipients = sentTo
-            drafts[.newMessage] = draft
+            newMessageDraft = draft
         }
         if reopen {
             setDetail(.newMessage)
@@ -822,8 +986,12 @@ public final class MessagesModel {
         retrying.insert(sendId)
         defer { retrying.remove(sendId) }
 
+        let threadId = selection
         do {
-            _ = try await api.retry(sendId: sendId)
+            let result = try await api.retry(sendId: sendId)
+            if let threadId {
+                noteDelivery(result, in: threadId)
+            }
             reloadSnapshot()
             reloadTranscript()
         } catch {
@@ -898,8 +1066,66 @@ public final class MessagesModel {
         return false
     }
 
-    private func store(_ draft: MessagesDraft, for target: MessagesComposerTarget) {
-        drafts[target] = draft.isEmpty ? nil : draft
+    /// Keeps how a send in the conversation `threadId` ended, for its row in the list.
+    private func noteDelivery(_ result: SendResult, in threadId: Int64) {
+        if case let .failed(reason) = result.state {
+            undelivered[threadId, default: [:]][result.sendId] = reason
+            // The phone may have confirmed it meanwhile.
+            recheckUndelivered(in: threadId)
+        } else {
+            forgetFailure(of: result.sendId, in: threadId)
+        }
+    }
+
+    private func forgetFailure(of sendId: Int64, in threadId: Int64) {
+        guard var failures = undelivered[threadId], failures.removeValue(forKey: sendId) != nil else { return }
+        undelivered[threadId] = failures.isEmpty ? nil : failures
+    }
+
+    /// Reads a marked conversation's messages again, to drop the failures that no longer are.
+    private func recheckUndelivered(in threadId: Int64) {
+        guard let marked = undelivered[threadId] else { return }
+        reads.read({ [api] in try api.messages(threadId: threadId) }) { [weak self] result in
+            guard let self else { return }
+            switch result {
+            case let .success(messages):
+                let failed = Set(messages.lazy.filter { message in
+                    if message.kind == .pendingSend, case .failed = message.sendState { true } else { false }
+                }.map(\.id))
+                // Those marked since the read began are not judged by it.
+                for sendId in marked.keys where !failed.contains(sendId) {
+                    forgetFailure(of: sendId, in: threadId)
+                }
+            case let .failure(error):
+                record(error, "undelivered messages not read")
+            }
+        }
+    }
+
+    private func draft(of target: MessagesComposerTarget) -> MessagesDraft? {
+        target == .newMessage ? newMessageDraft : drafts[target]
+    }
+
+    private func setDraft(_ draft: MessagesDraft?, of target: MessagesComposerTarget) {
+        let kept = draft.flatMap { $0.isEmpty ? nil : $0 }
+        if target == .newMessage {
+            newMessageDraft = kept
+            return
+        }
+
+        drafts[target] = kept
+        if case let .conversation(threadId) = target, threadId != selection {
+            noteDraftLine(of: threadId)
+        }
+    }
+
+    /// Brings the list's line of a conversation's draft up to date: when the user leaves the
+    /// conversation, not while they type in it.
+    private func noteDraftLine(of threadId: Int64) {
+        let line = MessagesFormat.draftLine(draft(of: .conversation(threadId)))
+        if draftLines[threadId] != line {
+            draftLines[threadId] = line
+        }
     }
 
     /// `first` with `then` after it: the texts on separate lines, the images as many as fit.
@@ -1107,6 +1333,9 @@ public final class MessagesModel {
                 reloadTranscript()
             }
         case .sendChanged:
+            for threadId in undelivered.keys {
+                recheckUndelivered(in: threadId)
+            }
             reloadSnapshot()
             if selection != nil {
                 reloadTranscript()
@@ -1124,6 +1353,16 @@ public final class MessagesModel {
 
     private func engineStarted() {
         pictureFailureLogged = false
+        // The user may have switched to another phone, whose conversations have ids of their own. The
+        // same one, started again, keeps its unfinished messages.
+        undelivered = [:]
+        if let phone = phoneID(), phone != draftsPhone {
+            if draftsPhone != nil {
+                drafts = drafts.filter { !$0.key.isConversation }
+                draftLines = [:]
+            }
+            draftsPhone = phone
+        }
         // A new engine core knows nothing of the window.
         reportedSelection = .some(nil)
 

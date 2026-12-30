@@ -29,6 +29,8 @@ struct MessagesRecipientHeader: View {
                     .focused($fieldFocused)
                     .onSubmit { model.submitRecipientQuery() }
                     .onExitCommand { model.cancelNewMessage() }
+                    .onKeyPress(.upArrow) { model.moveSuggestion(by: -1) ? .handled : .ignored }
+                    .onKeyPress(.downArrow) { model.moveSuggestion(by: 1) ? .handled : .ignored }
                     .accessibilityLabel("To")
                 }
             }
@@ -67,40 +69,77 @@ struct MessagesRecipientHeader: View {
     }
 }
 
-/// The contacts matching what is typed in "To:"; a click adds one as a recipient.
+/// The contacts matching what is typed in "To:", best first; a click adds one as a recipient, as does
+/// Return for the selected one, which the arrow keys move.
 struct MessagesSuggestionList: View {
     /// After a suggestion was added: the field takes the focus back.
     let onAdd: () -> Void
     @Environment(MessagesModel.self) private var model
 
     var body: some View {
-        List {
-            ForEach(Array(model.suggestions.enumerated()), id: \.offset) { _, suggestion in
-                Button {
-                    model.addRecipient(suggestion)
-                    onAdd()
-                } label: {
-                    HStack(spacing: 10) {
-                        if suggestion.hasThumbnail {
-                            MessagesAsyncImage(picture: .contact(suggestion.contactId), maxPixels: 96) { photo in
-                                Monogram(name: suggestion.name, photo: photo, size: 28)
-                            }
-                        } else {
-                            Monogram(name: suggestion.name, size: 28)
+        let selected = model.selectedSuggestion
+        ScrollViewReader { scroll in
+            ScrollView {
+                VStack(spacing: 1) {
+                    ForEach(Array(model.suggestions.enumerated()), id: \.offset) { index, suggestion in
+                        MessagesSuggestionRow(suggestion: suggestion, selected: index == selected) {
+                            model.addRecipient(suggestion)
+                            onAdd()
                         }
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(suggestion.name)
-                            Text(MessagesFormat.numberLine(suggestion))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer(minLength: 0)
                     }
-                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .padding(10)
+            }
+            .onChange(of: selected) { _, index in
+                if let index { scroll.scrollTo(index) }
             }
         }
+        // The field keeps the focus, so VoiceOver is told which row Return adds.
+        .onChange(of: selected.map { model.suggestions[$0] }, initial: true) { _, suggestion in
+            guard let suggestion else { return }
+            AccessibilityNotification.Announcement("\(suggestion.name), \(MessagesFormat.numberLine(suggestion))").post()
+        }
+    }
+}
+
+/// A contact matching what is typed; the selected one looks as a row of Quick Find does.
+private struct MessagesSuggestionRow: View {
+    let suggestion: ContactSuggestion
+    let selected: Bool
+    let onAdd: () -> Void
+
+    var body: some View {
+        Button(action: onAdd) {
+            HStack(spacing: 10) {
+                if suggestion.hasThumbnail {
+                    MessagesAsyncImage(picture: .contact(suggestion.contactId), maxPixels: 96) { photo in
+                        Monogram(name: suggestion.name, photo: photo, size: 28)
+                    }
+                } else {
+                    Monogram(name: suggestion.name, size: 28)
+                }
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(suggestion.name)
+                        .lineLimit(1)
+                    Text(MessagesFormat.numberLine(suggestion))
+                        .font(.caption)
+                        .foregroundStyle(selected ? AnyShapeStyle(.white.opacity(0.85)) : AnyShapeStyle(.secondary))
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(selected ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+            .padding(.horizontal, 10)
+            .frame(minHeight: 42)
+            .background(
+                selected ? AnyShapeStyle(Color(nsColor: .selectedContentBackgroundColor)) : AnyShapeStyle(.clear),
+                in: RoundedRectangle(cornerRadius: 9, style: .continuous)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
 }
 

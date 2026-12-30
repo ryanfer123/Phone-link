@@ -74,12 +74,16 @@ extension AppDelegate {
         }
     }
 
+    /// Shows the new message in the main window, as far as it was written.
+    func startNewMessage() {
+        messages.startNewMessage()
+        navigator.show(.messages)
+    }
+
     private func perform(_ action: QuickFindAction) {
         switch action {
         case let .section(section): navigator.show(section)
-        case .newMessage:
-            messages.startNewMessage()
-            navigator.show(.messages)
+        case .newMessage: startNewMessage()
         case .sendFiles: navigator.showSendFiles()
         case .phoneScreen:
             NSApp.activate()

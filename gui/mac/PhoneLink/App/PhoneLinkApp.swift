@@ -46,6 +46,9 @@ struct PhoneCommands: Commands {
         CommandMenu("Phone") {
             if app.controller.phase == .running {
                 Button("Quick Find…") { app.toggleQuickFind() }.keyboardShortcut("k")
+                Button("New Message") { app.startNewMessage() }
+                    .keyboardShortcut("n")
+                    .disabled(app.messages.isGated || app.controller.phone == nil)
                 Divider()
                 Button("Overview") { app.navigator.show(.overview) }.keyboardShortcut("1")
                 Button("Notifications") { app.navigator.show(.notifications) }.keyboardShortcut("2")

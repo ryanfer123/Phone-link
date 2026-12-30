@@ -10,60 +10,81 @@ struct MainWindow: View {
     @Environment(EngineController.self) private var controller
     @Environment(AppNavigator.self) private var navigator
 
-    @Environment(\.accessibilityReduceMotion) private var reduced
+    /// The user hid the sidebar: every section's split view follows it.
+    @State private var sidebarHidden = false
+    /// Overview's entrance was played, once for the window.
+    @State private var overviewAppeared = false
+    /// The section was chosen in the sidebar: the next section's sidebar takes the focus back.
+    @State private var choseInSidebar = false
+
+    private var sidebar: some View {
+        @Bindable var navigator = navigator
+        return Sidebar(selection: $navigator.section, choseInSidebar: $choseInSidebar)
+    }
+
+    private var twoColumns: Binding<NavigationSplitViewVisibility> { visibility(hidden: .detailOnly) }
+
+    /// With a list column between, hiding the sidebar leaves two columns.
+    private var threeColumns: Binding<NavigationSplitViewVisibility> { visibility(hidden: .doubleColumn) }
+
+    private func visibility(hidden: NavigationSplitViewVisibility) -> Binding<NavigationSplitViewVisibility> {
+        Binding(
+            get: { sidebarHidden ? hidden : .all },
+            set: { sidebarHidden = $0 == hidden || $0 == .detailOnly }
+        )
+    }
 
     var body: some View {
-        @Bindable var navigator = navigator
         Group {
             if controller.phase == .running {
                 switch navigator.section {
                 case .overview:
-                    NavigationSplitView {
-                        Sidebar(selection: $navigator.section)
+                    NavigationSplitView(columnVisibility: twoColumns) {
+                        sidebar
                     } detail: {
-                        LinkOverview()
+                        LinkOverview(appeared: $overviewAppeared)
                     }
                 case .messages:
-                    NavigationSplitView {
-                        Sidebar(selection: $navigator.section)
+                    NavigationSplitView(columnVisibility: threeColumns) {
+                        sidebar
                     } content: {
                         ConversationListColumn()
                     } detail: {
                         ConversationDetailColumn()
                     }
                 case .notifications:
-                    NavigationSplitView {
-                        Sidebar(selection: $navigator.section)
+                    NavigationSplitView(columnVisibility: threeColumns) {
+                        sidebar
                     } content: {
                         NotificationListColumn()
                     } detail: {
                         NotificationDetailColumn()
                     }
                 case .calls:
-                    NavigationSplitView {
-                        Sidebar(selection: $navigator.section)
+                    NavigationSplitView(columnVisibility: threeColumns) {
+                        sidebar
                     } content: {
                         CallListColumn()
                     } detail: {
                         CallDetailColumn()
                     }
                 case .contacts:
-                    NavigationSplitView {
-                        Sidebar(selection: $navigator.section)
+                    NavigationSplitView(columnVisibility: threeColumns) {
+                        sidebar
                     } content: {
                         ContactListColumn()
                     } detail: {
                         ContactDetailColumn()
                     }
                 case .photos:
-                    NavigationSplitView {
-                        Sidebar(selection: $navigator.section)
+                    NavigationSplitView(columnVisibility: twoColumns) {
+                        sidebar
                     } detail: {
                         PhotoGridColumn()
                     }
                 case .apps:
-                    NavigationSplitView {
-                        Sidebar(selection: $navigator.section)
+                    NavigationSplitView(columnVisibility: twoColumns) {
+                        sidebar
                     } detail: {
                         AppsColumn()
                     }
@@ -75,7 +96,6 @@ struct MainWindow: View {
         // Room for the sidebar, a list and a readable conversation; and for the phone area, four
         // sections, a transfer and what plays, all at once.
         .frame(minWidth: 1000, minHeight: 640)
-        .animation(reduced ? nil : .easeInOut(duration: 0.19), value: navigator.section)
     }
 }
 
@@ -84,6 +104,8 @@ struct MainWindow: View {
 /// The phone's wallpaper shows behind it while the user keeps it on. Its toolbar has the Settings button.
 private struct Sidebar: View {
     @Binding var selection: AppSection
+    @Binding var choseInSidebar: Bool
+    @FocusState private var focused: Bool
     @Environment(MessagesModel.self) private var messages
     @Environment(NotificationsModel.self) private var notifications
     @Environment(PhoneAppsModel.self) private var phoneApps
@@ -104,12 +126,18 @@ private struct Sidebar: View {
     }
 
     var body: some View {
-        List(selection: Binding<AppSection?>(get: { selection }, set: { if let s = $0 { selection = s } })) {
+        List(selection: Binding<AppSection?>(get: { selection }, set: { if let s = $0 { choose(s) } })) {
             ForEach(sections) { section in
                 Label(section.title, systemImage: section.symbol)
                     .badge(badge(for: section))
                     .tag(section)
             }
+        }
+        .focused($focused)
+        .onAppear {
+            guard choseInSidebar else { return }
+            choseInSidebar = false
+            focused = true
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             PhoneArea()
@@ -137,13 +165,16 @@ private struct Sidebar: View {
         }
     }
 
+    /// Each section has a split view of its own, so its sidebar is a new one without the focus.
+    private func choose(_ section: AppSection) {
+        guard section != selection else { return }
+        choseInSidebar = true
+        selection = section
+    }
+
+    /// The same counts as on the Dock icon and in the menu bar extra.
     private func badge(for section: AppSection) -> Int {
-        switch section {
-        case .messages: messages.unreadCount
-        case .notifications: notifications.badgeCount
-        case .calls: calls.badgeCount
-        case .overview, .contacts, .photos, .apps: 0
-        }
+        DockBadge.count(of: section, in: DockBadge.Sections(messages: messages, calls: calls, notifications: notifications))
     }
 }
 

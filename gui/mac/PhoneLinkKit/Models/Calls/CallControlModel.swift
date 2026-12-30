@@ -30,6 +30,14 @@ public struct CallControlNotice: Equatable, Sendable {
     }
 }
 
+/// Where the app's windows show a call-control failure by themselves.
+public enum CallFailurePlace: Sendable {
+    /// `CallControlModel.dialNotice`: the banner over the list of calls.
+    case dialNotice
+    /// `CallControlModel.alert`: the call window's while a call is under way, else the Calls section's.
+    case alert
+}
+
 /// The section's waits and the clock its popups count with.
 struct CallControlTiming: Sendable {
     /// An incoming call's popup closes after this long.
@@ -65,6 +73,10 @@ public final class CallControlModel {
     @ObservationIgnored public var presentPopup: (Bool) -> Void = { _ in }
     /// Opens or closes the call window (set by the app).
     @ObservationIgnored public var presentCallWindow: (Bool) -> Void = { _ in }
+    /// Whether the user sees that place now (set by the app).
+    @ObservationIgnored public var isOnScreen: (CallFailurePlace) -> Bool = { _ in true }
+    /// Shows a failure no view on screen would (set by the app).
+    @ObservationIgnored public var presentFailure: (SettingsFailure) -> Void = { _ in }
 
     /// Incoming calls the user closed, or whose popup ran out.
     @ObservationIgnored private var hidden: Set<UInt64> = []
@@ -76,7 +88,7 @@ public final class CallControlModel {
 
     private let api: any CallingApiProtocol
     /// Sends a text to a number through messaging.
-    private let sendText: @Sendable (_ number: String, _ text: String) async throws -> Void
+    private let sendText: @Sendable (_ number: String, _ text: String) async throws -> SendResult
     private let navigator: AppNavigator
     private let ringer: any CallRinging
     private let reads: any MessagesReading
@@ -95,7 +107,7 @@ public final class CallControlModel {
         self.init(
             api: api,
             sendText: { number, text in
-                _ = try await messaging.send(target: .newConversation(recipients: [number]), text: text, attachments: [])
+                try await messaging.send(target: .newConversation(recipients: [number]), text: text, attachments: [])
             },
             hub: hub,
             navigator: navigator,
@@ -108,7 +120,7 @@ public final class CallControlModel {
 
     init(
         api: any CallingApiProtocol,
-        sendText: @escaping @Sendable (_ number: String, _ text: String) async throws -> Void,
+        sendText: @escaping @Sendable (_ number: String, _ text: String) async throws -> SendResult,
         hub: EngineEventHub,
         navigator: AppNavigator,
         ringer: any CallRinging,
@@ -284,10 +296,17 @@ public final class CallControlModel {
         do {
             try await api.dial(number: number)
         } catch let CallControlError.DialFailed(kind) {
-            dialNotice = Self.notice(for: kind)
+            let notice = Self.notice(for: kind)
+            if isOnScreen(.dialNotice) {
+                dialNotice = notice
+            } else {
+                presentFailure(SettingsFailure(title: notice.title, message: notice.message))
+            }
+        } catch is CancellationError {
+            log.notice("call canceled before it was placed")
         } catch {
             log.error("call not placed: \(error: error)")
-            alert = MessagesAlert(title: String(localized: "Call Not Placed"), message: UserText.describe(error))
+            report(String(localized: "Call Not Placed"), UserText.describe(error))
         }
         reloadCalls()
     }
@@ -324,12 +343,31 @@ public final class CallControlModel {
     /// Declines `call` and sends `text` to its number.
     public func reply(to call: ActiveCall, with text: String) async {
         await decline(call)
+
+        let reason: String
         do {
-            try await sendText(call.number, text)
+            let result = try await sendText(call.number, text)
+            guard let failure = Self.failure(of: result) else { return }
+            log.error("call reply not delivered: \(result.outcome, privacy: .public)")
+            reason = failure
+        } catch is CancellationError {
+            return
         } catch {
             log.error("call reply not sent: \(error: error)")
-            alert = MessagesAlert(title: String(localized: "Message Not Sent"), message: UserText.describe(error))
+            reason = UserText.describe(error)
         }
+
+        let name = call.name.flatMap { $0.isEmpty ? nil : $0 } ?? call.number
+        report(String(localized: "Message Not Sent"), String(localized: "Your message to \(name) was not sent.") + "\n" + reason)
+    }
+
+    /// Why a text was not sent; `nil` when it was. A `canceled` outcome is a failure too: the engine did
+    /// not send the text, the user canceled nothing.
+    private static func failure(of result: SendResult) -> String? {
+        if case let .failed(reason) = result.state, let why = MessagesFormat.failure(reason) { return why }
+        if let failure = UserText.failure(result.outcome) { return failure }
+        if case .failed = result.state { return UserText.failure(.failure) }
+        return nil
     }
 
     /// Declines `call` and opens Messages addressed to its number.
@@ -348,11 +386,23 @@ public final class CallControlModel {
     private func run(_ failureTitle: String, _ work: @escaping (any CallingApiProtocol) async throws -> Void) async {
         do {
             try await work(api)
+        } catch is CancellationError {
+            log.notice("call operation canceled")
         } catch {
             log.error("call operation failed: \(error: error)")
-            alert = MessagesAlert(title: failureTitle, message: UserText.describe(error))
+            report(failureTitle, UserText.describe(error))
         }
         reloadCalls()
+    }
+
+    /// Says that a call action failed: in the view that shows `alert` when the user sees it, else in an
+    /// alert of the app's, which leaves nothing behind for that view to show later.
+    private func report(_ title: String, _ message: String) {
+        if isOnScreen(.alert) {
+            alert = MessagesAlert(title: title, message: message)
+        } else {
+            presentFailure(SettingsFailure(title: title, message: message))
+        }
     }
 
     static func notice(for kind: DialFailureKind) -> CallControlNotice {

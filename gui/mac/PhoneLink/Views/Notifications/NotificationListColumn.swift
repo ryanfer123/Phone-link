@@ -36,6 +36,7 @@ struct NotificationListColumn: View {
                                 .padding(.horizontal, 4)
                         }
                         .disabled(!model.canClearAll)
+                        .help(model.isSendingReply ? "Your reply is still being sent" : "Clear All")
                     }
                 }
             }
@@ -205,7 +206,10 @@ private struct NotificationList: View {
             }
         }
         .onDeleteCommand {
-            if let notification = model.selectedNotification {
+            guard let notification = model.selectedNotification else { return }
+            if model.isPending(notification.key) {
+                NSSound.beep()
+            } else {
                 model.dismiss(notification)
             }
         }
@@ -264,6 +268,7 @@ private struct NotificationContextMenu: View {
 
     var body: some View {
         let app = NotificationsModel.appName(of: notification)
+        let pending = model.isPending(notification.key)
         if NotificationsModel.opensInMessages(notification) {
             Button("Open in Messages") { model.openInMessages(notification) }
         }
@@ -276,6 +281,7 @@ private struct NotificationContextMenu: View {
         ForEach(notification.actions, id: \.position) { action in
             Button(action.name) { model.press(action, on: notification) }
         }
+        .disabled(pending)
         Button(notification.pinned ? "Unpin" : "Pin") { model.setPinned(notification, !notification.pinned) }
         Button("Copy") {
             NSPasteboard.general.clearContents()
@@ -307,6 +313,12 @@ private struct NotificationContextMenu: View {
         // Destructive, so last (HIG › Context menus); it also dismisses the notification on the phone.
         Divider()
         Button("Dismiss", role: .destructive) { model.dismiss(notification) }
+            .disabled(pending)
+        if model.dismissibleKeys(ofPackage: notification.packageName).count > 1 {
+            Button("Dismiss All from \(app)", role: .destructive) {
+                model.dismissAll(fromPackage: notification.packageName)
+            }
+        }
     }
 }
 

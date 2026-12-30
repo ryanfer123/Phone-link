@@ -83,7 +83,7 @@ struct MessagesComposerField: NSViewRepresentable {
 
         if context.coordinator.focusRequest != focusRequest {
             context.coordinator.focusRequest = focusRequest
-            textView.window?.makeFirstResponder(textView)
+            textView.takeFocus()
         }
     }
 
@@ -177,6 +177,24 @@ final class MessagesComposerTextView: NSTextView {
     }
 
     var onPasteImages: (([MessagesAttachment]) -> Void)?
+    /// Asked for the insertion point before it was in a window, as when its section just opened.
+    private var takesFocusInWindow = false
+
+    func takeFocus() {
+        guard let window else {
+            takesFocusInWindow = true
+            return
+        }
+        window.makeFirstResponder(self)
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window != nil, takesFocusInWindow {
+            takesFocusInWindow = false
+            takeFocus()
+        }
+    }
 
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)

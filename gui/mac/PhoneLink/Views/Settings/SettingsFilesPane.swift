@@ -7,6 +7,7 @@ struct SettingsFilesPane: View {
     @Environment(FileTransferModel.self) private var model
     @Environment(PhoneFilesModel.self) private var phoneFiles
     @State private var choosingFolder = false
+    @State private var drive = GoogleDriveDestination.Availability.none
 
     var body: some View {
         @Bindable var model = model
@@ -31,18 +32,29 @@ struct SettingsFilesPane: View {
                             .truncationMode(.middle)
                     }
                     HStack {
-                        Button("Use Google Drive") { model.useGoogleDrive() }
+                        if drive == .ready, !model.usesGoogleDrive {
+                            Button("Use Google Drive") { model.useGoogleDrive() }
+                        }
                         Spacer()
                         Button("Open Folder") { model.openReceivedFilesFolder() }
                         Button("Change…") { choosingFolder = true }
                     }
+                } footer: {
+                    if !model.usesGoogleDrive { driveNote }
                 }
             } else if model.settings != nil {
                 Section {
                     Text("Choose where to save new files from your phone.")
                         .foregroundStyle(.secondary)
-                    Button("Use Google Drive") { model.useGoogleDrive() }
-                    Button("Change…") { choosingFolder = true }
+                    HStack {
+                        if drive == .ready {
+                            Button("Use Google Drive") { model.useGoogleDrive() }
+                        }
+                        Spacer()
+                        Button("Choose Folder…") { choosingFolder = true }
+                    }
+                } footer: {
+                    driveNote
                 }
             }
         }
@@ -50,6 +62,11 @@ struct SettingsFilesPane: View {
         .onAppear {
             model.reload()
             phoneFiles.reload()
+            drive = GoogleDriveDestination.availability()
+        }
+        // Drive can be set up while the pane is open.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            drive = GoogleDriveDestination.availability()
         }
         .fileImporter(isPresented: $choosingFolder, allowedContentTypes: [.folder]) { result in
             if case let .success(folder) = result {
@@ -59,6 +76,14 @@ struct SettingsFilesPane: View {
         .alert(model.failure?.title ?? "", isPresented: failurePresented, presenting: model.failure) { _ in
         } message: { failure in
             Text(failure.message)
+        }
+    }
+
+    /// Drive is on this Mac, but which of its folders to use is not clear: the user chooses it.
+    @ViewBuilder private var driveNote: some View {
+        if drive == .needsChoice {
+            Text("To save to Google Drive, open Google Drive for desktop, then choose a folder in My Drive.")
+                .foregroundStyle(.secondary)
         }
     }
 

@@ -11,7 +11,7 @@ import PhoneLinkEngine
     private let model: NotificationsModel
 
     init() {
-        model = NotificationsModel(api: api, hub: hub, navigator: navigator)
+        model = NotificationsModel(api: api, hub: hub, navigator: navigator, sentNoticeDuration: .milliseconds(20))
     }
 
     /// Starts the engine with `list` and a phone that has given access.
@@ -273,6 +273,130 @@ import PhoneLinkEngine
         start([kakao])
         #expect(!model.sendReply("  \n", to: kakao))
         #expect(api.calls.isEmpty)
+    }
+
+    @Test func aReplyBeingWrittenOutlivesAnotherSelectionButNotItsNotification() {
+        start([kakao, gmail])
+        model.select("kakao")
+        model.setReplyDraft("See you at", for: "kakao")
+        model.select("gmail")
+        #expect(model.replyDraft(for: "gmail").isEmpty)
+        model.select("kakao")
+        #expect(model.replyDraft(for: "kakao") == "See you at")
+
+        api.update { $0.list = .success([gmail]) }
+        hub.post(.notifications(change: .listChanged))
+        api.update { $0.list = .success([kakao, gmail]) }
+        hub.post(.notifications(change: .listChanged))
+        #expect(model.replyDraft(for: "kakao").isEmpty, "a notification that comes back starts afresh")
+
+        // Another phone's notifications can have the same keys.
+        model.setReplyDraft("Hi", for: "kakao")
+        hub.postStarted()
+        #expect(model.replyDraft(for: "kakao").isEmpty)
+    }
+
+    @Test func aReplyIsPendingUntilThePhoneTakesIt() async {
+        start([kakao])
+        model.setReplyDraft("See you", for: "kakao")
+        #expect(model.sendReply("See you", to: kakao))
+        #expect(model.activity(of: "kakao") == .sendingReply && model.isPending("kakao"))
+        #expect(model.replyDraft(for: "kakao").isEmpty)
+
+        // Until then no second reply, and no dismissal that would drop the first.
+        #expect(!model.sendReply("Again", to: kakao))
+        await model.dismiss(kakao).value
+        #expect(api.calls == [.reply("kakao", 2, "See you")])
+        #expect(model.dismissibleKeys(ofPackage: kakao.packageName).isEmpty)
+        #expect(!model.canClearAll)
+        await model.clearAll().value
+        #expect(api.calls == [.reply("kakao", 2, "See you")])
+
+        hub.post(.notifications(change: .actionFinished(key: "kakao", reply: true, outcome: .success)))
+        #expect(model.activity(of: "kakao") == .replySent && !model.isPending("kakao"))
+        #expect(model.canClearAll)
+        #expect(model.replyDraft(for: "kakao").isEmpty)
+        await waitUntil { model.activity(of: "kakao") == nil }
+        #expect(model.activity(of: "kakao") == nil, "the notice goes by itself")
+    }
+
+    @Test(arguments: [RequestOutcome.denied, nil])
+    func aFailedReplyGivesItsTextBackUnlessAnotherWasBegun(outcome: RequestOutcome?) {
+        start([kakao])
+        model.sendReply("See you", to: kakao)
+        hub.post(.notifications(change: .actionFinished(key: "kakao", reply: true, outcome: outcome)))
+        #expect(model.activity(of: "kakao") == nil)
+        #expect(model.replyDraft(for: "kakao") == "See you")
+        #expect(model.lastFailure?.title == "Couldn't Send Reply")
+
+        model.sendReply("See you", to: kakao)
+        model.setReplyDraft("Or rather", for: "kakao")
+        hub.post(.notifications(change: .actionFinished(key: "kakao", reply: true, outcome: outcome)))
+        #expect(model.replyDraft(for: "kakao") == "Or rather")
+    }
+
+    @Test func aReplyThatCouldNotBeQueuedStaysInItsField() {
+        start([kakao])
+        api.update { $0.error = .UnknownItem(what: "notification") }
+        model.setReplyDraft("See you", for: "kakao")
+        #expect(!model.sendReply("See you", to: kakao))
+        #expect(model.replyDraft(for: "kakao") == "See you")
+        #expect(!model.isPending("kakao"))
+    }
+
+    @Test func aDismissalIsPendingUntilThePhoneAnswers() async {
+        start([kakao])
+        let dismissing = model.dismiss(kakao)
+        #expect(model.isPending("kakao"))
+        await dismissing.value
+        #expect(!model.isPending("kakao"))
+    }
+
+    // MARK: - Dismissing one app's notifications
+
+    @Test func dismissingAnAppsNotificationsLeavesPinnedOnesAndOtherApps() async {
+        let shop = ["a", "b"].map { notification($0, package: "com.shop") }
+        let pinned = notification("c", package: "com.shop", pinned: true)
+        start([shop[0], gmail, shop[1], pinned])
+        #expect(model.dismissibleKeys(ofPackage: "com.shop") == ["a", "b"])
+        #expect(model.dismissibleKeys(ofPackage: gmail.packageName) == ["gmail"], "one: the menu offers only Dismiss")
+
+        await model.dismissAll(fromPackage: "com.shop").value
+        // Sent together, so in either order.
+        #expect(api.calls == [.dismiss("a"), .dismiss("b")] || api.calls == [.dismiss("b"), .dismiss("a")])
+        #expect(model.lastFailure == nil && !model.isPending("a") && !model.isPending("b"))
+
+        model.searchText = "title"
+        #expect(model.dismissibleKeys(ofPackage: "com.shop").isEmpty, "it would dismiss what the search hides")
+    }
+
+    @Test func dismissalsThatFailTogetherGiveOneMessage() async {
+        start(["a", "b"].map { notification($0, package: "com.shop") } + [gmail])
+        api.update { $0.outcome = .timedOut }
+        await model.dismissAll(fromPackage: "com.shop").value
+        #expect(model.lastFailure == NotificationsFailure(
+            title: "Couldn't Dismiss on Your Phone",
+            message: "2 of 2 notifications may still be on your phone. Your phone didn't respond."
+        ))
+    }
+
+    @Test func afterDismissingAnAppsNotificationsTheNextOneThatStayedIsSelected() {
+        let shop = ["a", "b", "c"].map { notification($0, package: "com.shop") }
+        let list = [gmail, shop[0], shop[1], shop[2], kakao, notification("last")]
+        start(list)
+        model.select("c")
+        api.update { $0.list = .success([gmail, kakao, list[5]]) }
+        hub.post(.notifications(change: .listChanged))
+        #expect(model.selection == "kakao")
+
+        // One after another, as the engine reports them.
+        start(list)
+        model.select("a")
+        for left in [[1], [1, 2], [1, 2, 3]] {
+            api.update { $0.list = .success(list.indices.filter { !left.contains($0) }.map { list[$0] }) }
+            hub.post(.notifications(change: .listChanged))
+        }
+        #expect(model.selection == "kakao")
     }
 
     @Test func replySelectsTheNotificationAndAsksForTheField() {
@@ -608,6 +732,7 @@ private let gmail = notification("gmail", appName: "Gmail", body: "Here is this 
 
 private func notification(
     _ key: String,
+    package: String? = nil,
     appName: String? = nil,
     body: String = "Text",
     conversation: [NotificationLine] = [],
@@ -618,7 +743,7 @@ private func notification(
 ) -> PhoneNotification {
     PhoneNotification(
         key: key,
-        packageName: "com.example.\(key)",
+        packageName: package ?? "com.example.\(key)",
         appName: appName,
         title: "Title",
         subtitle: nil,

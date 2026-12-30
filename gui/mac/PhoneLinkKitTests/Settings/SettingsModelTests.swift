@@ -303,11 +303,11 @@ struct SettingsModelTests {
         world.clipboard.toggle = false
         let model = world.makeModel()
         model.reload()
-        #expect(model.clipboardTile == PhoneControlTile(.clipboard, "Share Clipboard", state: "Off", symbol: "doc.on.clipboard"))
+        #expect(model.clipboardTile == PhoneControlTile(.clipboard, "Clipboard", state: "Off", symbol: "doc.on.clipboard", help: "Share Clipboard"))
 
         model.toggleClipboardSharing()
         #expect(world.engine.writes == ["setPhoneToggle(true)"])
-        #expect(model.clipboardTile == PhoneControlTile(.clipboard, "Share Clipboard", state: "On", symbol: "doc.on.clipboard", isOn: true))
+        #expect(model.clipboardTile == PhoneControlTile(.clipboard, "Clipboard", state: "On", symbol: "doc.on.clipboard", isOn: true, help: "Share Clipboard"))
         #expect(model.sharesClipboard)
 
         model.toggleClipboardSharing()

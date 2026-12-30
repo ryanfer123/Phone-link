@@ -73,11 +73,13 @@ struct PhotoGridColumn: View {
                 Spacer()
                 if !cloud && !model.selection.isEmpty {
                     Button {
+                        // How the add goes shows in the same line.
+                        model.dismissSaveResult()
                         sync.add(model.items.filter { model.selection.contains($0.id) })
                     } label: {
                         Label("Add to Drive", systemImage: "plus.circle")
                     }
-                    .disabled(!sync.online || sync.copying)
+                    .disabled(!sync.canAdd)
                     .transition(.opacity)
                 }
                 Button {
@@ -93,21 +95,97 @@ struct PhotoGridColumn: View {
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
                 .accessibilityLabel("Photo sync options")
             }
-            HStack(spacing: 6) {
-                Image(systemName: sync.issue != nil ? "exclamationmark.triangle.fill" :
-                        sync.busy ? "arrow.triangle.2.circlepath" : sync.enabled ? "checkmark.circle.fill" : "circle.dashed")
-                    .foregroundStyle(sync.issue != nil ? Color.orange : sync.enabled ? Color.teal : Color.secondary)
-                    .symbolEffect(.pulse, options: .repeating, isActive: sync.copying && !reduced)
-                Text(sync.status).contentTransition(.opacity).lineLimit(1)
-                if sync.remaining > 0 { Text("· \(sync.remaining) left").monospacedDigit() }
-                Spacer()
-                if cloud { Text("\(sync.items.count) in Drive").monospacedDigit() }
-                else if model.selection.isEmpty { Text("Select older photos to add them").lineLimit(1) }
+            VStack(spacing: 8) {
+                if let progress = model.saveProgress {
+                    saveLine(progress)
+                } else if let result = shownSaveResult {
+                    savedLine(result)
+                }
+                if showsSyncLine {
+                    syncLine
+                }
             }
             .font(.callout).foregroundStyle(.secondary)
+            // A small button's height, so the photos stay put when one comes or goes.
+            .frame(minHeight: 20)
         }
         .padding(.horizontal, 18).padding(.vertical, 13)
         .animation(reduced ? nil : .easeInOut(duration: 0.18), value: model.selection.isEmpty)
+        .onChange(of: model.selection) { sync.dismissAddResult() }
+        .onChange(of: sync.addResult) { _, result in
+            guard let result else { return }
+            AccessibilityNotification.Announcement(result.text).post()
+        }
+        .onChange(of: sync.issue) { _, issue in
+            if let issue { AccessibilityNotification.Announcement(issue).post() }
+        }
+        // What came of an add is no news when the user comes back.
+        .onDisappear { sync.dismissAddResult() }
+        .onChange(of: model.saveResult) { _, result in
+            if let result { AccessibilityNotification.Announcement(result.text).post() }
+        }
+    }
+
+    /// How a save of several photos ended, on the tab it began on; photos on their way to Drive show in
+    /// its place meanwhile.
+    private var shownSaveResult: PhotosSaveResult? {
+        cloud || sync.copying ? nil : model.saveResult
+    }
+
+    /// The Drive sync gives its line up to a save, unless it has a problem to tell of. The empty Drive tab
+    /// says the problem itself, larger.
+    private var showsSyncLine: Bool {
+        if sync.issue != nil { return !(cloud && sync.items.isEmpty) }
+        return model.saveProgress == nil && shownSaveResult == nil
+    }
+
+    /// The line's usual content: how the Drive sync is doing.
+    private var syncLine: some View {
+        HStack(spacing: 6) {
+            Image(systemName: sync.issue != nil ? "exclamationmark.triangle.fill" :
+                    sync.busy ? "arrow.triangle.2.circlepath" : sync.enabled || sync.addResult != nil ? "checkmark.circle.fill" : "circle.dashed")
+                .foregroundStyle(sync.issue != nil ? Color.orange : sync.enabled || sync.addResult != nil ? Color.teal : Color.secondary)
+                .symbolEffect(.pulse, options: .repeating, isActive: sync.copying && !reduced)
+            // A problem says what to do about it, which one line may not hold.
+            Text(sync.status).contentTransition(.opacity).lineLimit(sync.issue == nil ? 1 : 3)
+            if sync.remaining > 0 { Text("· \(sync.remaining) left").monospacedDigit() }
+            Spacer()
+            if sync.issue != nil {
+                Button("Try Again") { sync.refresh() }.controlSize(.small).disabled(sync.busy)
+            } else if cloud {
+                if !sync.isFirstCheck { Text("\(sync.items.count) in Drive").monospacedDigit() }
+            } else if model.selection.isEmpty, model.content == .gallery {
+                Text("Select older photos to add them").lineLimit(1)
+            }
+        }
+    }
+
+    private func saveLine(_ progress: PhotosSaveProgress) -> some View {
+        HStack(spacing: 10) {
+            Text(progress.text).monospacedDigit().lineLimit(1)
+            ProgressView(value: Double(progress.done), total: Double(progress.total))
+                .accessibilityLabel(progress.text)
+            Button("Stop") { model.cancelSave() }
+                .controlSize(.small)
+                .disabled(progress.isStopping)
+        }
+    }
+
+    private func savedLine(_ result: PhotosSaveResult) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: result.stopped ? "stop.circle" : "checkmark.circle.fill")
+                .foregroundStyle(result.stopped ? Color.secondary : Color.teal)
+                .accessibilityHidden(true)
+            Text(result.text).monospacedDigit().lineLimit(1)
+            Spacer()
+            if !result.files.isEmpty {
+                Button("Show in Finder") { PhotosFilePanels.reveal(result.files) }.controlSize(.small)
+            }
+            Button { model.dismissSaveResult() } label: { Image(systemName: "xmark") }
+                .buttonStyle(.borderless)
+                .help("Dismiss")
+                .accessibilityLabel("Dismiss")
+        }
     }
 
     @ViewBuilder private var content: some View {
@@ -160,8 +238,18 @@ struct PhotoGridColumn: View {
             .navigationSubtitle(subtitle)
         case .gallery:
             PhotosGrid()
-                .navigationSubtitle(model.selection.isEmpty ? subtitle : String(localized: "\(model.selection.count) Selected"))
+                .navigationSubtitle(gallerySubtitle)
         }
+    }
+
+    /// One selected photo's name and date, or how many are selected.
+    private var gallerySubtitle: String {
+        let selected = model.selectedIDs
+        guard let id = selected.first else { return subtitle }
+        guard selected.count == 1, let item = model.items.first(where: { $0.id == id }) else {
+            return String(localized: "\(selected.count) Selected")
+        }
+        return item.photo.details
     }
 
     private var subtitle: String {

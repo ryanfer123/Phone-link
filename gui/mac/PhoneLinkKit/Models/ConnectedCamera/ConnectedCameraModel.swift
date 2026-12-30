@@ -17,6 +17,9 @@ public final class ConnectedCameraModel {
     public private(set) var replacedPhone: String?
     /// The settings' permission request runs.
     public private(set) var requestingPermission = false
+    /// The last permission request left the phone's camera permission off: the phone refused it, or
+    /// never answered.
+    public private(set) var permissionStillOff = false
     /// The last action of the user's that failed, for an alert; the view clears it.
     public var failure: SettingsFailure?
 
@@ -108,9 +111,10 @@ public final class ConnectedCameraModel {
     /// The setting's "Allow" for the camera permission: the phone shows its prompt.
     public func requestPermission() async {
         requestingPermission = true
+        permissionStillOff = false
         defer { requestingPermission = false }
         do {
-            _ = try await api.settingsRequestPermission()
+            permissionStillOff = try await !api.settingsRequestPermission()
         } catch {
             log.error("camera permission not requested: \(error: error)")
             failure = SettingsFailure(title: String(localized: "Couldn't Ask Your Phone"), message: UserText.describe(error))
@@ -177,7 +181,11 @@ public final class ConnectedCameraModel {
 
     private func handle(_ event: EngineEvent) {
         switch event {
-        case .connectedCamera(.changed), .resync(feature: .connectedCamera), .phoneChanged:
+        case .connectedCamera(.changed), .resync(feature: .connectedCamera):
+            reload()
+            if status?.cameraPermission == true { permissionStillOff = false }
+        case .phoneChanged:
+            permissionStillOff = false
             reload()
         case let .connectedCamera(.controlWindow(shown)):
             reload()
@@ -187,6 +195,7 @@ public final class ConnectedCameraModel {
             reload()
         case .accountRemoved, .phoneUnlinked:
             status = nil
+            permissionStillOff = false
         default:
             break
         }

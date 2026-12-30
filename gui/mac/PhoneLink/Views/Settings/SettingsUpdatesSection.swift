@@ -48,8 +48,10 @@ struct SettingsUpdatesSection: View {
             return String(localized: "Checking…")
         case let .available(release), let .downloading(release, _), let .installing(release):
             return String(localized: "Version \(release.version.description) is available.")
-        case .failed:
+        case .failed(_, release: nil):
             return String(localized: "The last check didn't finish.")
+        case let .failed(_, release?):
+            return String(localized: "Version \(release.version.description) couldn't be installed.")
         case .idle, .upToDate:
             guard let lastChecked = updates.lastChecked else {
                 return String(localized: "Not checked yet")

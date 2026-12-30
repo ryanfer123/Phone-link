@@ -21,7 +21,8 @@ public final class UpdateModel {
         case downloading(AppRelease, Double)
         /// The image is checked and its app is replacing this one.
         case installing(AppRelease)
-        case failed(String)
+        /// Why a check failed or, with its release, a download or an installation.
+        case failed(String, release: AppRelease?)
     }
 
     public private(set) var phase: Phase = .idle
@@ -179,7 +180,7 @@ public final class UpdateModel {
             }
         } catch {
             log.error("update check failed: \(error: error)")
-            phase = .failed(Self.describe(error))
+            phase = .failed(Self.describe(error), release: nil)
         }
     }
 
@@ -207,7 +208,7 @@ public final class UpdateModel {
                 self?.phase = .available(release)
             } catch {
                 log.error("update \(release.version.description, privacy: .public) not installed: \(error: error)")
-                self?.phase = .failed(Self.describe(error))
+                self?.phase = .failed(Self.describe(error), release: release)
             }
         }
     }

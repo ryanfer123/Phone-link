@@ -4,9 +4,17 @@ import PhoneLinkKit
 import QuickLook
 import SwiftUI
 
-/// Messages oldest first, opened at the newest and following the ones that arrive.
+/// Messages oldest first, opened at the newest. It follows the ones that arrive while it is at the
+/// bottom, and always one the user sends; while the user reads older ones it stays there and offers a
+/// button to the new ones (`MessagesTranscriptMove`).
 struct MessagesTranscriptList: View {
     let rows: [MessagesTranscriptRow]
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Messages arrived below what is shown.
+    @State private var hasNewMessages = false
+    @State private var place = MessagesTranscriptPlace()
+
+    private static let end = "end"
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -14,24 +22,109 @@ struct MessagesTranscriptList: View {
                 LazyVStack(spacing: 6) {
                     ForEach(rows) { row in
                         MessagesTranscriptItem(row: row)
+                            .onGeometryChange(for: CGRect.self) { $0.frame(in: .scrollView) } action: { place.rows[row.id] = $0 }
+                            .onDisappear { place.rows[row.id] = nil }
                     }
+                    // The space below the newest message.
+                    Color.clear
+                        .frame(height: 6)
+                        .id(Self.end)
+                        .modifier(MessagesEndReader(reachedBottom: reachedBottom))
                 }
                 .padding(.horizontal, 20)
-                .padding(.vertical, 12)
+                .padding(.top, 12)
             }
             .modifier(MessagesBottomAnchor())
-            .onChange(of: rows.last?.id) { _, newest in
-                guard let newest else { return }
-                withAnimation {
-                    proxy.scrollTo(newest, anchor: .bottom)
+            .modifier(MessagesBottomReader(reachedBottom: reachedBottom))
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                place.height = height
+                // The composer grew a line, or the window changed: the newest message stays in view.
+                if place.isAtBottom { scroll(proxy, animated: false) }
+            }
+            .overlay(alignment: .bottom) {
+                if hasNewMessages {
+                    newMessagesButton { scroll(proxy, animated: true) }
                 }
+            }
+            .onChange(of: rows, initial: true) { old, new in
+                rowsChanged(from: old, to: new, proxy: proxy)
             }
         }
     }
+
+    private func reachedBottom(_ isAtBottom: Bool) {
+        place.isAtBottom = isAtBottom
+        if isAtBottom, hasNewMessages { hasNewMessages = false }
+    }
+
+    private func rowsChanged(from old: [MessagesTranscriptRow], to new: [MessagesTranscriptRow], proxy: ScrollViewProxy) {
+        switch MessagesTranscriptMove(from: old, to: new, isAtBottom: place.isAtBottom) {
+        case .jump: scroll(proxy, animated: false)
+        case .follow: scroll(proxy, animated: true)
+        case .offer:
+            if !hasNewMessages {
+                AccessibilityNotification.Announcement(String(localized: "New Messages Below")).post()
+            }
+            hasNewMessages = true
+        case nil: break
+        }
+
+        // Older messages came in above: what the user reads stays where it is.
+        if !place.isAtBottom, let first = old.first?.id, first != new.first?.id, new.contains(where: { $0.id == first }),
+           let (row, anchor) = place.top() {
+            proxy.scrollTo(row, anchor: anchor)
+        }
+
+        for row in MessagesTranscript.newlyFailed(from: old, to: new) {
+            if case let .failed(reason) = row.message.sendState {
+                AccessibilityNotification.Announcement(MessagesFormat.notDelivered(reason)).post()
+            }
+        }
+    }
+
+    private func scroll(_ proxy: ScrollViewProxy, animated: Bool) {
+        reachedBottom(true)
+        withAnimation(animated && !reduceMotion ? .default : nil) {
+            proxy.scrollTo(Self.end, anchor: .bottom)
+        }
+    }
+
+    private func newMessagesButton(_ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label("New Messages Below", systemImage: "arrow.down")
+        }
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.capsule)
+        // Messages scroll under it, and none may show through its title.
+        .background(.background, in: Capsule())
+        .overlay(Capsule().strokeBorder(.separator))
+        .padding(.bottom, 12)
+    }
 }
 
-/// Opens a transcript at its newest message and, where the system can (macOS 15), keeps it there while
-/// the transcript's size changes — the composer growing a line, a new message arriving.
+/// Where the transcript is scrolled to. Not observed: it changes with every step of a scroll, nothing is
+/// drawn from it, and a transcript drawn again before the user's first scroll gesture goes back to its
+/// bottom anchor.
+@MainActor private final class MessagesTranscriptPlace {
+    var isAtBottom = true
+    /// The frames in the scroll view of the rows laid out.
+    var rows: [MessagesMessageKey: CGRect] = [:]
+    /// The scroll view's height.
+    var height: CGFloat = 0
+
+    /// The topmost message on screen, and the anchor that scrolls it to where it is now: the point that
+    /// far down the message meets the point that far down the scroll view.
+    func top() -> (MessagesMessageKey, UnitPoint)? {
+        guard let (id, frame) = rows.filter({ $0.value.maxY > 0 && $0.value.minY < height }).min(by: { $0.value.minY < $1.value.minY }) else {
+            return nil
+        }
+        let room = height - frame.height
+        return (id, abs(room) < 1 ? .top : UnitPoint(x: 0.5, y: frame.minY / room))
+    }
+}
+
+/// Opens a transcript at its newest message and, where the system can (macOS 15), keeps its bottom in
+/// place while the user is there and its size changes: the composer growing a line, a message arriving.
 private struct MessagesBottomAnchor: ViewModifier {
     func body(content: Content) -> some View {
         if #available(macOS 15.0, *) {
@@ -40,6 +133,57 @@ private struct MessagesBottomAnchor: ViewModifier {
                 .defaultScrollAnchor(.bottom, for: .sizeChanges)
         } else {
             content.defaultScrollAnchor(.bottom)
+        }
+    }
+}
+
+/// Says when the scroll view it modifies reaches its bottom (`true`) and leaves it (from macOS 15;
+/// before, the transcript's end does: `MessagesEndReader`).
+private struct MessagesBottomReader: ViewModifier {
+    let reachedBottom: (Bool) -> Void
+    /// This close to the end still counts as the bottom: about a message, as the height of the messages
+    /// not laid out is estimated.
+    private static let margin: CGFloat = 40
+
+    private struct Position: Equatable {
+        let top: CGFloat
+        let below: CGFloat
+    }
+
+    func body(content: Content) -> some View {
+        if #available(macOS 15.0, *) {
+            content.onScrollGeometryChange(for: Position.self) { geometry in
+                Position(
+                    top: geometry.visibleRect.minY,
+                    below: geometry.contentSize.height + geometry.contentInsets.bottom - geometry.visibleRect.maxY
+                )
+            } action: { old, new in
+                if new.below <= Self.margin {
+                    reachedBottom(true)
+                } else if new.top < old.top {
+                    // Scrolled up. A size that changed alone — a message added, the composer a line
+                    // higher — leaves the user at the bottom, which follows.
+                    reachedBottom(false)
+                }
+            }
+        } else {
+            content
+        }
+    }
+}
+
+/// Before macOS 15, says when the transcript is at its bottom by the view it modifies, the last of a
+/// lazy stack, coming on screen and leaving it.
+private struct MessagesEndReader: ViewModifier {
+    let reachedBottom: (Bool) -> Void
+
+    func body(content: Content) -> some View {
+        if #available(macOS 15.0, *) {
+            content
+        } else {
+            content
+                .onAppear { reachedBottom(true) }
+                .onDisappear { reachedBottom(false) }
         }
     }
 }
@@ -82,6 +226,8 @@ private struct MessagesBubbleRow: View {
     private var outgoing: Bool { !message.incoming }
 
     var body: some View {
+        // Formatted here, for the messages near the screen only.
+        let time = model.time.fullTime(ms: message.timestampMs)
         HStack(alignment: .center, spacing: 6) {
             if outgoing {
                 Spacer(minLength: 48)
@@ -95,9 +241,10 @@ private struct MessagesBubbleRow: View {
                 }
                 ForEach(message.parts, id: \.part) { part in
                     MessagesPartView(part: part)
+                        .help(time)
                 }
                 if !message.body.isEmpty || !message.subject.isEmpty {
-                    textBubble
+                    textBubble(time: time)
                 }
                 sendStatus
             }
@@ -119,11 +266,15 @@ private struct MessagesBubbleRow: View {
                 Spacer(minLength: 48)
             }
         }
+        // The whole message, read without entering its group; its links, pictures and Try Again stay
+        // elements of their own inside.
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(verbatim: MessagesFormat.accessibilityText(row, time: time)))
     }
 
     /// The subject over the body. The body's web and e-mail addresses are links, and its menu copies
     /// the message's text or a link's address.
-    private var textBubble: some View {
+    private func textBubble(time: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             if !message.subject.isEmpty {
                 Text(message.subject)
@@ -136,7 +287,8 @@ private struct MessagesBubbleRow: View {
                     color: outgoing ? .white : .labelColor,
                     linkColor: outgoing ? .white : .linkColor,
                     selectionColor: outgoing ? NSColor.white.withAlphaComponent(0.3) : nil,
-                    copyText: MessagesFormat.copyText(of: message)
+                    copyText: MessagesFormat.copyText(of: message),
+                    toolTip: time
                 )
             }
         }

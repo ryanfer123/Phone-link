@@ -67,6 +67,7 @@ public final class CallsModel {
     @ObservationIgnored private var syncWaitTask: Task<Void, Never>?
     @ObservationIgnored private var generations = CallsGenerations()
     @ObservationIgnored private var viewShown = false
+    @ObservationIgnored private var windowFocused = false
 
     private let api: any CallingApiProtocol
     private let navigator: AppNavigator
@@ -226,7 +227,7 @@ public final class CallsModel {
         navigator.showContact(id)
     }
 
-    /// The section is on screen: the missed calls stored so far stop counting in the badge.
+    /// The section is on screen: while the user looks at it, missed calls stop counting in the badge.
     public func viewAppeared() {
         viewShown = true
         markSeen()
@@ -234,6 +235,13 @@ public final class CallsModel {
 
     public func viewDisappeared() {
         viewShown = false
+    }
+
+    /// The section's window became active (`true`) or stopped being active. An inactive window is not
+    /// being looked at; closing one does not always tell its views that they left the screen.
+    public func setWindowFocused(_ focused: Bool) {
+        windowFocused = focused
+        markSeen()
     }
 
     // MARK: - Engine events and loading
@@ -289,6 +297,7 @@ public final class CallsModel {
                     postNotificationHelp = nil
                 }
                 waitForUpToDate()
+                markSeen()
 
                 // The history is empty while the prompt stands in for it.
                 if accessChanged {
@@ -335,6 +344,7 @@ public final class CallsModel {
                 if loaded.isEmpty && state?.access == .granted {
                     refreshIfEmpty()
                 }
+                markSeen()
             case let .failure(error):
                 record(error, "call history not read")
             }
@@ -361,10 +371,14 @@ public final class CallsModel {
         }
     }
 
+    /// Marks the missed calls stored so far as seen while the user looks at the section. The engine's
+    /// state change brings the badge up to date; the count is cleared here too, so the reads until then
+    /// do not mark them again.
     private func markSeen() {
-        guard viewShown, state?.access == .granted else { return }
+        guard viewShown, windowFocused, let state, state.access == .granted, state.unseenMissed > 0 else { return }
         do {
             try api.markSeen()
+            self.state?.unseenMissed = 0
         } catch {
             record(error, "missed calls not marked seen")
         }

@@ -344,7 +344,7 @@ import PhoneLinkEngine
             ring: RingControlState(shown: .off, enabled: true, canStop: true)
         ))
         #expect(model.doNotDisturbTile == PhoneControlTile(.doNotDisturb, "Do Not Disturb", state: "On", symbol: "moon.fill", isOn: true))
-        #expect(model.ringerTile == PhoneControlTile(.ringer, "Ringer", state: "Vibrate", symbol: "iphone.radiowaves.left.and.right"))
+        #expect(model.ringerTile == PhoneControlTile(.ringer, "Ringer", state: "Vibrate", symbol: "iphone.radiowaves.left.and.right", help: "Click to switch to Silent"))
         #expect(model.findPhoneTile == PhoneControlTile(.findPhone, "Find Phone", symbol: "bell.and.waves.left.and.right"))
 
         start(makeStatus(
@@ -355,6 +355,20 @@ import PhoneLinkEngine
         #expect(model.doNotDisturbTile == PhoneControlTile(.doNotDisturb, "Do Not Disturb", state: "Turning Off…", symbol: "moon.fill", isBusy: true, isEnabled: false))
         #expect(model.ringerTile == PhoneControlTile(.ringer, "Ringer", state: "Switching…", symbol: "bell.slash", isBusy: true, isEnabled: false))
         #expect(model.findPhoneTile == PhoneControlTile(.findPhone, "Find Phone", state: "Ringing · 23 s", symbol: "bell.and.waves.left.and.right.fill", isOn: true))
+    }
+
+    @Test(arguments: [(Int32(2), "Click to switch to Vibrate"), (1, "Click to switch to Silent"), (0, "Click to switch to Sound"), (7, "Click to switch to Sound")])
+    func theRingerTileSaysWhatAClickDoes(mode: Int32, help: String) {
+        start(makeStatus(ringer: RingerControlState(shown: .mode(mode: mode), enabled: true)))
+        #expect(model.ringerTile?.help == help)
+        start(makeStatus(ringer: RingerControlState(shown: .mode(mode: mode), enabled: false)))
+        #expect(model.ringerTile?.help == nil, "a click does nothing")
+    }
+
+    @Test func aTileThatCannotBeUsedGivesTheReason() {
+        start(makeStatus(ringer: RingerControlState(shown: .mode(mode: 1), enabled: true)))
+        #expect(model.ringerTile?.unavailable(because: "Offline")
+            == PhoneControlTile(.ringer, "Ringer", symbol: "iphone.radiowaves.left.and.right", isEnabled: false, help: "Offline"))
     }
 
     @Test func tilesShowNoStateWhileThePhoneIsNotLive() {

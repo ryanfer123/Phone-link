@@ -28,6 +28,10 @@ public enum MessagesComposerTarget: Hashable, Sendable {
     case conversation(Int64)
     case newMessage
     case recipients([String])
+
+    var isConversation: Bool {
+        if case .conversation = self { true } else { false }
+    }
 }
 
 /// Messages sent from this Mac to the same people before the phone created a conversation for them
@@ -166,13 +170,20 @@ public struct MessagesMessageKey: Hashable, Sendable {
 /// One message of a transcript with what the transcript shows around it.
 public struct MessagesTranscriptRow: Identifiable, Equatable, Sendable {
     public let message: Message
-    /// The day and time above it: before the first message and after a gap of over an hour.
+    /// The day and time above it: before the first message, after a gap of over an hour and on a new day.
     public let separator: String?
     /// In a group, the sender's name above a received message that starts a run of theirs.
     public let sender: String?
+    /// Who wrote it: "You", or the sender's name.
+    public let author: String
 
     public var id: MessagesMessageKey {
         MessagesMessageKey(kind: message.kind, id: message.id)
+    }
+
+    /// A message sent from this Mac that the phone could not deliver.
+    var hasFailed: Bool {
+        if case .failed = message.sendState { true } else { false }
     }
 }
 

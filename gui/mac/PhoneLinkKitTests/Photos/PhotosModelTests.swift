@@ -249,6 +249,50 @@ import UniformTypeIdentifiers
         #expect(rig.model.focus == 3)
     }
 
+    @Test func shiftWithAnArrowKeyGrowsAndShrinksTheRangeFromOneAnchor() {
+        let rig = PhotosRig()
+        defer { rig.removeFiles() }
+        rig.api.update { $0.gallery = (1 ... 5).map { photo($0) } }
+        rig.hub.postStarted()
+
+        rig.model.select(2)
+        rig.model.extendSelection(by: 1)
+        rig.model.extendSelection(by: 1)
+        #expect(rig.model.selection == [2, 3, 4] && rig.model.focus == 4)
+        rig.model.extendSelection(by: -1)
+        #expect(rig.model.selection == [2, 3] && rig.model.focus == 3)
+
+        // Through the anchor to its other side, up to the first photo and no further.
+        rig.model.extendSelection(by: -2)
+        #expect(rig.model.selection == [1, 2])
+        rig.model.extendSelection(by: -1)
+        #expect(rig.model.selection == [1, 2] && rig.model.focus == 1)
+        rig.model.extendSelection(by: 4)
+        rig.model.extendSelection(by: 1)
+        rig.model.extendSelection(by: 3)
+        #expect(rig.model.selection == [2, 3, 4, 5] && rig.model.focus == 5)
+
+        // Escape.
+        rig.model.select(nil)
+        #expect(rig.model.selection.isEmpty && rig.model.focus == nil)
+        rig.model.extendSelection(by: 1)
+        #expect(rig.model.selection.count == 1, "with nothing selected it starts as an arrow key does")
+    }
+
+    @Test func aPhotoWithoutADateShowsNone() {
+        var item = photo(1)
+        item.takenMs = 0
+        #expect(item.takenDate == nil)
+        #expect(item.details == "Photo1.jpg")
+        item.takenMs = 1_700_000_000_000
+        #expect(item.takenDate == Date(timeIntervalSince1970: 1_700_000_000))
+        #expect(item.details.hasPrefix("Photo1.jpg · ") && item.details.contains("2023"))
+
+        let file = URL(filePath: "/tmp/x.jpg")
+        #expect(DrivePhoto(url: file, date: Date(timeIntervalSince1970: 0)).title == "No Date")
+        #expect(DrivePhoto(url: file, date: Date(timeIntervalSince1970: 1_700_000_000)).title.contains("2023"))
+    }
+
     @Test func aShiftClickWithoutAnAnchorSelectsThePhotoAlone() {
         let rig = PhotosRig()
         defer { rig.removeFiles() }
@@ -587,7 +631,7 @@ import UniformTypeIdentifiers
         #expect(rig.api.calls.last == .requestDeletePermission)
         #expect(rig.model.prompt == .failure(
             title: "Couldn't Allow Deleting Photos",
-            message: "Your phone denied the request."
+            message: "Your phone denied the request. Allow it on the phone when asked, then try again."
         ))
     }
 
@@ -726,6 +770,83 @@ import UniformTypeIdentifiers
         rig.model.prompt = nil
         await rig.model.save([2], toFolder: folder).value
         #expect(rig.model.prompt == .failure(title: "Couldn't Save the Photo", message: "Your phone didn't respond."))
+    }
+
+    /// Three photos on the phone, and the folder they are saved into.
+    private func savingRig(arriving: [Int64]) throws -> (PhotosRig, URL) {
+        let rig = PhotosRig()
+        rig.api.update {
+            $0.gallery = [photo(1), photo(2), photo(3)]
+            for id in arriving { $0.actionImages[id] = Data("photo \(id)".utf8) }
+        }
+        rig.hub.postStarted()
+        let folder = rig.folder.appendingPathComponent("Saved", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return (rig, folder)
+    }
+
+    @Test func aSaveCountsUpAndASecondOneIsRefusedMeanwhile() async throws {
+        let (rig, folder) = try savingRig(arriving: [1, 2, 3])
+        defer { rig.removeFiles() }
+
+        rig.api.holdActions()
+        let saving = rig.model.save([1, 2, 3], toFolder: folder)
+        #expect(rig.model.saveProgress == PhotosSaveProgress(done: 0, total: 3, isStopping: false))
+        #expect(rig.model.saveProgress?.text == "Saving 1 of 3")
+        await rig.model.save([2, 3], toFolder: folder).value
+        #expect(rig.model.saveProgress?.total == 3, "the second save is refused")
+
+        // One photo at a time: the count is read as each next one is asked for.
+        var counts: [Int] = []
+        for started in 1 ... 3 {
+            #expect(await eventually { rig.api.heldActionCount == 1 })
+            counts.append(try #require(rig.model.saveProgress).done)
+            rig.api.releaseActions()
+            if started < 3 { rig.api.holdActions() }
+        }
+        await saving.value
+        #expect(counts == [0, 1, 2])
+
+        let result = try #require(rig.model.saveResult)
+        #expect(result.files.map(\.lastPathComponent) == ["Photo1.jpg", "Photo2.jpg", "Photo3.jpg"])
+        #expect(result.text == "3 photos saved")
+        #expect(rig.model.saveProgress == nil && rig.model.prompt == nil)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).count == 3)
+        #expect(rig.model.items.allSatisfy { $0.pendingWork == 0 })
+        rig.model.dismissSaveResult()
+        #expect(rig.model.saveResult == nil)
+    }
+
+    @Test func aStoppedSaveFinishesThePhotoUnderWayAndSavesNoOther() async throws {
+        let (rig, folder) = try savingRig(arriving: [1, 2, 3])
+        defer { rig.removeFiles() }
+
+        rig.api.holdActions()
+        let saving = rig.model.save([1, 2, 3], toFolder: folder)
+        #expect(await eventually { rig.api.heldActionCount == 1 })
+        rig.model.cancelSave()
+        #expect(rig.model.saveProgress?.text == "Stopping…")
+        rig.api.releaseActions()
+        await saving.value
+
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == ["Photo1.jpg"])
+        #expect(rig.model.saveResult?.text == "Stopped. 1 of 3 photos saved")
+        #expect(rig.model.saveProgress == nil && rig.model.prompt == nil)
+        #expect(rig.model.items.allSatisfy { $0.pendingWork == 0 })
+    }
+
+    @Test func aPhotoThatFailsInTheMiddleOfASaveDoesNotStopIt() async throws {
+        let (rig, folder) = try savingRig(arriving: [1, 3])
+        defer { rig.removeFiles() }
+
+        await rig.model.save([1, 2, 3], toFolder: folder).value
+        #expect(rig.model.saveResult?.files.map(\.lastPathComponent) == ["Photo1.jpg", "Photo3.jpg"])
+        #expect(rig.model.saveResult?.stopped == false)
+        #expect(rig.model.prompt == .failure(
+            title: "Couldn't Save the Photo",
+            message: "2 of 3 photos were saved. Your phone didn't respond."
+        ))
+        #expect(rig.model.items.allSatisfy { $0.pendingWork == 0 })
     }
 
     @Test func numberedNamesFollowTheFinder() throws {

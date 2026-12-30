@@ -31,7 +31,6 @@ private struct NotificationDetail: View {
     let notification: PhoneNotification
     @Environment(NotificationsModel.self) private var model
     @Environment(ScreenMirroringModel.self) private var mirroring
-    @State private var replyText = ""
     /// Raised to put the insertion point in the reply field.
     @State private var replyFocusRequest = 0
 
@@ -68,6 +67,29 @@ private struct NotificationDetail: View {
             replyFocusRequest += 1
             model.replyFocusRequest = nil
         }
+        .onChange(of: activity) { _, activity in
+            if activity == .replySent {
+                AccessibilityNotification.Announcement(String(localized: "Reply sent")).post()
+            }
+        }
+    }
+
+    private var activity: NotificationActivity? {
+        model.activity(of: notification.key)
+    }
+
+    /// The phone has yet to answer a reply or a dismissal.
+    private var isPending: Bool {
+        model.isPending(notification.key)
+    }
+
+    /// Kept by the model, so selecting another notification leaves it as it is.
+    private var replyText: String {
+        model.replyDraft(for: notification.key)
+    }
+
+    private var canSend: Bool {
+        NotificationsModel.canSend(replyText) && !isPending
     }
 
     /// The app's icon and name over when the notification was posted.
@@ -120,6 +142,7 @@ private struct NotificationDetail: View {
         ForEach(notification.actions, id: \.position) { action in
             Button(action.name) { model.press(action, on: notification) }
         }
+        .disabled(isPending)
         if NotificationsModel.opensInMessages(notification) {
             Button("Open in Messages") { model.openInMessages(notification) }
         }
@@ -130,14 +153,40 @@ private struct NotificationDetail: View {
     }
 
     /// The reply field, the Messages composer's: Return sends, as does its button, and Shift-Return
-    /// starts a new line.
+    /// starts a new line. Under it, how the last reply is doing; its line shows only then.
     private func replyField(placeholder: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            replyComposer(placeholder: placeholder)
+            replyStatus
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .padding(.leading, 12)
+        }
+        .padding(14)
+    }
+
+    @ViewBuilder private var replyStatus: some View {
+        switch activity {
+        case .sendingReply:
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.small)
+                Text("Sending reply…")
+            }
+            .accessibilityElement(children: .combine)
+        case .replySent:
+            Label("Reply sent", systemImage: "checkmark.circle")
+        case .dismissing, nil:
+            EmptyView()
+        }
+    }
+
+    private func replyComposer(placeholder: String) -> some View {
         HStack(alignment: .bottom, spacing: 6) {
             MessagesComposerField(
                 text: replyText,
                 placeholder: placeholder,
                 isEditable: true,
-                onChange: { replyText = $0 },
+                onChange: { model.setReplyDraft($0, for: notification.key) },
                 onSubmit: send,
                 onEscape: nil,
                 onPasteImages: nil,
@@ -150,25 +199,22 @@ private struct NotificationDetail: View {
             .buttonStyle(.borderless)
             .font(.title3)
             .help("Send")
-            .disabled(!NotificationsModel.canSend(replyText))
+            .disabled(!canSend)
             .padding(.bottom, 2)
         }
         .padding(.leading, 10)
         .padding(.trailing, 6)
         .padding(.vertical, 2)
         .modifier(ReplyFieldBackground())
-        .padding(14)
     }
 
     private func send() {
-        guard NotificationsModel.canSend(replyText) else {
+        guard canSend else {
             NSSound.beep()
             return
         }
 
-        if model.sendReply(replyText, to: notification) {
-            replyText = ""
-        }
+        model.sendReply(replyText, to: notification)
     }
 
     /// "Today at 1:32 PM", "Yesterday at 9:05 AM", else the date and the time, in the user's format.
@@ -233,7 +279,34 @@ private struct NotificationCommands: ViewModifier {
         } label: {
             Label("Dismiss", systemImage: "xmark")
         }
-        .help("Dismiss")
+        .help(model.activity(of: notification.key) == .sendingReply ? "Your reply is still being sent" : "Dismiss")
+        // It would drop a reply that has yet to reach the phone.
+        .disabled(model.isPending(notification.key))
+    }
+}
+
+/// A sender's name: as wide as it is, up to `maxWidth`, where its middle is cut and its tooltip has it
+/// whole.
+private struct SenderName: View {
+    let name: String
+    let maxWidth: CGFloat
+
+    var body: some View {
+        // `frame(maxWidth:)` alone would give a short name the full width.
+        ViewThatFits(in: .horizontal) {
+            text.fixedSize()
+            text.help(name)
+        }
+        .frame(maxWidth: maxWidth, alignment: .leading)
+        .fixedSize(horizontal: true, vertical: false)
+    }
+
+    private var text: some View {
+        Text(name)
+            .fontWeight(.semibold)
+            .lineLimit(1)
+            .truncationMode(.middle)
+            .textSelection(.enabled)
     }
 }
 
@@ -244,14 +317,17 @@ private struct NotificationConversation: View {
     /// What a message's Copy takes while nothing in it is selected: the whole notification.
     let copyText: String
 
+    /// A long name must leave room for what its sender wrote.
+    private static let senderWidth: CGFloat = 160
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             ForEach(Array(runs.enumerated()), id: \.offset) { _, run in
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                // From the top: the messages are text views, which give no first baseline to align to,
+                // and the name's font has their line height.
+                HStack(alignment: .top, spacing: 6) {
                     if let sender = run.sender {
-                        Text(sender)
-                            .fontWeight(.semibold)
-                            .textSelection(.enabled)
+                        SenderName(name: sender, maxWidth: Self.senderWidth)
                     }
                     VStack(alignment: .leading, spacing: 2) {
                         ForEach(Array(run.messages.enumerated()), id: \.offset) { _, message in

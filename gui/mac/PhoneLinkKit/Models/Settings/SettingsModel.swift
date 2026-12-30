@@ -199,6 +199,18 @@ public final class SettingsModel {
         notificationsState?.mutedAllUntilMs.map { String(localized: "Paused until \(untilText($0))") }
     }
 
+    /// Ends a mute of the app's banners, which the notification list's menu began.
+    public func unmute(packageName: String) {
+        guard !pendingApps.contains(packageName),
+              let app = notificationApps.first(where: { $0.packageName == packageName })
+        else { return }
+
+        change(failureTitle: String(localized: "Couldn't Unmute \(app.name)")) {
+            try notifications.unmuteApp(packageName: packageName)
+        }
+        reloadApps()
+    }
+
     /// Sets how an app's notifications reach this Mac. Changing whether they are listed asks the
     /// phone, which can take a moment: the pop-up shows the choice and waits meanwhile, then shows
     /// what the engine kept.
@@ -651,7 +663,10 @@ public final class SettingsModel {
 
     /// A change the user made; its failure is presented. Before the engine starts the controls are
     /// disabled, so a `NotStarted` here only means the engine stopped meanwhile.
-    private func change(_ body: () throws -> Void) {
+    private func change(
+        failureTitle: String = String(localized: "Couldn't Change the Setting"),
+        _ body: () throws -> Void
+    ) {
         guard !suspended else { return }
         do {
             try body()
@@ -659,7 +674,7 @@ public final class SettingsModel {
             markUnavailable()
         } catch {
             Self.log.error("setting not changed: \(error: error)")
-            failure = SettingsFailure(title: String(localized: "Couldn't Change the Setting"), message: UserText.describe(error))
+            failure = SettingsFailure(title: failureTitle, message: UserText.describe(error))
         }
     }
 

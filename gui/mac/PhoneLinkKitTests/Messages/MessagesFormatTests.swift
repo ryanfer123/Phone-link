@@ -132,6 +132,132 @@ private func message(
     #expect(single.first?.sender == nil, "one-to-one conversations name nobody")
 }
 
+@Test func aNewDayStartsAStretchHoweverShortTheGap() {
+    let alex = person("+15550101", "Alex Kim")
+    func separators(_ times: [Int64], _ time: MessagesTimeFormatter) -> [Bool] {
+        let messages = times.enumerated().map { message(Int64($0), at: $1, from: alex) }
+        return MessagesTranscript.rows(messages, isGroup: false, time: time).map { $0.separator != nil }
+    }
+
+    #expect(separators([ms(10, 20, 23, 50), ms(10, 21, 0, 10)], formatter) == [true, true])
+    #expect(separators([ms(10, 20, 22, 10), ms(10, 20, 22, 30)], formatter) == [true, false])
+
+    // Where the user is decides what a day is: 23:50 and 00:10 UTC are one morning in Seoul.
+    var seoul = calendar
+    seoul.timeZone = TimeZone(identifier: "Asia/Seoul")!
+    let there = MessagesTimeFormatter(now: { now }, calendar: seoul)
+    #expect(separators([ms(10, 20, 23, 50), ms(10, 21, 0, 10)], there) == [true, false])
+    #expect(separators([ms(10, 20, 14, 50), ms(10, 20, 15, 10)], there) == [true, true])
+}
+
+@Test func everyMessageSaysWhoWroteItAndWhen() {
+    let rows = MessagesTranscript.rows([
+        message(1, at: ms(10, 21, 13, 52), from: person("+15550101", "Alex Kim")),
+        message(2, at: ms(10, 21, 13, 53), incoming: false, from: person("+15550199")),
+        message(3, at: ms(10, 21, 13, 54), from: person("+15550123")),
+    ], isGroup: false, time: formatter)
+
+    #expect(rows.map(\.author) == ["Alex Kim", "You", "+15550123"])
+    for (row, minute) in zip(rows, ["1:52", "1:53", "1:54"]) {
+        let time = formatter.fullTime(ms: row.message.timestampMs)
+        #expect(time.contains("Oct 21, 2026"))
+        #expect(time.contains(minute))
+    }
+}
+
+@Test func voiceOverReadsAWholeMessageAtOnce() {
+    let alex = person("+15550101", "Alex Kim")
+    func spoken(_ message: Message) -> String {
+        MessagesFormat.accessibilityText(rows([message])[0], time: "9:00")
+    }
+    #expect(spoken(message(1, at: ms(10, 21, 9), from: alex, body: "See you at 7")) == "Alex Kim, See you at 7, 9:00")
+    #expect(spoken(message(1, at: ms(10, 21, 9), incoming: false, from: alex, body: "Hi", kind: .pendingSend, sendState: .failed(reason: .noService)))
+        == "You, Hi, 9:00, Not Delivered · No service")
+    let part = MessagePart(part: .mmsPart(id: 1), contentType: "image/jpeg", name: "", size: 4, state: .image, hasBytes: true)
+    #expect(spoken(message(1, at: ms(10, 21, 9), from: alex, body: "", parts: [part])) == "Alex Kim, Attachment, 9:00")
+}
+
+private func rows(_ messages: [Message]) -> [MessagesTranscriptRow] {
+    MessagesTranscript.rows(messages, isGroup: false, time: formatter)
+}
+
+@Test(arguments: [
+    // At the bottom, just sent, just opened.
+    (true, false, false, MessagesTranscriptMove.follow),
+    (true, true, false, .follow),
+    (false, true, false, .follow),
+    (false, false, false, .offer),
+    (true, false, true, .jump),
+    (true, true, true, .jump),
+    (false, true, true, .jump),
+    (false, false, true, .jump),
+])
+func theTranscriptMovesOnlyForWhoIsAtItsEnd(_ atBottom: Bool, _ outgoing: Bool, _ first: Bool, _ move: MessagesTranscriptMove) {
+    #expect(MessagesTranscriptMove(isAtBottom: atBottom, newestIsOutgoing: outgoing, isFirstLoad: first) == move)
+}
+
+@Test func onlyWhatIsNewerMovesTheTranscript() {
+    let alex = person("+15550101", "Alex Kim")
+    let received = message(1, at: ms(10, 21, 9), from: alex)
+    let sending = message(1, at: ms(10, 21, 9, 5), incoming: false, from: alex, kind: .pendingSend, sendState: .sending)
+    let failed = message(1, at: ms(10, 21, 9, 5), incoming: false, from: alex, kind: .pendingSend, sendState: .failed(reason: .noService))
+    let confirmed = message(2, at: ms(10, 21, 9, 5), incoming: false, from: alex)
+    let reply = message(3, at: ms(10, 21, 9, 6), from: alex)
+    func move(_ old: [Message], _ new: [Message], _ atBottom: Bool = false) -> MessagesTranscriptMove? {
+        MessagesTranscriptMove(from: rows(old), to: rows(new), isAtBottom: atBottom)
+    }
+
+    #expect(move([], [received]) == .jump)
+    #expect(move([received], []) == nil)
+    #expect(move([received], [received, sending]) == .follow, "the user just sent it")
+    #expect(move([received, sending], [received, failed]) == nil)
+    #expect(move([received, sending], [received, confirmed]) == nil, "the phone's confirmation is no news")
+    #expect(move([received, sending], [received, confirmed], true) == .follow)
+    #expect(move([received], [received, reply]) == .offer)
+    #expect(move([received], [received, reply], true) == .follow)
+    #expect(move([received, failed], [received, reply, failed]) == .offer, "sends not delivered are listed last")
+    #expect(move([received, reply], [received]) == nil, "one deleted on the phone")
+    let older = message(9, at: ms(10, 20, 9), from: alex)
+    #expect(move([received], [older, received]) == nil, "older ones were loaded")
+    // Also when none of those shown was received.
+    #expect(move([confirmed], [older, confirmed]) == nil)
+    #expect(move([confirmed, sending], [older, confirmed, sending]) == nil)
+    #expect(move([confirmed], [older, confirmed, reply]) == .offer)
+    #expect(move([sending], [reply, sending]) == .offer, "nothing synced was shown to compare with")
+}
+
+@Test func aSendIsAnnouncedWhenItFails() {
+    let alex = person("+15550101", "Alex Kim")
+    let received = message(1, at: ms(10, 21, 9), from: alex)
+    func send(_ state: MessageSendState) -> Message {
+        message(1, at: ms(10, 21, 9, 5), incoming: false, from: alex, kind: .pendingSend, sendState: state)
+    }
+    let failed = send(.failed(reason: .noService))
+    func announced(_ old: [Message], _ new: [Message]) -> [MessagesMessageKey] {
+        MessagesTranscript.newlyFailed(from: rows(old), to: rows(new)).map(\.id)
+    }
+
+    let key = MessagesMessageKey(kind: .pendingSend, id: 1)
+    #expect(announced([received, send(.sending)], [received, failed]) == [key])
+    #expect(announced([received], [received, failed]) == [key], "it failed before it was seen being sent")
+    #expect(announced([received, failed], [received, failed]).isEmpty, "said once")
+    #expect(announced([], [received, failed]).isEmpty, "it had failed when the conversation opened")
+}
+
+@Test func suggestionsStartWithTheNamesThatStartWithWhatIsTyped() {
+    func ranked(_ names: [String], _ query: String) -> [String] {
+        let found = names.enumerated().map {
+            ContactSuggestion(contactId: Int64($0), name: $1, number: "+1555010\($0)", kind: .mobile, label: "", hasThumbnail: false)
+        }
+        return MessagesSuggestions.ranked(found, query: query).map(\.name)
+    }
+
+    #expect(ranked(["Lena Hoffmann", "Leo Martin", "Mateo Cruz", "Maya Chen", "Omar Haddad"], "ma")
+        == ["Mateo Cruz", "Maya Chen", "Leo Martin", "Lena Hoffmann", "Omar Haddad"])
+    #expect(ranked(["Amélie Roy", "Zoë Élan"], "el") == ["Zoë Élan", "Amélie Roy"], "accents do not count")
+    #expect(ranked(["Anna-Maria", "Emma"], "ma") == ["Anna-Maria", "Emma"], "a hyphen parts words")
+}
+
 // MARK: - Texts
 
 @Test func previewsShowTheLatestMessage() {

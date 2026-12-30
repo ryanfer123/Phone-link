@@ -27,7 +27,6 @@ struct ConversationListColumn: View {
                         Label("New Message", systemImage: "square.and.pencil")
                     }
                     .help("New Message")
-                    .keyboardShortcut("n")
                     .disabled(model.isGated)
                 }
             }
@@ -105,26 +104,39 @@ struct ConversationListColumn: View {
                 .tag(MessagesListItem.unsent(group.id))
             }
             ForEach(conversations, id: \.threadId) { conversation in
-                MessagesConversationRow(conversation: conversation, time: model.time.listTime(ms: conversation.latestMs))
-                    .tag(MessagesListItem.conversation(conversation.threadId))
-                    .contextMenu { contextMenu(for: conversation) }
+                row(conversation)
             }
             if !hidden.isEmpty {
                 // Expanded while the search lists hidden conversations too.
                 Section("Hidden", isExpanded: Binding(get: { showsHidden || searching }, set: { showsHidden = $0 })) {
                     ForEach(hidden, id: \.threadId) { conversation in
-                        MessagesConversationRow(conversation: conversation, time: model.time.listTime(ms: conversation.latestMs))
-                            .tag(MessagesListItem.conversation(conversation.threadId))
-                            .contextMenu { contextMenu(for: conversation) }
+                        row(conversation)
                     }
                 }
             }
         }
         .overlay {
             if searching && unsent.isEmpty && conversations.isEmpty && hidden.isEmpty && !model.showsNewMessageRow {
-                ContentUnavailableView.search(text: model.searchText)
+                ContentUnavailableView {
+                    Label("No Results for “\(model.searchText)”", systemImage: "magnifyingglass")
+                } description: {
+                    Text("Only names, numbers and the latest message of each conversation are searched.")
+                }
             }
         }
+    }
+
+    private func row(_ conversation: Conversation) -> some View {
+        MessagesConversationRow(
+            conversation: conversation,
+            time: model.time.listTime(ms: conversation.latestMs),
+            isSelected: model.selection == conversation.threadId,
+            // The shown conversation's draft is in its composer.
+            draft: model.selection == conversation.threadId ? nil : model.draftText(for: conversation.threadId),
+            failure: model.deliveryFailure(in: conversation)
+        )
+        .tag(MessagesListItem.conversation(conversation.threadId))
+        .contextMenu { contextMenu(for: conversation) }
     }
 
     @ViewBuilder
@@ -159,30 +171,49 @@ struct ConversationListColumn: View {
     }
 }
 
-/// One conversation of the list: who, the latest message and when, unread and muted marks.
+/// One conversation of the list: who, the latest message or the unfinished one and when, and the mark of
+/// a message not delivered, else of unread ones, and of muted alerts.
 private struct MessagesConversationRow: View {
     let conversation: Conversation
     let time: String
-    /// A selected row in a key window is drawn on the accent color: the unread dot turns white there.
-    @Environment(\.backgroundProminence) private var prominence
+    /// A selected row may be drawn on the accent color. Its marks take the text's color, which turns
+    /// white there; the environment's `backgroundProminence` does not say so on every macOS.
+    let isSelected: Bool
+    let draft: String?
+    let failure: SendFailure?
 
     var body: some View {
         HStack(spacing: 8) {
-            Circle()
-                .fill(prominence == .increased ? AnyShapeStyle(.primary) : AnyShapeStyle(.tint))
+            mark
                 .frame(width: 8, height: 8)
-                .opacity(conversation.unread > 0 ? 1 : 0)
             MessagesAvatar(conversation: conversation, size: 36)
             MessagesRowText(
                 title: MessagesFormat.title(conversation),
                 time: time,
-                preview: MessagesFormat.preview(conversation),
+                preview: draft.map(MessagesFormat.draftPreview) ?? MessagesFormat.preview(conversation),
                 muted: conversation.muted
             )
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
         .accessibilityValue(conversation.unread > 0 ? Text("Unread") : Text(verbatim: ""))
+    }
+
+    @ViewBuilder
+    private var mark: some View {
+        if let failure {
+            Image(systemName: "exclamationmark.circle.fill")
+                .font(.system(size: 13))
+                .foregroundStyle(isSelected ? AnyShapeStyle(.primary) : AnyShapeStyle(.red))
+                // Wider than the dot's place, which keeps the avatars in line.
+                .fixedSize()
+                .accessibilityLabel(MessagesFormat.notDelivered(failure))
+                .help(MessagesFormat.notDelivered(failure))
+        } else {
+            Circle()
+                .fill(isSelected ? AnyShapeStyle(.primary) : AnyShapeStyle(.tint))
+                .opacity(conversation.unread > 0 ? 1 : 0)
+        }
     }
 }
 

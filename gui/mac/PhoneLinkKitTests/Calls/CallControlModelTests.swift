@@ -119,6 +119,10 @@ private final class World {
     let ringer = FakeRinger()
     let defaults: UserDefaults
     let sent = Box<[(String, String)]>([])
+    let sendResult = Box(Result<SendResult, any Error>.success(SendResult(sendId: 1, state: .sent, outcome: .success)))
+    /// The failures the app was asked to show, and whether the views show their own.
+    var presented: [SettingsFailure] = []
+    var onScreen = true
     var model: CallControlModel!
     var popup: [Bool] = []
     var window: [Bool] = []
@@ -129,9 +133,13 @@ private final class World {
         defaults.removePersistentDomain(forName: suite)
 
         let sent = sent
+        let sendResult = sendResult
         model = CallControlModel(
             api: api,
-            sendText: { number, text in sent.with { $0.append((number, text)) } },
+            sendText: { number, text in
+                sent.with { $0.append((number, text)) }
+                return try sendResult.with { try $0.get() }
+            },
             hub: hub,
             navigator: navigator,
             ringer: ringer,
@@ -142,6 +150,8 @@ private final class World {
         model.presentPopup = { [unowned self] in popup.append($0) }
         model.presentCallWindow = { [unowned self] in window.append($0) }
         model.canMessage = { true }
+        model.isOnScreen = { [unowned self] _ in onScreen }
+        model.presentFailure = { [unowned self] in presented.append($0) }
         hub.postStarted()
     }
 
@@ -213,6 +223,59 @@ struct CallControlModelTests {
         #expect(world.api.data.with { $0.operations } == ["decline 3"])
         #expect(world.sent.with { $0.map(\.0) } == ["+15550100"])
         #expect(world.sent.with { $0.map(\.1) } == [CallControlModel.cannedReplies[0]])
+        #expect(world.model.alert == nil && world.presented.isEmpty, "it went well")
+    }
+
+    @Test func aReplyThatWasNotSentSaysToWhom() async throws {
+        let world = World()
+        world.onScreen = false
+        world.calls([activeCall(3, .incoming), activeCall(4, .incoming, number: "+15550199", name: "")])
+
+        world.sendResult.with { $0 = .success(SendResult(sendId: 1, state: .failed(reason: .noService), outcome: .failure)) }
+        await world.model.reply(to: activeCall(3, .incoming), with: "Later")
+        let first = try #require(world.presented.first)
+        #expect(first.title == "Message Not Sent")
+        #expect(first.message == "Your message to Ada was not sent.\nNo service")
+        #expect(world.model.alert == nil, "nothing is left to show again later")
+
+        // The phone gave no reason: the request's outcome says why; a caller without a name has a number.
+        world.sendResult.with { $0 = .success(SendResult(sendId: 2, state: .failed(reason: .unknown), outcome: .timedOut)) }
+        await world.model.reply(to: activeCall(4, .incoming, number: "+15550199", name: ""), with: "Later")
+        #expect(world.presented.last?.message == "Your message to +15550199 was not sent.\nYour phone didn't respond.")
+
+        // The engine held it back: the caller got nothing, though the outcome is "canceled".
+        world.sendResult.with { $0 = .success(SendResult(sendId: 3, state: .failed(reason: .unknown), outcome: .canceled)) }
+        await world.model.reply(to: activeCall(3, .incoming), with: "Later")
+        #expect(world.presented.count == 3)
+
+        world.sendResult.with { $0 = .failure(FeatureApiError.NoPhone) }
+        await world.model.reply(to: activeCall(3, .incoming), with: "Later")
+        #expect(world.presented.count == 4)
+
+        world.sendResult.with { $0 = .failure(CancellationError()) }
+        await world.model.reply(to: activeCall(3, .incoming), with: "Later")
+        #expect(world.presented.count == 4)
+
+        // Where a view shows failures, it shows this one.
+        world.onScreen = true
+        world.sendResult.with { $0 = .failure(FeatureApiError.NoPhone) }
+        await world.model.reply(to: activeCall(3, .incoming), with: "Later")
+        #expect(world.presented.count == 4)
+        #expect(world.model.alert?.message.hasPrefix("Your message to Ada was not sent.") == true)
+    }
+
+    @Test func aRefusedDialIsShownByTheAppWhenCallsIsNotOnScreen() async {
+        let world = World()
+        world.model.setEnabled(true)
+        world.onScreen = false
+        world.api.data.with { $0.dialFailure = .airplaneMode }
+
+        await world.model.dial("5550101")
+
+        #expect(world.presented.map(\.title) == ["Call Not Placed"])
+        #expect(world.presented.first?.message.hasPrefix("Your phone is in Airplane Mode.") == true)
+        #expect(world.model.dialNotice == nil, "it does not show again when Calls opens")
+        #expect(world.model.alert == nil)
     }
 
     @Test func aPrivateNumberGetsNoReply() {
@@ -231,6 +294,7 @@ struct CallControlModelTests {
         #expect(world.model.dialNotice?.title == "Call Not Placed")
         #expect(world.model.dialNotice?.message.hasPrefix("Your phone isn't connected to a mobile network.") == true)
         #expect(world.model.dialNotice?.action == .dismiss)
+        #expect(world.presented.isEmpty)
         await world.model.act(on: world.model.dialNotice!)
         #expect(world.model.dialNotice == nil)
     }

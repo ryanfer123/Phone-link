@@ -5,12 +5,14 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// The gallery: square thumbnails, cropped to fill, in the order the engine lists them. A click
-/// selects one photo, Command-click adds or removes one, Shift-click selects a range and Command-A
-/// selects all, as in the Finder; double-click or Space opens Quick Look on the last photo clicked.
+/// selects one photo, Command-click adds or removes one, Shift-click or Shift with an arrow key selects
+/// a range, Command-A selects all, and Escape or a click beside the photos clears the selection, as in
+/// the Finder; double-click or Space opens Quick Look on the last photo clicked.
 /// The toolbar's Save, Share and Delete and the Edit menu act on the selection, the context menu on
 /// the selection when its photo is part of it, and a photo drags out as a file.
 struct PhotosGrid: View {
     @Environment(PhotosModel.self) private var model
+    @Environment(DrivePhotoSync.self) private var sync
     @State private var keyboard = PhotosGridKeyboard()
 
     var body: some View {
@@ -30,6 +32,14 @@ struct PhotosGrid: View {
                                 cell(item)
                             }
                         }
+                    }
+                    // Down to the window's end, so a click below the last photo is beside the photos too.
+                    .frame(minHeight: geometry.size.height, alignment: .top)
+                    .background {
+                        Color.clear
+                            .contentShape(Rectangle())
+                            .onTapGesture(perform: clickBeside)
+                            .accessibilityHidden(true)
                     }
                 }
                 .background {
@@ -72,14 +82,16 @@ struct PhotosGrid: View {
             Button(model.selection.count > 1 ? "Save \(model.selection.count) Photos…" : "Save Photo…") {
                 PhotosFilePanels.save(model.selectedIDs, model: model, window: keyboard.window)
             }
-            .disabled(model.selection.isEmpty)
+            // Several photos are saved one save at a time.
+            .disabled(model.selection.isEmpty || (model.selection.count > 1 && model.saveProgress != nil))
             Button("Save All Photos…") {
                 PhotosFilePanels.saveToFolder(model.items.map(\.id), model: model, window: keyboard.window)
             }
+            .disabled(model.saveProgress != nil)
         } label: {
             Label("Save", systemImage: "square.and.arrow.down")
         } primaryAction: {
-            if model.selection.isEmpty {
+            if model.selection.isEmpty || (model.selection.count > 1 && model.saveProgress != nil) {
                 NSSound.beep()
             } else {
                 PhotosFilePanels.save(model.selectedIDs, model: model, window: keyboard.window)
@@ -105,6 +117,14 @@ struct PhotosGrid: View {
         }
     }
 
+    /// A click on no photo clears the selection; with Command or Shift, which add to it, it is a miss.
+    private func clickBeside() {
+        keyboard.focus()
+        if NSEvent.modifierFlags.isDisjoint(with: [.command, .shift, .control]) {
+            model.select(nil)
+        }
+    }
+
     private func cell(_ item: PhotosGridItem) -> some View {
         PhotosGridCell(item: item, selected: model.selection.contains(item.id))
             .id(item.id)
@@ -126,10 +146,16 @@ struct PhotosGrid: View {
                 click(item.id)
             })
             .contextMenu {
-                PhotosContextMenu(item: item, model: model, keyboard: keyboard)
+                PhotosContextMenu(item: item, model: model, sync: sync, keyboard: keyboard)
             }
             .onDrag { dragProvider(item) }
+            .help(item.photo.details)
+            // The label says it already; a tooltip is read as well.
+            .accessibilityHint("")
             .accessibilityAction { model.openViewer(item.id) }
+            .accessibilityAction(named: Text(model.selection.contains(item.id) ? "Deselect" : "Select")) {
+                model.toggleSelection(item.id)
+            }
     }
 
     /// The photo as a file promise: its full image is fetched as the drag starts and written when
@@ -213,7 +239,7 @@ struct PhotosGridCell: View {
             .animation(reduce ? nil : .default, value: item.photo.deleteState)
             .contentShape(Rectangle())
             .accessibilityElement()
-            .accessibilityLabel(item.photo.name)
+            .accessibilityLabel(item.photo.details)
             .accessibilityAddTraits(selected ? [.isImage, .isSelected] : .isImage)
     }
 
@@ -232,6 +258,7 @@ struct PhotosGridCell: View {
 struct PhotosContextMenu: View {
     let item: PhotosGridItem
     let model: PhotosModel
+    let sync: DrivePhotoSync
     let keyboard: PhotosGridKeyboard
 
     var body: some View {
@@ -256,7 +283,13 @@ struct PhotosContextMenu: View {
             Button("Save \(targets.count) Photos…") {
                 PhotosFilePanels.saveToFolder(targets, model: model, window: keyboard.window)
             }
+            .disabled(model.saveProgress != nil)
         }
+        Button("Add to Drive") {
+            model.dismissSaveResult()
+            sync.add(model.items.filter { targets.contains($0.id) })
+        }
+            .disabled(!sync.canAdd)
         Button("Share…") { PhotosFilePanels.share(targets, model: model, anchor: .pointer(in: keyboard.window)) }
         if !deletable.isEmpty {
             Divider()

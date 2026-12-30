@@ -103,7 +103,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.controller = controller
         notifications = NotificationsModel(api: controller.notifications, hub: hub, navigator: navigator)
         deviceStatus = DeviceStatusModel(api: controller.deviceStatus, hub: hub)
-        messages = MessagesModel(api: controller.messaging, contacts: controller.contacts, hub: hub, navigator: navigator)
+        messages = MessagesModel(
+            api: controller.messaging, contacts: controller.contacts, hub: hub, navigator: navigator,
+            phoneID: { controller.phone?.id }
+        )
         contacts = ContactsModel(api: controller.contacts, hub: hub, navigator: navigator)
         calls = CallsModel(api: controller.calling, hub: hub, navigator: navigator)
         callControl = CallControlModel(
@@ -203,6 +206,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         callControl.presentPopup = { [weak self] shown in self?.showIncomingCallPanel(shown) }
         callControl.presentCallWindow = { [weak self] shown in self?.showCallWindow(shown) }
         callControl.canMessage = { [weak self] in self?.messages.isGated == false }
+        callControl.isOnScreen = { [weak self] place in self?.showsCallFailure(place) ?? false }
+        callControl.presentFailure = { [weak self] failure in
+            // From the run loop, not from the model's task: while a task shows the alert, no other
+            // main-actor task runs, and a new call would neither ring nor show.
+            RunLoop.main.perform {
+                MainActor.assumeIsolated { self?.showFailure(failure) }
+            }
+        }
         hotspot.present = { [weak self] outcome in self?.showHotspotOutcome(outcome) }
         edges.hotspotWifi.onNetworkChanged = { [weak self] in self?.hotspot.reload() }
 
@@ -288,6 +299,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         alert.informativeText = failure.message
         alert.addButton(withTitle: String(localized: "OK"))
         alert.runModal()
+    }
+
+    /// The user sees the view that shows a call-control failure: the call window while a call is under
+    /// way, else the Calls section.
+    private func showsCallFailure(_ place: CallFailurePlace) -> Bool {
+        if place == .alert, callControl.primaryCall != nil {
+            return isSeen(callWindow)
+        }
+        return navigator.section == .calls && isSeen(mainWindow)
+    }
+
+    /// `window` is open and not wholly behind others or on another desktop.
+    private func isSeen(_ window: NSWindow?) -> Bool {
+        guard let window else { return false }
+        return window.isVisible && window.occlusionState.contains(.visible)
     }
 
     /// An instant hotspot result, in an alert; one that carries the network offers to copy its password.
@@ -706,11 +732,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The Dock icon's badge (`DockBadge`), set now and again whenever a count it is made of changes.
     private func showDockBadge() {
         let label = withObservationTracking {
-            DockBadge.label(DockBadge.Sections(
-                messages: messages.showsConversations ? messages.unreadCount : nil,
-                calls: calls.showsHistory ? calls.badgeCount : nil,
-                notifications: notifications.content == .list ? notifications.notifications.map(\.openTarget) : []
-            ))
+            DockBadge.label(DockBadge.Sections(messages: messages, calls: calls, notifications: notifications))
         } onChange: { [weak self] in
             Task { @MainActor in
                 self?.showDockBadge()

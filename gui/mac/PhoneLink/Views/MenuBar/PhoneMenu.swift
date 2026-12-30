@@ -2,10 +2,10 @@ import AppKit
 import PhoneLinkKit
 import SwiftUI
 
-/// The menu bar extra's menu: the phone's status, its controls in the order of the main window's
-/// phone area, what plays on the phone, and the app's own commands. It is a standard menu (HIG › Menu
-/// bar extras), so its status lines are disabled items, and only the status lines and the controls
-/// carry symbols.
+/// The menu bar extra's menu: the phone's status, what waits in the sections, the phone's controls in
+/// the order of the main window's phone area, what plays on the phone, and the app's own commands. It
+/// is a standard menu (HIG › Menu bar extras), so its status lines are disabled items, and only the
+/// status lines, the waiting sections and the controls carry symbols.
 struct PhoneMenu: View {
     /// Opens Quick Find.
     let quickFind: () -> Void
@@ -62,7 +62,8 @@ struct PhoneMenu: View {
     }
 }
 
-/// The phone's name and connection, its status lines, and its controls.
+/// The phone's name and connection (with Reconnect while it is not live), its status lines, the sections
+/// with something waiting, and its controls.
 ///
 /// The name is a plain disabled item rather than a `Section` header: SwiftUI brackets a menu section
 /// with separators of its own, which would add a line above the menu's first item and a second one
@@ -75,8 +76,20 @@ private struct PhoneStatusItems: View {
     @Environment(FileTransferModel.self) private var files
     @Environment(AppNavigator.self) private var navigator
     @Environment(ScreenMirroringModel.self) private var mirroring
+    @Environment(MessagesModel.self) private var messages
+    @Environment(CallsModel.self) private var calls
+    @Environment(NotificationsModel.self) private var notifications
+
+    private var items: PhoneMenuItems {
+        PhoneMenuItems(
+            sections: DockBadge.Sections(messages: messages, calls: calls, notifications: notifications),
+            live: controller.connected && !controller.allFeaturesDisabled && deviceStatus.summary != nil,
+            reconnecting: controller.reconnecting
+        )
+    }
 
     var body: some View {
+        let items = self.items
         Text(header)
         if !controller.connected, !controller.allFeaturesDisabled, let failure = controller.connectFailure {
             Text(failure)
@@ -86,6 +99,11 @@ private struct PhoneStatusItems: View {
         }
         if controller.needsLinkToWindowsUpdate {
             Text("Update Link to Windows on your phone.")
+        }
+        switch items.connection {
+        case .reconnect: Button("Reconnect") { controller.refresh() }
+        case .connecting: Button("Connecting…") {}.disabled(true)
+        case nil: EmptyView()
         }
         let lines = deviceStatus.lines
         if lines.isEmpty {
@@ -100,6 +118,14 @@ private struct PhoneStatusItems: View {
                     } else {
                         Image(systemName: line.symbol)
                     }
+                }
+            }
+        }
+        if !items.waiting.isEmpty {
+            Divider()
+            ForEach(items.waiting) { waiting in
+                Button { navigator.show(waiting.section) } label: {
+                    Label(waiting.title, systemImage: waiting.section.symbol)
                 }
             }
         }

@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import Observation
 import PhoneLinkEngine
 import Testing
 @testable import PhoneLinkKit
@@ -403,6 +404,7 @@ private final class World {
     let contacts = FakeContacts()
     let hub = EngineEventHub()
     let navigator = AppNavigator()
+    let phone = FakeBox<String?>("phone-1")
     let model: MessagesModel
 
     init(
@@ -417,6 +419,7 @@ private final class World {
         }
 
         let now = testNow
+        let phone = phone
         model = MessagesModel(
             api: messaging,
             contacts: contacts,
@@ -424,7 +427,8 @@ private final class World {
             navigator: navigator,
             time: MessagesTimeFormatter(now: { now }, calendar: utcCalendar),
             reads: reads,
-            timing: timing
+            timing: timing,
+            phoneID: { phone.with { $0 } }
         )
     }
 
@@ -632,6 +636,350 @@ private let unknown = person("1588-0000")
 
     await eventually { !world.model.suggestions.isEmpty }
     #expect(world.contacts.data.with { $0.queries.map(\.query) } == ["ale"], "once, for what was typed last")
+}
+
+@MainActor
+@Test func returnBeforeTheSearchRanNeverAddsSomeoneFoundForAnEarlierText() async {
+    let world = World.started(timing: MessagesTiming(searchDelay: .milliseconds(40), downloadWait: .seconds(30)))
+    world.contacts.data.with {
+        $0.book = [suggestion(1, "Maya Chen", "+1 555-0101"), suggestion(2, "Mateo Cruz", "+1 555-0121")]
+    }
+    world.model.startNewMessage()
+    world.model.setRecipientQuery("ma")
+    await eventually { world.model.suggestions.count == 2 }
+
+    // Maya is still listed first when Return comes: the search for what is typed now runs at once.
+    world.model.setRecipientQuery("mate")
+    #expect(world.model.suggestions.first?.name == "Maya Chen")
+    world.model.submitRecipientQuery()
+    #expect(world.model.recipients.map(\.title) == ["Mateo Cruz"])
+
+    // A name nobody has adds nobody.
+    world.model.setRecipientQuery("ma")
+    await eventually { !world.model.suggestions.isEmpty }
+    world.model.setRecipientQuery("max")
+    world.model.submitRecipientQuery()
+    #expect(world.model.recipients.map(\.title) == ["Mateo Cruz"])
+    #expect(world.model.recipientQuery == "max")
+
+    // A number typed over an old list is taken as it is.
+    world.model.setRecipientQuery("ma")
+    await eventually { !world.model.suggestions.isEmpty }
+    world.model.setRecipientQuery("010-1234-5678")
+    world.model.submitRecipientQuery()
+    #expect(world.model.recipients.map(\.address) == ["+1 555-0121", "010-1234-5678"])
+}
+
+@MainActor
+@Test func typingOnTakesBackAReturnThatStillWaits() {
+    let reads = HeldReads()
+    let world = World(reads: reads)
+    world.contacts.data.with { $0.book = [suggestion(1, "Maya Chen", "+1 555-0101"), suggestion(2, "Omar Haddad", "+1 555-0123")] }
+    world.hub.postStarted()
+    reads.runAll()
+    world.model.startNewMessage()
+    reads.runAll()
+
+    world.model.setRecipientQuery("ma")
+    world.model.submitRecipientQuery()
+    #expect(world.model.recipients.isEmpty, "the suggestions are still being read")
+    world.model.setRecipientQuery("oma")
+    reads.runAll()
+    #expect(world.model.recipients.isEmpty, "more was typed: nobody is added")
+    #expect(world.model.suggestions.map(\.name) == ["Omar Haddad"])
+
+    world.model.setRecipientQuery("may")
+    world.model.submitRecipientQuery()
+    reads.runAll()
+    #expect(world.model.recipients.map(\.title) == ["Maya Chen"], "added once its suggestions arrive")
+}
+
+@MainActor
+@Test func aNumberTypedInFullIsAddedAsTypedUnlessItIsAContactsOwn() {
+    let world = World.started()
+    world.contacts.data.with {
+        $0.book = [suggestion(1, "Ada", "+1 5550 1234 99"), suggestion(2, "Maya Chen", "+15550123")]
+    }
+    world.model.startNewMessage()
+
+    world.model.setRecipientQuery("555012")
+    #expect(world.model.suggestions.map(\.name) == ["Maya Chen"])
+    #expect(world.model.selectedSuggestion == nil, "the row is not what Return adds")
+    world.model.submitRecipientQuery()
+    #expect(world.model.recipients == [MessagesRecipient(address: "555012", name: nil)])
+
+    world.model.setRecipientQuery("15550123")
+    #expect(world.model.selectedSuggestion == 0)
+    world.model.submitRecipientQuery()
+    #expect(world.model.recipients.last == MessagesRecipient(address: "+15550123", name: "Maya Chen"), "the same number keeps its name")
+
+    // A few digits are an address too, but a row chosen with the arrow keys is what was meant.
+    world.model.setRecipientQuery("555")
+    #expect(world.model.selectedSuggestion == nil)
+    #expect(world.model.moveSuggestion(by: 1))
+    #expect(world.model.selectedSuggestion == 0)
+    world.model.submitRecipientQuery()
+    #expect(world.model.recipients.last?.title == "Ada")
+}
+
+@MainActor
+@Test func suggestionsAreRankedAndTheArrowKeysChooseAmongThem() {
+    let world = World.started()
+    let crowd = (10..<30).map { suggestion($0, "Emma \($0)", "+1 555-02\($0)") }
+    world.contacts.data.with {
+        $0.book = crowd + [
+            suggestion(1, "Lena Hoffmann", "+1 555-0118"),
+            suggestion(2, "Leo Martin", "+1 555-0119"),
+            suggestion(3, "Maya Chen", "+1 555-0101"),
+            suggestion(4, "Mateo Cruz", "+1 555-0121"),
+        ]
+    }
+    world.model.startNewMessage()
+    #expect(!world.model.moveSuggestion(by: 1), "no suggestions: the key is the field's")
+
+    world.model.setRecipientQuery("ma")
+    #expect(world.model.suggestions.prefix(3).map(\.name) == ["Maya Chen", "Mateo Cruz", "Leo Martin"])
+    #expect(world.model.suggestions.count == 8)
+    #expect(world.model.selectedSuggestion == 0)
+
+    world.model.moveSuggestion(by: -1)
+    #expect(world.model.selectedSuggestion == 7, "past the first comes the last")
+    world.model.moveSuggestion(by: 1)
+    world.model.moveSuggestion(by: 1)
+    #expect(world.model.selectedSuggestion == 1)
+
+    world.model.setRecipientQuery("mat")
+    #expect(world.model.selectedSuggestion == 0, "other suggestions start at the first")
+
+    world.model.setRecipientQuery("ma")
+    world.model.moveSuggestion(by: 1)
+    world.model.submitRecipientQuery()
+    #expect(world.model.recipients.map(\.title) == ["Mateo Cruz"])
+}
+
+// MARK: - Where the insertion point goes
+
+@MainActor
+@Test func theComposerTakesTheInsertionPointWhenAskedForButNotForAClickInTheList() async {
+    let world = World.started(conversations: [
+        conversation(1, [alex]), conversation(2, [minji]), conversation(3, [unknown], canReply: false),
+    ])
+    let model = world.model
+
+    model.listSelection = .conversation(1)
+    model.selectItem(.conversation(2))
+    #expect(model.composerFocusRequest == nil, "a row was clicked or reached with the arrow keys")
+
+    model.open(1)
+    #expect(model.composerFocusRequest == .conversation(1))
+    #expect(model.composerTakesFocus)
+    model.composerTookFocus()
+    #expect(!model.composerTakesFocus)
+    model.open(1)
+    #expect(model.composerTakesFocus, "also when it is shown already")
+
+    model.selectItem(.conversation(2))
+    #expect(model.composerFocusRequest == nil, "a request does not outlive its conversation")
+
+    model.open(3)
+    #expect(!model.composerTakesFocus, "nothing can be typed there")
+
+    model.write(to: MessagesRecipient(address: "+15550101", name: nil))
+    #expect(model.composerFocusRequest == .conversation(1))
+    model.write(to: MessagesRecipient(address: "+15550300", name: "Bo"))
+    #expect(model.composerFocusRequest == .newMessage, "already addressed")
+
+    model.composerTookFocus()
+    model.selectItem(.conversation(1))
+    model.selectItem(.newMessage)
+    #expect(model.composerFocusRequest == nil)
+
+    model.setDraftText("Hello")
+    await model.send()
+    #expect(model.composerFocusRequest == .recipients(["+15550300"]))
+
+    model.selectItem(.conversation(2))
+    model.addAttachments([MessagesAttachment(name: "notes.pdf", contentType: "application/pdf", data: Data())])
+    #expect(model.composerFocusRequest == nil, "nothing was added")
+    model.addAttachments([image()])
+    #expect(model.composerFocusRequest == .conversation(2))
+
+    model.discardNewMessage()
+    model.startNewMessage()
+    #expect(model.composerFocusRequest == nil, "a new message without recipients starts in its To field")
+    #expect(model.recipientFieldTakesFocus)
+    model.recipientFieldTookFocus()
+
+    // Asked for again while it shows, with the insertion point in the composer or the search field.
+    model.startNewMessage()
+    #expect(model.recipientFieldTakesFocus)
+    model.selectItem(.conversation(2))
+    #expect(!model.recipientFieldTakesFocus, "a request does not outlive the new message")
+    model.write(to: MessagesRecipient(address: "+15550300", name: "Bo"))
+    #expect(!model.recipientFieldTakesFocus && model.composerFocusRequest == .newMessage)
+}
+
+// MARK: - The list's marks
+
+@MainActor
+@Test func aConversationWithAnUndeliveredMessageIsMarkedUntilARetryDeliversIt() async {
+    let world = World.started(conversations: [conversation(1, [alex]), conversation(2, [minji])])
+    let gate = Gate()
+    let failed = message(7, at: 1_000, incoming: false, kind: .pendingSend, sendState: .failed(reason: .noService))
+    let failure = { (thread: Int) in world.model.deliveryFailure(in: world.model.conversations[thread]) }
+    world.messaging.data.with {
+        $0.sendGate = gate
+        $0.sendResult = .success(SendResult(sendId: 7, state: .failed(reason: .noService), outcome: .failure))
+    }
+
+    // It fails while another conversation is shown.
+    world.model.select(1)
+    world.model.setDraftText("Shall I book?")
+    let sending = Task { await world.model.send() }
+    await eventually { world.messaging.data.with { $0.sends.count } == 1 }
+    world.model.select(2)
+    world.messaging.data.with { $0.messages[1] = [failed] }
+    await gate.open()
+    await sending.value
+    #expect(failure(0) == .noService)
+    #expect(failure(1) == nil)
+
+    // Another send's change leaves it marked.
+    world.post(.sendChanged(sendId: 9))
+    #expect(failure(0) == .noService)
+
+    // A retry that fails keeps it, one that succeeds clears it.
+    world.model.select(1)
+    world.messaging.data.with { $0.retryResult = .success(SendResult(sendId: 7, state: .failed(reason: .airplaneMode), outcome: .failure)) }
+    await world.model.retry(7)
+    #expect(failure(0) == .airplaneMode)
+    world.messaging.data.with { $0.retryResult = .success(SendResult(sendId: 7, state: .sent, outcome: .success)) }
+    await world.model.retry(7)
+    #expect(failure(0) == nil)
+}
+
+@MainActor
+@Test func theUndeliveredMarkGoesWithItsMessageAndWithThePhone() async {
+    let world = World.started(conversations: [conversation(1, [alex]), conversation(2, [minji])])
+    let failed = message(7, at: 1_000, incoming: false, kind: .pendingSend, sendState: .failed(reason: .noService))
+    world.messaging.data.with {
+        $0.messages[1] = [failed]
+        $0.sendResult = .success(SendResult(sendId: 7, state: .failed(reason: .noService), outcome: .failure))
+    }
+    world.model.select(1)
+    world.model.setDraftText("Hello")
+    await world.model.send()
+    world.model.select(2)
+    #expect(world.model.deliveryFailure(in: world.model.conversations[0]) == .noService)
+
+    // The phone had sent it after all: its confirmation takes the failed send away.
+    world.messaging.data.with { $0.messages[1] = [message(70, at: 1_000, incoming: false)] }
+    world.post(.sendChanged(sendId: 7))
+    #expect(world.model.deliveryFailure(in: world.model.conversations[0]) == nil)
+
+    // Another phone starts the engine again; its conversations are others.
+    world.messaging.data.with { $0.messages[1] = [failed] }
+    world.model.select(1)
+    world.model.setDraftText("Hello again")
+    await world.model.send()
+    #expect(world.model.deliveryFailure(in: world.model.conversations[0]) != nil)
+    world.hub.postStarted()
+    #expect(world.model.deliveryFailure(in: world.model.conversations[0]) == nil)
+}
+
+@MainActor
+@Test func theListSaysThatAConversationHoldsAnUnfinishedMessage() async {
+    let world = World.started(conversations: [conversation(1, [alex]), conversation(2, [minji])])
+    #expect(world.model.draftText(for: 1) == nil)
+
+    world.model.select(1)
+    world.model.setDraftText("See you\nat 7")
+    #expect(world.model.draftText(for: 1) == "See you at 7")
+    world.model.select(2)
+    #expect(world.model.draftText(for: 1) == "See you at 7", "on one line")
+    #expect(world.model.draftText(for: 2) == nil)
+    world.model.addAttachments([image()])
+
+    world.model.select(1)
+    #expect(world.model.draftText(for: 2) == "Attachment")
+    await world.model.send()
+    #expect(world.model.draftText(for: 1) == nil)
+    world.model.select(2)
+    #expect(world.model.draftText(for: 1) == nil)
+
+    // A send refused while another conversation is shown gives the draft back.
+    let gate = Gate()
+    world.messaging.data.with {
+        $0.sendGate = gate
+        $0.sendResult = .failure(.NoPhone)
+    }
+    world.model.select(1)
+    world.model.setDraftText("Hello")
+    let sending = Task { await world.model.send() }
+    await eventually { world.messaging.data.with { $0.sends.count } == 2 }
+    world.model.select(2)
+    #expect(world.model.draftText(for: 1) == nil)
+    await gate.open()
+    await sending.value
+    #expect(world.model.draftText(for: 1) == "Hello")
+}
+
+@MainActor
+@Test func draftsStayWithThePhoneTheyWereWrittenFor() async {
+    let world = World.started(conversations: [conversation(1, [alex]), conversation(2, [minji])])
+    world.model.select(1)
+    world.model.setDraftText("Hello")
+    world.model.select(2)
+    world.model.setDraftText("Hi")
+
+    // The same phone, started again, or one that could not be read.
+    world.hub.postStarted()
+    world.phone.with { $0 = nil }
+    world.hub.postStarted()
+    #expect(world.model.draftText(for: 1) == "Hello" && world.model.draft.text == "Hi")
+
+    // A send still under way when the phone changes, then refused.
+    let gate = Gate()
+    world.messaging.data.with {
+        $0.sendGate = gate
+        $0.sendResult = .failure(.NoPhone)
+    }
+    let sending = Task { await world.model.send() }
+    await eventually { world.messaging.data.with { $0.sends.count } == 1 }
+
+    // Another phone's conversations have the same ids, and other people.
+    world.phone.with { $0 = "phone-2" }
+    world.hub.postStarted()
+    #expect(world.model.draftText(for: 1) == nil)
+    await gate.open()
+    await sending.value
+    #expect(world.model.draft.isEmpty)
+    #expect(world.model.alert != nil)
+    world.model.select(1)
+    #expect(world.model.draft.isEmpty)
+}
+
+@MainActor
+@Test func typingInAConversationLeavesTheListAsItIs() {
+    let world = World.started(conversations: [conversation(1, [alex]), conversation(2, [minji])])
+    world.model.select(1)
+
+    // What the list reads for its rows, the shown conversation's draft aside.
+    let changed = FakeBox(false)
+    withObservationTracking {
+        _ = world.model.showsNewMessageRow
+        _ = world.model.newMessagePreview
+        _ = world.model.draftText(for: 2)
+        _ = world.model.deliveryFailure(in: world.model.conversations[1])
+    } onChange: {
+        changed.with { $0 = true }
+    }
+    world.model.setDraftText("H")
+    world.model.setDraftText("He")
+    #expect(!changed.with { $0 })
+
+    world.model.select(2)
+    #expect(changed.with { $0 }, "the row says it once the conversation is left")
 }
 
 // MARK: - Sending
@@ -952,7 +1300,7 @@ private let unknown = person("1588-0000")
     await world.model.requestPermission()
 
     #expect(world.model.alert?.title == "Messages Not Allowed")
-    #expect(world.model.alert?.message == "Your phone denied the request.")
+    #expect(world.model.alert?.message == "Your phone denied the request. Allow it on the phone when asked, then try again.")
     #expect(!world.model.isRequestingPermission)
 
     world.model.alert = nil
@@ -1288,7 +1636,7 @@ private let unknown = person("1588-0000")
 
     world.model.setRecipientQuery("alex")
     #expect(world.contacts.data.with { $0.queries.last?.query } == "alex")
-    #expect(world.contacts.data.with { $0.queries.last?.limit } == 8)
+    #expect(world.contacts.data.with { $0.queries.last?.limit } == 50, "more than are shown, so that the best are among them")
     #expect(world.model.suggestions.map(\.contactId) == [7, 8])
     #expect(await world.model.image(of: .contact(7), maxPixels: 56) != nil)
 

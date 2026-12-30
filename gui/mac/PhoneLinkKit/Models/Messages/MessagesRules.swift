@@ -52,6 +52,27 @@ enum MessagesAddress {
     }
 }
 
+enum MessagesSuggestions {
+    /// `found` with the best matches for `query` first: names that start with it, then names with a word
+    /// that does, then the rest (a match inside a word, or in the number); each in the order found.
+    static func ranked(_ found: [ContactSuggestion], query: String) -> [ContactSuggestion] {
+        let ranks = found.map { rank($0.name, query) }
+        return (0...2).flatMap { rank in
+            zip(found, ranks).filter { $0.1 == rank }.map(\.0)
+        }
+    }
+
+    private static func rank(_ name: String, _ query: String) -> Int {
+        if starts(name, with: query) { return 0 }
+        let words = name.split { !$0.isLetter && !$0.isNumber }
+        return words.contains { starts(String($0), with: query) } ? 1 : 2
+    }
+
+    private static func starts(_ text: String, with prefix: String) -> Bool {
+        text.range(of: prefix, options: [.anchored, .caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: .current) != nil
+    }
+}
+
 enum MessagesUnsent {
     /// The messages sent to new recipients, one group per set of recipients (`MessagesAddress.sameRecipients`),
     /// newest group first; each group's messages oldest first, as the engine lists them.
@@ -84,15 +105,23 @@ enum MessagesTextLimit {
     }
 }
 
-enum MessagesTranscript {
+public enum MessagesTranscript {
     /// The transcript of `messages` (oldest first, as the engine lists them): a day and time before the
-    /// first message and after every gap of over an hour, and in a group the sender's name above each
-    /// received message that starts a run of theirs.
+    /// first message, after every gap of over an hour and on every new day, and in a group the sender's
+    /// name above each received message that starts a run of theirs.
     static func rows(_ messages: [Message], isGroup: Bool, time: MessagesTimeFormatter) -> [MessagesTranscriptRow] {
         var rows: [MessagesTranscriptRow] = []
+        rows.reserveCapacity(messages.count)
         var previous: Message?
+        // The day of the message before: asked of the calendar once a day, not for every message, as the
+        // whole conversation is gone through each time it changes.
+        var day: DateInterval?
         for message in messages {
-            let startsBlock = previous.map { message.timestampMs - $0.timestampMs > 3_600_000 } ?? true
+            let date = MessagesTimeFormatter.date(ms: message.timestampMs)
+            let isSameDay = day.map { $0.start <= date && date < $0.end } ?? false
+            if !isSameDay { day = time.calendar.dateInterval(of: .day, for: date) }
+            // A new stretch: over an hour after the message before it, or on another day.
+            let startsBlock = previous.map { message.timestampMs - $0.timestampMs > 3_600_000 || !isSameDay } ?? true
             let separator = startsBlock ? time.separator(ms: message.timestampMs) : nil
             let continuesRun = !startsBlock && previous.map {
                 $0.incoming && $0.groupEvent == nil && $0.contact.address == message.contact.address
@@ -102,10 +131,64 @@ enum MessagesTranscript {
             rows.append(MessagesTranscriptRow(
                 message: message,
                 separator: separator,
-                sender: showsSender ? MessagesFormat.name(message.contact) : nil
+                sender: showsSender ? MessagesFormat.name(message.contact) : nil,
+                author: MessagesFormat.author(message)
             ))
             previous = message
         }
         return rows
+    }
+
+    /// The messages sent from this Mac whose send failed between two states of a transcript: not those
+    /// that had failed before, nor any while there was nothing to compare with (a transcript just opened).
+    public static func newlyFailed(from old: [MessagesTranscriptRow], to new: [MessagesTranscriptRow]) -> [MessagesTranscriptRow] {
+        guard !old.isEmpty else { return [] }
+        let failed = Set(old.filter(\.hasFailed).map(\.id))
+        return new.filter { $0.hasFailed && !failed.contains($0.id) }
+    }
+}
+
+/// What a transcript does when its messages change, so that a message arriving never takes the user
+/// away from older ones they are reading.
+public enum MessagesTranscriptMove: Equatable, Sendable {
+    /// To the newest message at once: the transcript just opened.
+    case jump
+    /// To the newest message, animated.
+    case follow
+    /// Nowhere; a button offers the way down.
+    case offer
+
+    public init(isAtBottom: Bool, newestIsOutgoing: Bool, isFirstLoad: Bool) {
+        self = if isFirstLoad {
+            .jump
+        } else if isAtBottom || newestIsOutgoing {
+            .follow
+        } else {
+            .offer
+        }
+    }
+
+    /// The move for a transcript that changed from `old` to `new`; `nil` when nothing newer came: older
+    /// messages were loaded, a send changed its state, or the phone confirmed what this Mac sent.
+    ///
+    /// Messages being sent are listed last, so one received while a send waits is not the last row.
+    public init?(from old: [MessagesTranscriptRow], to new: [MessagesTranscriptRow], isAtBottom: Bool) {
+        guard let newest = new.last else { return nil }
+        guard let last = old.last else {
+            self.init(isAtBottom: isAtBottom, newestIsOutgoing: false, isFirstLoad: true)
+            return
+        }
+
+        let known = Set(old.map(\.id))
+        let changed = newest.id != last.id && !known.contains(newest.id)
+        let sent = changed && newest.message.kind == .pendingSend
+        // One above every message shown before is history that was loaded, not news.
+        let oldest = new.firstIndex { $0.message.kind != .pendingSend && known.contains($0.id) }
+        let received = new.lastIndex { $0.message.incoming }.map { index in
+            !known.contains(new[index].id) && index > oldest ?? -1
+        } ?? false
+
+        guard sent || received || (changed && isAtBottom) else { return nil }
+        self.init(isAtBottom: isAtBottom, newestIsOutgoing: sent, isFirstLoad: false)
     }
 }

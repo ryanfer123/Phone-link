@@ -58,6 +58,11 @@ public struct MessagesTimeFormatter: Sendable {
         }
     }
 
+    /// A message's own time: the date and the time.
+    public func fullTime(ms: Int64) -> String {
+        Self.date(ms: ms).formatted(style(date: .abbreviated, time: .shortened))
+    }
+
     static func date(ms: Int64) -> Date {
         Date(timeIntervalSince1970: TimeInterval(ms) / 1000)
     }
@@ -78,6 +83,28 @@ public enum MessagesFormat {
     /// A person: their contact name, else their address.
     public static func name(_ contact: MessageContact) -> String {
         contact.name ?? contact.address
+    }
+
+    /// Who wrote a message: "You", else its sender.
+    static func author(_ message: Message) -> String {
+        guard message.incoming else { return String(localized: "You", comment: "Who wrote a message: the user") }
+        return message.contact.address.isEmpty && message.contact.name == nil ? String(localized: "Someone") : name(message.contact)
+    }
+
+    /// A message as VoiceOver reads it: who wrote it, what it says, when, and that it was not delivered.
+    public static func accessibilityText(_ row: MessagesTranscriptRow, time: String) -> String {
+        let message = row.message
+        var spoken = [row.author, message.subject, message.body].filter { !$0.isEmpty }
+        if !message.parts.isEmpty {
+            spoken.append(String(localized: "Attachment"))
+        }
+        spoken.append(time)
+        if case let .failed(reason) = message.sendState {
+            spoken.append(notDelivered(reason))
+        } else if let status = phoneStatus(message) {
+            spoken.append(status)
+        }
+        return spoken.joined(separator: ", ")
     }
 
     /// A conversation's title: its recipients' names (else addresses) joined with ", ".
@@ -125,6 +152,19 @@ public enum MessagesFormat {
             return String(localized: "To: \(names)")
         }
         return line(text, attachment: false)
+    }
+
+    /// The list's line of a conversation with an unfinished message: what is typed, else that it holds
+    /// an image; `nil` for an empty draft.
+    static func draftLine(_ draft: MessagesDraft?) -> String? {
+        guard let draft, draft.hasContent else { return nil }
+        let text = draft.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return line(text, attachment: !draft.attachments.isEmpty)
+    }
+
+    /// The list's preview of a conversation with an unfinished message.
+    public static func draftPreview(_ text: String) -> String {
+        String(localized: "Draft: \(text)")
     }
 
     /// A group event as the transcript shows it: what the phone wrote about it, else what happened.

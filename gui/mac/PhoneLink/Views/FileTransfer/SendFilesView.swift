@@ -34,6 +34,10 @@ struct SendFilesView: View {
         // The window takes the content's height, with nothing left over below it.
         .fixedSize(horizontal: false, vertical: true)
         .onAppear { model.reload() }
+        .onChange(of: model.outcome) { _, outcome in
+            guard let outcome else { return }
+            AccessibilityNotification.Announcement("\(outcome.title). \(outcome.message)").post()
+        }
         .fileImporter(isPresented: $choosing, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
             if case let .success(urls) = result {
                 model.sendFromWindow(urls)
@@ -115,7 +119,8 @@ private struct SendProgressView: View {
     }
 }
 
-/// How the last send ended; one that needs the phone's permission offers to ask for it.
+/// How the last send ended; one that needs the phone's permission offers to ask for it, and one whose
+/// files did not reach the phone to send them again.
 private struct SendOutcomeView: View {
     let model: FileTransferModel
     let outcome: FileTransferModel.Outcome
@@ -128,9 +133,16 @@ private struct SendOutcomeView: View {
             Text(outcome.message)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
-            if outcome.needsPermission {
-                Button("Send Request to Phone") {
-                    Task { await model.requestPermission() }
+                .fixedSize(horizontal: false, vertical: true)
+            HStack {
+                if outcome.needsPermission {
+                    // Without it the files would fail the same way.
+                    Button("Send Request to Phone") {
+                        Task { await model.requestPermission() }
+                    }
+                } else if model.canRetry {
+                    // After the permission was given, nothing is left to try again: the files wait.
+                    Button(outcome.succeeded ? "Send Files" : "Try Again") { model.retryLastSend() }
                 }
             }
         }

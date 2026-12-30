@@ -3,6 +3,7 @@ import CoreVideo
 import Foundation
 import Testing
 import PhoneLinkEngine
+import SystemExtensions
 import VideoToolbox
 @testable import PhoneLinkKit
 
@@ -146,4 +147,67 @@ func encodedKeyFrame() throws -> Data {
     decoder.reset()
     let slices = H264Decoder.nalUnits(unit).filter { $0[0] & 0x1F == 5 }
     #expect(decoder.decode(slices.reduce(Data()) { $0 + Data([0, 0, 0, 1]) + $1 }) == nil)
+}
+
+// MARK: - The camera extension and the phone's permission
+
+/// What this copy of the app can't change is not offered for another try.
+@Test(arguments: [
+    OSSystemExtensionError.Code.missingEntitlement, .extensionNotFound, .extensionMissingIdentifier,
+    .duplicateExtensionIdentifer, .unknownExtensionCategory, .codeSignatureInvalid, .validationFailed,
+])
+func anExtensionTheAppCannotInstallIsUnavailable(code: OSSystemExtensionError.Code) {
+    guard case let .unavailable(reason) = CameraExtensionActivator.state(for: OSSystemExtensionError(code)) else {
+        Issue.record("\(code) can be tried again")
+        return
+    }
+    #expect(reason == "This copy of Phone Link can't add a camera to your Mac. Everything else works as usual.")
+}
+
+@Test(arguments: [
+    (OSSystemExtensionError.Code.unsupportedParentBundleLocation, "Move Phone Link to the Applications folder, then try again."),
+    (.forbiddenBySystemPolicy, "This Mac's security settings don't allow the camera extension."),
+    (.authorizationRequired, "macOS needs an administrator to allow the camera extension."),
+    (.requestCanceled, "The request was canceled."),
+    (.requestSuperseded, "The request was canceled."),
+    (.unknown, "The camera extension couldn't be installed (error 1)."),
+])
+func anExtensionThatFailedSaysWhy(code: OSSystemExtensionError.Code, reason: String) {
+    #expect(CameraExtensionActivator.state(for: OSSystemExtensionError(code)) == .failed(reason))
+}
+
+@MainActor
+@Test func aRefusedCameraPermissionShowsUntilThePhoneAllowsIt() async {
+    let api = PermissionCameraApi(noPointer: .init())
+    let hub = EngineEventHub()
+    let model = ConnectedCameraModel(api: api, hub: hub, activator: CameraExtensionActivator(), camera: PhoneCameraAdapter())
+    model.reload()
+    #expect(!model.permissionStillOff)
+
+    await model.requestPermission()
+    #expect(model.permissionStillOff && !model.requestingPermission && model.failure == nil)
+    hub.post(.connectedCamera(change: .changed))
+    #expect(model.permissionStillOff)
+
+    // Allowed on the phone itself.
+    api.allowed = true
+    hub.post(.connectedCamera(change: .changed))
+    #expect(!model.permissionStillOff)
+    await model.requestPermission()
+    #expect(!model.permissionStillOff)
+}
+
+private final class PermissionCameraApi: ConnectedCameraApi, @unchecked Sendable {
+    var allowed = false
+
+    override func settingsRequestPermission() async throws -> Bool { allowed }
+
+    override func status(locale: String) throws -> PhoneCameraStatus {
+        PhoneCameraStatus(
+            macAvailable: true, capable: true, supported: true, cameraEnabled: true, registered: true,
+            registrationFailed: false, permissionRequired: !allowed, cameraPermission: allowed, state: .registered,
+            error: .none, errorCode: 0, errorAction: .none, face: nil, effects: [], selectedEffect: nil,
+            batteryLevel: -1, isCharging: false, lowNetwork: false, qrCodeUri: nil, controlWindow: false
+        )
+    }
 }

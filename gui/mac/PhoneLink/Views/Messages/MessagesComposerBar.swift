@@ -7,13 +7,15 @@ import UniformTypeIdentifiers
 private let log = AppLog(category: "messages")
 
 /// The composer under a conversation or a new message: why sending needs Bluetooth when it does, the
-/// draft's images, "+" for more, the text field (Return sends, Shift-Return starts a new line), and the
-/// SIM when the phone has two.
+/// draft's images, "+" for more, the text field (Return sends, as does its button, and Shift-Return
+/// starts a new line), and the SIM when the phone has two.
 struct MessagesComposerBar: View {
     /// Escape in the text field; `true` when it was handled (an empty new message closed).
     var onEscape: (() -> Bool)?
     @Environment(MessagesModel.self) private var model
     @State private var choosingImages = false
+    /// Each new value puts the insertion point in the field.
+    @State private var focusRequest = 0
 
     var body: some View {
         let composer = model.composer
@@ -38,17 +40,31 @@ struct MessagesComposerBar: View {
                 .buttonBorderShape(.circle)
                 .help("Add Images")
                 .disabled(!model.canAddAttachments)
-                MessagesComposerField(
-                    text: draft.text,
-                    placeholder: composer.placeholder,
-                    isEditable: composer.isEnabled,
-                    onChange: { model.setDraftText($0) },
-                    onSubmit: submit,
-                    onEscape: onEscape,
-                    onPasteImages: composer.isEnabled && composer.canAttach ? { model.addAttachments($0) } : nil
-                )
-                .padding(.horizontal, 4)
-                .background(RoundedRectangle(cornerRadius: 15, style: .continuous).strokeBorder(.separator))
+                HStack(alignment: .bottom, spacing: 4) {
+                    MessagesComposerField(
+                        text: draft.text,
+                        placeholder: composer.placeholder,
+                        isEditable: composer.isEnabled,
+                        onChange: { model.setDraftText($0) },
+                        onSubmit: submit,
+                        onEscape: onEscape,
+                        onPasteImages: composer.isEnabled && composer.canAttach ? { model.addAttachments($0) } : nil,
+                        focusRequest: focusRequest
+                    )
+                    Button(action: submit) {
+                        Label("Send", systemImage: "arrow.up.circle.fill")
+                    }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    .font(.title3)
+                    .help("Send")
+                    .foregroundStyle(model.canSubmit ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
+                    .disabled(!model.canSubmit)
+                    .padding(.bottom, 5)
+                }
+                .padding(.leading, 4)
+                .padding(.trailing, 6)
+                .background(RoundedRectangle(cornerRadius: 14, style: .circular).strokeBorder(.separator))
                 if model.showsSimPicker {
                     simMenu
                 }
@@ -56,6 +72,12 @@ struct MessagesComposerBar: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
+        .task(id: model.composerTakesFocus) {
+            // The field is there now; it takes the focus on a value it has not seen.
+            guard model.composerTakesFocus else { return }
+            focusRequest += 1
+            model.composerTookFocus()
+        }
         .fileImporter(isPresented: $choosingImages, allowedContentTypes: [.image], allowsMultipleSelection: true) { result in
             switch result {
             case let .success(urls):

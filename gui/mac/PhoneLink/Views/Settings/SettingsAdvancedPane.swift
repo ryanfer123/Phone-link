@@ -8,6 +8,7 @@ private let log = AppLog(category: "settings")
 /// that re-registers it on the next sign-in, and the app's log.
 struct SettingsAdvancedPane: View {
     @Environment(EngineController.self) private var controller
+    @Environment(AppNavigator.self) private var navigator
     @State private var registration: DeviceRegistration?
     @State private var confirmingReset = false
     @State private var resetting = false
@@ -41,8 +42,14 @@ struct SettingsAdvancedPane: View {
             }
 
             Section {
-                Button("Reset Device Registration…", role: .destructive) { confirmingReset = true }
-                    .disabled(!controller.canSignOut || resetting)
+                HStack {
+                    Button("Reset Device Registration…", role: .destructive) { confirmingReset = true }
+                        .disabled(!controller.canSignOut || resetting)
+                    if resetting {
+                        ProgressView().controlSize(.small)
+                        Text("Resetting…").foregroundStyle(.secondary)
+                    }
+                }
             } footer: {
                 Text(
                     "Removes this Mac's records from your account and signs out. The next sign-in registers this Mac again with a new ID. The earlier registration stays on your Microsoft account."
@@ -61,7 +68,7 @@ struct SettingsAdvancedPane: View {
             Button("Reset", role: .destructive) { reset() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This Mac will be removed from your account and signed out. Sign in again to reconnect your phone.")
+            Text("This Mac will be removed from your account and signed out. Its copies of your messages, photos, contacts and notifications, and its settings for your phone, will be deleted. Your phone keeps its own. Sign in again to reconnect your phone.")
         }
         .alert("Phone Link Couldn't Reset the Registration", isPresented: failurePresented) {
         } message: {
@@ -78,6 +85,7 @@ struct SettingsAdvancedPane: View {
         Task {
             do {
                 try await controller.resetDeviceRegistration()
+                navigator.showSignIn()
             } catch {
                 log.error("device registration not reset: \(error: error)")
                 failure = UserText.describe(error)

@@ -17,6 +17,8 @@ struct LinkedText: NSViewRepresentable {
     var selectionColor: NSColor?
     /// What Copy takes while nothing is selected; the text itself when `nil`.
     var copyText: String?
+    /// What resting the pointer on the text says.
+    var toolTip: String?
 
     private static let font = NSFont.systemFont(ofSize: NSFont.systemFontSize)
 
@@ -55,6 +57,9 @@ struct LinkedText: NSViewRepresentable {
 
         textView.links = context.coordinator.links
         textView.copyText = copyText
+        if textView.toolTip != toolTip {
+            textView.toolTip = toolTip
+        }
     }
 
     /// As wide as its longest line within the width offered, and as high as its lines there. The text

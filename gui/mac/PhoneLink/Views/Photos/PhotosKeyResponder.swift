@@ -121,6 +121,16 @@ final class PhotosKeyView: NSView {
             model.moveSelection(by: -columns)
         case kVK_DownArrow where modifiers.isEmpty:
             model.moveSelection(by: columns)
+        case kVK_LeftArrow where modifiers == .shift:
+            model.extendSelection(by: -1)
+        case kVK_RightArrow where modifiers == .shift:
+            model.extendSelection(by: 1)
+        case kVK_UpArrow where modifiers == .shift:
+            model.extendSelection(by: -columns)
+        case kVK_DownArrow where modifiers == .shift:
+            model.extendSelection(by: columns)
+        case kVK_Escape where modifiers.isEmpty && !model.selection.isEmpty:
+            model.select(nil)
         case kVK_ANSI_A where modifiers == .command:
             // Reaches here only when no Edit menu item answers Command-A.
             selectAll(nil)

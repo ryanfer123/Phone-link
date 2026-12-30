@@ -271,11 +271,64 @@ struct CallsModelTests {
         let world = World(state: callingState(unseenMissed: 2), calls: [call(1, "+1", .missed, daysAgo: 0)])
         #expect(world.model.badgeCount == 2)
 
+        world.model.setWindowFocused(true)
         world.model.viewAppeared()
         world.hub.post(.calling(change: .stateChanged))
 
         #expect(world.api.data.with { $0.seen } == 1)
         #expect(world.model.badgeCount == 0)
+    }
+
+    @Test func aCallMissedWhileTheUserLooksAtCallsIsSeen() {
+        let world = World()
+        world.model.setWindowFocused(true)
+        world.model.viewAppeared()
+        #expect(world.api.data.with { $0.seen } == 0, "nothing to mark")
+
+        miss(world)
+
+        #expect(world.api.data.with { $0.seen } == 1)
+        #expect(world.model.badgeCount == 0)
+    }
+
+    @Test func aCallMissedBehindAnotherWindowIsSeenWhenTheUserReturns() {
+        let world = World()
+        world.model.setWindowFocused(true)
+        world.model.viewAppeared()
+        world.model.setWindowFocused(false)
+
+        miss(world)
+        #expect(world.api.data.with { $0.seen } == 0)
+        #expect(world.model.badgeCount == 1)
+
+        world.model.setWindowFocused(true)
+        #expect(world.api.data.with { $0.seen } == 1)
+        #expect(world.model.badgeCount == 0)
+    }
+
+    @Test func aCallMissedWhileAnotherSectionShowsStaysInTheBadge() {
+        let world = World()
+        world.model.setWindowFocused(true)
+        world.model.viewAppeared()
+        world.model.viewDisappeared()
+
+        miss(world)
+        world.model.setWindowFocused(false)
+        world.model.setWindowFocused(true)
+
+        #expect(world.api.data.with { $0.seen } == 0)
+        #expect(world.model.badgeCount == 1)
+    }
+
+    /// The phone reports a missed call, as the engine does: the history, then the state it changed.
+    private func miss(_ world: World) {
+        world.api.data.with {
+            $0.calls = [call(1, "+1", .missed, daysAgo: 0)]
+            $0.state.unseenMissed = 1
+        }
+        world.hub.post(.calling(change: .historyChanged))
+        world.hub.post(.calling(change: .stateChanged))
+        world.hub.post(.resync(feature: .calling))
     }
 
     @Test func aCallLeadsToItsConversationAndItsContact() {

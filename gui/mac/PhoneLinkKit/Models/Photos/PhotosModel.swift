@@ -31,6 +31,10 @@ public final class PhotosModel {
     /// A permission request to the phone is under way; its button waits for it.
     public var requestPending: Bool { requestsUnderWay > 0 }
     private var requestsUnderWay = 0
+    /// The save of several photos under way.
+    public private(set) var saveProgress: PhotosSaveProgress?
+    /// How the last save of several photos ended, until it is dismissed or the next one starts.
+    public private(set) var saveResult: PhotosSaveResult?
 
     private let api: any PhotosApiProtocol
     private let files: PhotosTemporaryFiles
@@ -406,6 +410,19 @@ public final class PhotosModel {
         }
         if items.indices.contains(index + offset) {
             select(items[index + offset].id)
+        }
+    }
+
+    /// Shift with an arrow key: the range from the anchor grows or shrinks by moving its other end — the
+    /// focus — `offset` items through the gallery. Without a focus it starts as a plain arrow key does;
+    /// a move past either end changes nothing.
+    public func extendSelection(by offset: Int) {
+        guard let focus, let index = items.firstIndex(where: { $0.id == focus }) else {
+            moveSelection(by: offset)
+            return
+        }
+        if items.indices.contains(index + offset) {
+            extendSelection(to: items[index + offset].id)
         }
     }
 
@@ -901,25 +918,37 @@ public final class PhotosModel {
     /// Save N Photos…: writes each photo's full image into `folder` under its save-as name, with
     /// " 2", " 3"… added when the folder already holds that name. One photo at a time, as each fetch
     /// waits at most 30 s for the phone: the photos still to come show as busy until their turn ends.
-    /// Every photo is tried; one alert at the end counts those that weren't saved.
+    /// Every photo is tried unless `cancelSave()` stops it; one alert at the end counts those that
+    /// failed. One save runs at a time, and a second is refused.
     @discardableResult
     public func save(_ ids: [Int64], toFolder folder: URL) -> Task<Void, Never> {
+        guard !ids.isEmpty, saveProgress == nil else {
+            log.notice("save of \(ids.count, privacy: .public) photos refused; another save is under way")
+            return Task {}
+        }
+
+        saveResult = nil
+        saveProgress = PhotosSaveProgress(done: 0, total: ids.count, isStopping: false)
         let queued = ids.map { itemsByID[$0] }
         for item in queued {
             item?.pendingWork += 1
         }
 
         return Task {
+            var saved: [URL] = []
             var failures: [String] = []
             for (id, item) in zip(ids, queued) {
                 defer { item?.pendingWork -= 1 }
+                // Stopped: the photo under way was finished, the rest only stop showing as busy.
+                if saveProgress?.isStopping == true { continue }
+                defer { saveProgress?.done += 1 }
                 do {
                     let pending = try pendingFile(id, for: .saveAs)
                     let data = try await pending.task.value.get()
                     let name = pending.name
-                    _ = try await Task.detached(priority: .userInitiated) {
+                    saved.append(try await Task.detached(priority: .userInitiated) {
                         try PhotosModel.writeNumbered(data, name: name, into: folder)
-                    }.value
+                    }.value)
                 } catch let failure as PhotosActionFailure {
                     // Logged where the fetch failed.
                     failures.append(failure.message)
@@ -929,12 +958,27 @@ public final class PhotosModel {
                 }
             }
 
+            let stopped = saved.count + failures.count < ids.count
+            saveProgress = nil
+            if !saved.isEmpty || stopped {
+                saveResult = PhotosSaveResult(files: saved, total: ids.count, stopped: stopped)
+            }
+
             guard let reason = failures.first else { return }
             let title = failures.count == 1 ? Self.failureTitle(.saveAs) : String(localized: "Couldn't Save \(failures.count) Photos")
-            let saved = ids.count - failures.count
-            let message = saved == 0 ? reason : String(localized: "\(saved) of \(ids.count) photos were saved. \(reason)")
+            let message = saved.isEmpty ? reason : String(localized: "\(saved.count) of \(ids.count) photos were saved. \(reason)")
             prompt = .failure(title: title, message: message)
         }
+    }
+
+    /// Stops the save of several photos once the photo under way is done; those saved stay.
+    public func cancelSave() {
+        saveProgress?.isStopping = true
+    }
+
+    /// The user has seen how the save ended.
+    public func dismissSaveResult() {
+        saveResult = nil
     }
 
     /// Writes `data` into `folder` under the first of the photo's numbered names the folder doesn't

@@ -12220,6 +12220,749 @@
           }
         }
       }
+    },
+    "Draft: %@" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "임시 저장: %@"
+          }
+        }
+      }
+    },
+    "You" : {
+      "comment" : "Who wrote a message: the user",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "나"
+          }
+        }
+      }
+    },
+    "No Results for “%@”" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”에 대한 결과 없음"
+          }
+        }
+      }
+    },
+    "Only names, numbers and the latest message of each conversation are searched." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "각 대화의 이름, 번호, 최근 메시지에서만 검색해요."
+          }
+        }
+      }
+    },
+    "Your message to %@ was not sent." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 님에게 메시지를 보내지 못했어요."
+          }
+        }
+      }
+    },
+    "%lld Unread Messages" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "읽지 않은 메시지 %lld개"
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Unread Message"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Unread Messages"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld Missed Calls" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "부재중 전화 %lld통"
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Missed Call"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Missed Calls"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld Notifications" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "알림 %lld개"
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Notification"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Notifications"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld missed calls" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "부재중 전화 %lld통"
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld missed call"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld missed calls"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Latest from %@" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가장 최근: %@"
+          }
+        }
+      }
+    },
+    "No unread messages" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "읽지 않은 메시지 없음"
+          }
+        }
+      }
+    },
+    "No notifications" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "알림 없음"
+          }
+        }
+      }
+    },
+    "Mac banners off" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac 배너 꺼짐"
+          }
+        }
+      }
+    },
+    "%lld waiting" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "확인할 알림 %lld개"
+          }
+        }
+      }
+    },
+    "Clipboard" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "클립보드"
+          }
+        }
+      }
+    },
+    "The files are no longer on this Mac." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파일이 더 이상 이 Mac에 없어요."
+          }
+        }
+      }
+    },
+    "Access Allowed" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "접근이 허용됐어요"
+          }
+        }
+      }
+    },
+    "Your phone can now receive files from this Mac." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이제 휴대폰이 이 Mac에서 파일을 받을 수 있어요."
+          }
+        }
+      }
+    },
+    "%lld files are no longer on this Mac and were left out." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파일 %lld개는 더 이상 이 Mac에 없어서 제외했어요."
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld file is no longer on this Mac and was left out."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld files are no longer on this Mac and were left out."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Couldn't Check for Updates" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "업데이트를 확인할 수 없음"
+          }
+        }
+      }
+    },
+    "Version %@ couldn't be installed." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "버전 %@을(를) 설치할 수 없습니다."
+          }
+        }
+      }
+    },
+    "You have version %@. This copy of Phone Link can't install updates itself. To update:\n1. Open the release page and download the DMG.\n2. Quit Phone Link, open the DMG and drag PhoneLink to Applications, replacing the old copy.\n3. If macOS blocks the new copy when you open it, go to System Settings › Privacy & Security and click Open Anyway." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "현재 버전은 %@입니다. 이 Phone Link는 업데이트를 직접 설치할 수 없습니다. 업데이트하려면:\n1. 릴리스 페이지를 열고 DMG를 다운로드하세요.\n2. Phone Link를 종료하고 DMG를 연 다음 PhoneLink를 응용 프로그램 폴더로 드래그해 이전 앱을 대치하세요.\n3. macOS에서 새 앱을 열지 못하게 차단하면 시스템 설정 › 개인정보 보호 및 보안에서 ‘그래도 열기’를 클릭하세요."
+          }
+        }
+      }
+    },
+    "Sending reply…" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "답장 보내는 중…"
+          }
+        }
+      }
+    },
+    "Reply sent" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "답장을 보냈어요"
+          }
+        }
+      }
+    },
+    "Dismiss All from %@" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 알림 모두 닫기"
+          }
+        }
+      }
+    },
+    "%lld of %lld notifications may still be on your phone. %@" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "알림 %2$lld개 중 %1$lld개가 휴대폰에 남아 있을 수 있어요. %3$@"
+          }
+        }
+      }
+    },
+    "Stopping…" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "중지하는 중…"
+          }
+        }
+      }
+    },
+    "Stop" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "중지"
+          }
+        }
+      }
+    },
+    "Saving %lld of %lld" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$lld장 중 %1$lld번째 저장 중"
+          }
+        }
+      }
+    },
+    "%lld photos saved" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진 %lld장을 저장했어요"
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photo saved"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photos saved"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Stopped. %lld of %lld photos saved" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "중지했어요. 사진 %2$lld장 중 %1$lld장을 저장했어요"
+          }
+        }
+      }
+    },
+    "%lld photos added" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진 %lld장을 추가했어요"
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photo added"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photos added"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Already in Drive" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이미 Drive에 있어요"
+          }
+        }
+      }
+    },
+    "No Date" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "날짜 없음"
+          }
+        }
+      }
+    },
+    "Google Drive Needs Attention" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Drive를 확인해 주세요"
+          }
+        }
+      }
+    },
+    "Open Google Drive for desktop and sign in, then try again." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "데스크톱용 Google Drive를 열고 로그인한 다음 다시 시도해 주세요."
+          }
+        }
+      }
+    },
+    "This Mac has more than one Google Drive account. Leave one signed in to Google Drive for desktop, then try again." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 Mac에 Google Drive 계정이 두 개 이상 있어요. 데스크톱용 Google Drive에 계정 하나만 로그인된 상태로 두고 다시 시도해 주세요."
+          }
+        }
+      }
+    },
+    "The Google Drive account with your photos isn't on this Mac. Sign in to it in Google Drive for desktop, then try again." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진이 있는 Google Drive 계정이 이 Mac에 없어요. 데스크톱용 Google Drive에서 그 계정으로 로그인한 다음 다시 시도해 주세요."
+          }
+        }
+      }
+    },
+    "Phone Link can't save to My Drive › Phone Link. Check that the folder isn't read-only, then try again." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내 드라이브 › Phone Link에 저장할 수 없어요. 폴더가 읽기 전용인지 확인한 다음 다시 시도해 주세요."
+          }
+        }
+      }
+    },
+    "No photos in Google Drive yet." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 Google Drive에 사진이 없어요."
+          }
+        }
+      }
+    },
+    "Deselect" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택 해제"
+          }
+        }
+      }
+    },
+    "Your phone denied the request. Allow it on the phone when asked, then try again." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "휴대폰에서 요청을 거부했어요. 다시 시도한 다음 휴대폰에 요청이 표시되면 허용해 주세요."
+          }
+        }
+      }
+    },
+    "Turn this on in your phone's settings for Link to Windows, then try again." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "휴대폰 설정에서 Windows와 연결 앱에 대해 이 항목을 켠 다음 다시 시도해 주세요."
+          }
+        }
+      }
+    },
+    "Not available" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용할 수 없음"
+          }
+        }
+      }
+    },
+    "This copy of Phone Link can't add a camera to your Mac. Everything else works as usual." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 Phone Link 앱은 Mac에 카메라를 추가할 수 없어요. 다른 기능은 평소처럼 작동해요."
+          }
+        }
+      }
+    },
+    "Move Phone Link to the Applications folder, then try again." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phone Link를 응용 프로그램 폴더로 옮긴 다음 다시 시도해 주세요."
+          }
+        }
+      }
+    },
+    "This Mac's security settings don't allow the camera extension." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 Mac의 보안 설정에서 카메라 확장 프로그램을 허용하지 않아요."
+          }
+        }
+      }
+    },
+    "macOS needs an administrator to allow the camera extension." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "카메라 확장 프로그램을 허용하려면 관리자 승인이 필요해요."
+          }
+        }
+      }
+    },
+    "Resetting…" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재설정하는 중…"
+          }
+        }
+      }
+    },
+    "This Mac will be removed from your account and signed out. Its copies of your messages, photos, contacts and notifications, and its settings for your phone, will be deleted. Your phone keeps its own. Sign in again to reconnect your phone." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 Mac이 계정에서 제거되고 로그아웃돼요. 이 Mac에 저장된 메시지, 사진, 연락처, 알림 사본과 휴대폰 관련 설정이 삭제돼요. 휴대폰에 있는 데이터는 그대로 남아요. 휴대폰을 다시 연결하려면 다시 로그인해 주세요."
+          }
+        }
+      }
+    },
+    "Choose Folder…" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "폴더 선택…"
+          }
+        }
+      }
+    },
+    "Your files haven't been sent yet." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파일은 아직 보내지 않았어요."
+          }
+        }
+      }
+    },
+    "Your phone didn't receive any of the files." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "휴대폰이 파일을 하나도 받지 못했어요."
+          }
+        }
+      }
+    },
+    "Some Files Weren't Sent" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일부 파일을 보내지 못했어요"
+          }
+        }
+      }
+    },
+    "Phone Link can't find the My Drive folder of your Google Drive. Check in the Finder that it's there, then try again." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Drive의 내 드라이브 폴더를 찾을 수 없어요. Finder에서 폴더가 있는지 확인한 다음 다시 시도해 주세요."
+          }
+        }
+      }
+    },
+    "To save to Google Drive, open Google Drive for desktop, then choose a folder in My Drive." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Drive에 저장하려면 데스크톱용 Google Drive를 연 다음 내 드라이브에서 폴더를 선택하세요."
+          }
+        }
+      }
+    },
+    "Check Google Drive" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Drive 확인"
+          }
+        }
+      }
+    },
+    "Some photos not added" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일부 사진 추가 안 됨"
+          }
+        }
+      }
+    },
+    "New Messages Below" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아래에 새 메시지"
+          }
+        }
+      }
+    },
+    "Your reply is still being sent" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "답장을 아직 보내는 중이에요"
+          }
+        }
+      }
+    },
+    "%lld of %lld files were sent. Check on your phone which ones arrived." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld files were sent. Check on your phone which ones arrived."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파일 %2$lld개 중 %1$lld개를 보냈어요. 어떤 파일이 도착했는지 휴대폰에서 확인해 주세요."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
