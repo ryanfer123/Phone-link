@@ -35,7 +35,7 @@ struct PhoneHero: View {
                     .padding(.top, 6)
                 if let summary {
                     PhoneVitals(summary: summary, charging: charging, appeared: appeared || reduceMotion)
-                        .padding(.top, 20)
+                        .padding(.top, 14)
                 }
             }
             .padding(.vertical, 26)
@@ -97,7 +97,7 @@ private struct PhoneVitals: View {
     }
 
     private func row(networks: [PhoneStatusSummary.Glyph]) -> some View {
-        HStack(spacing: 20) {
+        HStack(spacing: 18) {
             if let percent = summary.batteryPercent {
                 BatteryMeter(percent: Int(percent), charging: charging, filled: appeared)
             }
@@ -116,35 +116,38 @@ private struct PhoneVitals: View {
     }
 }
 
-/// A battery filled to the percentage beside it: green while it charges, red when it runs low.
+/// A battery filled to the percentage beside it, as large as the network symbols it stands with: green
+/// while it charges, red when it runs low.
 private struct BatteryMeter: View {
     let percent: Int
     let charging: Bool
     let filled: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private static let inner = CGSize(width: 44, height: 17)
+    private static let inner = CGSize(width: 19, height: 7.5)
 
     private var color: Color { charging ? .green : percent <= 20 ? .red : .primary }
 
     var body: some View {
         let level = CGFloat(min(max(percent, 0), 100)) / 100
-        HStack(spacing: 9) {
-            HStack(spacing: 2) {
-                RoundedRectangle(cornerRadius: 4, style: .continuous).fill(color.opacity(0.9))
-                    .frame(width: filled ? max(4, Self.inner.width * level) : 4, height: Self.inner.height)
+        HStack(spacing: 7) {
+            HStack(spacing: 1) {
+                RoundedRectangle(cornerRadius: 1.8, style: .continuous).fill(color)
+                    .frame(width: filled ? max(2, Self.inner.width * level) : 2, height: Self.inner.height)
                     .frame(width: Self.inner.width, alignment: .leading)
-                    .padding(2.5)
-                    .overlay { RoundedRectangle(cornerRadius: 6.5, style: .continuous).strokeBorder(.primary.opacity(0.4), lineWidth: 1.2) }
-                UnevenRoundedRectangle(bottomTrailingRadius: 2, topTrailingRadius: 2).fill(.primary.opacity(0.4))
-                    .frame(width: 2.5, height: 8)
+                    .padding(2)
+                    .overlay { RoundedRectangle(cornerRadius: 3.6, style: .continuous).strokeBorder(.primary.opacity(0.45), lineWidth: 1) }
+                UnevenRoundedRectangle(bottomTrailingRadius: 1.2, topTrailingRadius: 1.2).fill(.primary.opacity(0.45))
+                    .frame(width: 1.5, height: 4)
             }
-            Text("\(percent)%").font(.title2.weight(.semibold)).monospacedDigit()
-                .contentTransition(.numericText())
-            if charging {
-                Image(systemName: "bolt.fill").foregroundStyle(.green)
+            HStack(spacing: 3) {
+                Text("\(percent)%").monospacedDigit().contentTransition(.numericText())
+                if charging {
+                    Image(systemName: "bolt.fill").imageScale(.small).foregroundStyle(.green)
+                }
             }
         }
+        .font(.body.weight(.medium))
         .animation(reduceMotion ? nil : .smooth(duration: 0.32), value: percent)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(charging ? "Charging" : "Battery")

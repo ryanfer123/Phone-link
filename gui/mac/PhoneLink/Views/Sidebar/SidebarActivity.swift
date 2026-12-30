@@ -1,7 +1,7 @@
 import PhoneLinkKit
 import SwiftUI
 
-/// The bottom of the sidebar: what is happening now, each only while it happens — a file transfer,
+/// Above the phone's controls in the sidebar: what is happening now, each only while it happens — a file transfer,
 /// then what plays on the phone. Nothing while neither runs.
 struct SidebarActivity: View {
     @Environment(FileTransferModel.self) private var files
@@ -20,7 +20,7 @@ struct SidebarActivity: View {
                 }
             }
             .padding(.horizontal, SidebarMetrics.edge)
-            .padding(.bottom, SidebarMetrics.edge)
+            .padding(.bottom, 6)
         }
     }
 }

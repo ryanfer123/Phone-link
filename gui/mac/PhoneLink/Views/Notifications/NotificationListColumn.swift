@@ -191,6 +191,8 @@ private struct NotificationList: View {
                         // Only the Pinned section mixes days, so only its rows name the day.
                         NotificationRow(notification: notification, showsDay: section.id == .pinned)
                             .tag(notification.key)
+                            // The space between the rows keeps them apart.
+                            .listRowSeparator(.hidden)
                     }
                 }
             }
@@ -216,40 +218,43 @@ private struct NotificationList: View {
     }
 }
 
-/// A row: the app's icon and name with the time, the title, and two lines of the text. The time is
-/// the time of day where the section names the day.
+/// A row: the app's icon, and beside it the app's name with the time, the title, and two lines of the
+/// text. The time is the time of day where the section names the day.
 private struct NotificationRow: View {
     let notification: PhoneNotification
     /// The row is in a section that holds several days (Pinned): the time names the day too.
     let showsDay: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            HStack(spacing: 6) {
-                PhoneAppIcon(packageName: notification.packageName, size: 20)
-                Text(NotificationsModel.appName(of: notification))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                Spacer(minLength: 4)
-                Text(time)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-            if let title = notification.title, !title.isEmpty {
-                Text(title)
-                    .font(.headline)
-                    .lineLimit(1)
-            }
-            let preview = NotificationsModel.preview(of: notification)
-            if !preview.isEmpty {
-                Text(preview)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
+        HStack(alignment: .top, spacing: 10) {
+            PhoneAppIcon(packageName: notification.packageName, size: 34)
+                .padding(.top, 1)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(NotificationsModel.appName(of: notification))
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    Text(time)
+                        .monospacedDigit()
+                        .fixedSize()
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                if let title = notification.title, !title.isEmpty {
+                    Text(title)
+                        .font(.body.weight(.semibold))
+                        .lineLimit(1)
+                }
+                let preview = NotificationsModel.preview(of: notification)
+                if !preview.isEmpty {
+                    Text(preview)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                }
             }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 6)
         .accessibilityElement(children: .combine)
     }
 

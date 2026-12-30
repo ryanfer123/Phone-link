@@ -1,4 +1,32 @@
-# Verification for 0.8.1
+# Verification for 0.8.2
+
+## What changed
+
+0.8.2 changes the Mac app’s design only: the sidebar, the battery in Overview, Overview’s Files and the Notifications section. The Rust engine source is the same as in 0.6.3.
+
+## Test results
+
+Build 20 passed all 607 Swift tests across 69 suites, the same number as 0.8.1. Every new string has a Korean translation. The Rust tests were not run again, because the engine source did not change.
+
+The universal release passed the SHA-256 check, read-only mount, strict ad-hoc signature verification, both architecture checks and the license checks. The DMG is 41,805,312 bytes with SHA-256 `9ae6415dcdd84d43fd33165266304fed9b3878b107783960c304d01c298ff814`. It has no Apple notarization.
+
+## Visual review
+
+Compared SwiftUI renders of Overview and Notifications in light and dark, at the smallest window size, with long names, offline, in Korean, while a file is sent and music plays, and while the home folder is shared, with synthetic data. The documentation images use the same data and contain no personal content.
+
+## Device observations
+
+The installed 0.8.2 connected to a previously paired physical S26 within five seconds and showed live battery updates. The sidebar, Overview and its Files, and the notification list showed the phone’s own data. A chat notification was opened in an earlier build of 0.8.2, and its buttons were made smaller after that.
+
+## Not verified
+
+- The redesigned phone controls, file drop and home folder sharing with a physical phone.
+- Sending messages and replies, calls, dismissing notifications, saving photos and sending files with a physical phone.
+- Drag and drop, the file picker, tooltips and VoiceOver speech in the running app.
+- Scrolling in Messages on macOS 14, which uses separate code from macOS 15 and later. That code was compiled but not run.
+- Fresh QR enrollment and running on an Intel Mac.
+
+## Prior release 0.8.1
 
 ## What changed
 

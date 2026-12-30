@@ -110,10 +110,6 @@ struct OverviewPanel: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @Binding var appeared: Bool
-    @State private var sendTargeted = false
-    @State private var revealed = false
-    @State private var confirm = false
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
@@ -143,85 +139,13 @@ struct OverviewPanel: View {
             if let activity {
                 RecentActivity(items: activity, emptiness: emptiness, open: openActivity)
             }
-            Divider()
-            VStack(alignment: .leading, spacing: 16) {
-                Text("Files").font(.title3.bold()).accessibilityAddTraits(.isHeader)
-                HStack(spacing: 14) {
-                    icon("arrow.up.doc")
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("Send to phone").font(.headline)
-                        Text(canSend ? "Choose files to send with Link to Windows." : "File transfer is currently unavailable.")
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    Button("Choose Files…", action: send).disabled(!canSend || isSending)
-                }
-                .contentShape(Rectangle())
-                .background {
-                    RoundedRectangle(cornerRadius: SidebarMetrics.moduleRadius, style: .continuous)
-                        .strokeBorder(.tint, lineWidth: 2)
-                        .opacity(sendTargeted ? 1 : 0)
-                        .padding(-8)
-                }
-                .modifier(PhoneFileDrop(isEnabled: canSend, isTargeted: $sendTargeted))
-                Divider().padding(.leading, 52)
-                HStack(spacing: 14) {
-                    icon(drive ? "externaldrive.fill" : "arrow.down.doc")
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("Receive from phone").font(.headline)
-                        if let folder {
-                            HStack(spacing: 4) {
-                                if drive { Text("Google Drive ›") }
-                                Text(verbatim: folder).lineLimit(1).truncationMode(.middle)
-                            }
-                            .foregroundStyle(.secondary)
-                        } else {
-                            Text("Choose where to save new files from your phone.").foregroundStyle(.secondary)
-                        }
-                    }
-                    Spacer()
-                    if folder != nil { Button("Open Folder", action: openFolder) }
-                    Button(action: configure) { Image(systemName: "slider.horizontal.3") }
-                        .help("File Settings").accessibilityLabel("File Settings")
-                }
-                Divider().padding(.leading, 52)
-                HStack(alignment: .center, spacing: 14) {
-                    icon("folder.badge.person.crop")
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("Browse this Mac").font(.headline)
-                        Text("Home folder · Read-only · 15 minutes").foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    if share.running {
-                        Button("Stop Sharing", role: .destructive) { share.stop() }
-                    } else {
-                        Button("Start Sharing…") { confirm = true }.buttonStyle(.borderedProminent).disabled(!live)
-                    }
-                }
-                if let details = share.details {
-                    session(details)
-                } else if share.running {
-                    ProgressView().controlSize(.small)
-                } else if share.failed {
-                    Text("Couldn’t start sharing. Check your local Wi-Fi connection and try again.").foregroundStyle(.orange)
-                } else {
-                    Text(live ? "Use Samsung My Files to download files over SFTP. Sharing is off." :
-                            "Sharing is off. A live phone connection is required.")
-                        .foregroundStyle(.secondary).font(.callout)
-                }
-            }
+            OverviewFiles(live: live, canSend: canSend, isSending: isSending, drive: drive, folder: folder,
+                          share: share, send: send, openFolder: openFolder, configure: configure)
         }
         .animation(reduceMotion ? nil : .smooth(duration: 0.4), value: appeared)
         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: live)
         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: share.running)
         .onAppear { appeared = true }
-        .onChange(of: share.running) { _, _ in revealed = false }
-        .alert("Share your entire home folder?", isPresented: $confirm) {
-            Button("Cancel", role: .cancel) {}
-            Button("Start Sharing") { if live { share.start() } }
-        } message: {
-            Text("The first local device using the temporary password can read and download your files, including hidden and private files. Use trusted Wi-Fi and keep the password private. Sharing stops when you leave Overview, lock this Mac, disconnect or reach 15 minutes.")
-        }
     }
 
     private func step(_ title: LocalizedStringKey, done: Bool) -> some View {
@@ -232,39 +156,5 @@ struct OverviewPanel: View {
             Text(title).font(.callout.weight(.medium))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func icon(_ symbol: String) -> some View {
-        Image(systemName: symbol).font(.system(size: 18, weight: .medium))
-            .foregroundStyle(Color.accentColor).frame(width: 38, height: 38)
-            .background(Color.accentColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
-            .accessibilityHidden(true)
-    }
-
-    private func session(_ details: HomeShare.Details) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Label("Sharing · Read-only", systemImage: "lock.fill").font(.headline)
-                Spacer()
-                Text(share.expiry, style: .timer).monospacedDigit().fixedSize()
-            }
-            Text("On your Galaxy, open My Files → Network storage → Add → SFTP. Compare the server fingerprint if prompted. Keep Overview open.")
-                .fixedSize(horizontal: false, vertical: true)
-            Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 7) {
-                GridRow { Text("Server"); Text(verbatim: details.address).monospaced() }
-                GridRow { Text("Port"); Text(verbatim: String(details.port)).monospaced() }
-                GridRow { Text("Username"); Text(verbatim: "galaxy").monospaced() }
-                GridRow {
-                    Text("Password")
-                    HStack {
-                        Text(verbatim: revealed ? details.password : "••••••••••••••••").monospaced().privacySensitive()
-                        Button(revealed ? "Hide" : "Reveal") { revealed.toggle() }
-                    }
-                }
-                GridRow { Text("Fingerprint"); Text(verbatim: details.fingerprint).font(.caption.monospaced()) }
-            }
-        }
-        .padding(16)
-        .background(Color.teal.opacity(scheme == .dark ? 0.14 : 0.08), in: RoundedRectangle(cornerRadius: 13))
     }
 }

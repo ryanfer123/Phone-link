@@ -99,8 +99,9 @@ struct MainWindow: View {
     }
 }
 
-/// The sidebar: the phone (its status and controls) on top, whatever section is selected; the
-/// sections below; and at the bottom what is happening now (a transfer, what plays on the phone).
+/// The sidebar: the phone and its status on top, whatever section is selected; the sections below;
+/// and at the bottom what is happening now (a transfer, what plays on the phone) over the phone's
+/// controls, which stay where they are when that comes and goes.
 /// The phone's wallpaper shows behind it while the user keeps it on. Its toolbar has the Settings button.
 private struct Sidebar: View {
     @Binding var selection: AppSection
@@ -128,8 +129,7 @@ private struct Sidebar: View {
     var body: some View {
         List(selection: Binding<AppSection?>(get: { selection }, set: { if let s = $0 { choose(s) } })) {
             ForEach(sections) { section in
-                Label(section.title, systemImage: section.symbol)
-                    .badge(badge(for: section))
+                SectionRow(section: section, count: badge(for: section))
                     .tag(section)
             }
         }
@@ -143,7 +143,10 @@ private struct Sidebar: View {
             PhoneArea()
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            SidebarActivity()
+            VStack(spacing: 0) {
+                SidebarActivity()
+                PhoneControls()
+            }
         }
         .phoneWallpaperBackground()
         .navigationSplitViewColumnWidth(min: 320, ideal: 320, max: 380)
@@ -175,6 +178,62 @@ private struct Sidebar: View {
     /// The same counts as on the Dock icon and in the menu bar extra.
     private func badge(for section: AppSection) -> Int {
         DockBadge.count(of: section, in: DockBadge.Sections(messages: messages, calls: calls, notifications: notifications))
+    }
+}
+
+/// A section's row: its symbol on a tile of its color, the one it has in Overview, its name, and how
+/// many things wait in it.
+private struct SectionRow: View {
+    let section: AppSection
+    let count: Int
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: symbol)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 22, height: 22)
+                .background(color.gradient, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .accessibilityHidden(true)
+            Text(section.title).lineLimit(1)
+            Spacer(minLength: 8)
+            if count > 0 {
+                Text(count, format: .number)
+                    .font(.caption.weight(.semibold))
+                    .monospacedDigit()
+                    // Not secondary, which the sidebar's material fades until it is hard to read.
+                    .foregroundStyle(.primary.opacity(0.85))
+                    .padding(.horizontal, 7)
+                    .frame(minWidth: 20, minHeight: 18)
+                    .background(.primary.opacity(0.14), in: Capsule())
+            }
+        }
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var symbol: String {
+        switch section {
+        case .overview: "house.fill"
+        case .notifications: "bell.fill"
+        case .messages: "message.fill"
+        case .calls: "phone.fill"
+        case .contacts: "person.fill"
+        case .photos: "photo.stack.fill"
+        case .apps: "square.grid.2x2.fill"
+        }
+    }
+
+    private var color: Color {
+        switch section {
+        case .overview: .blue
+        case .notifications: .orange
+        case .messages: .green
+        case .calls: .mint
+        case .contacts: .gray
+        case .photos: .indigo
+        case .apps: .pink
+        }
     }
 }
 

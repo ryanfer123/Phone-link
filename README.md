@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ryanfer123/Phone-link/releases/download/v0.8.1/PhoneLink-0.8.1.dmg"><strong>Download the DMG · 0.8.1</strong></a>
-  &nbsp; · &nbsp; <a href="https://github.com/ryanfer123/Phone-link/releases/download/v0.8.1/PhoneLink-0.8.1.dmg.sha256">SHA-256</a>
+  <a href="https://github.com/ryanfer123/Phone-link/releases/download/v0.8.2/PhoneLink-0.8.2.dmg"><strong>Download the DMG · 0.8.2</strong></a>
+  &nbsp; · &nbsp; <a href="https://github.com/ryanfer123/Phone-link/releases/download/v0.8.2/PhoneLink-0.8.2.dmg.sha256">SHA-256</a>
   &nbsp; · &nbsp; <a href="https://github.com/ryanfer123/Phone-link/releases/latest">Latest release</a>
 </p>
 
@@ -20,7 +20,7 @@ Use **Link to Windows** on your Galaxy S26 to get notifications, reply to messag
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/overview-dark.png">
-    <img src="docs/overview.png" width="760" alt="Phone Link’s main window with a sample Galaxy S26: phone controls and sections on the left, and Overview with the phone, its battery and signal, shortcuts, recent messages, notifications and a missed call">
+    <img src="docs/overview.png" width="760" alt="Phone Link’s main window with a sample Galaxy S26: sections and phone controls on the left, and Overview with the phone, its battery and signal, shortcuts, recent messages, notifications and a missed call">
   </picture>
   <br><sub>Overview with sample data</sub>
 </p>
@@ -48,7 +48,7 @@ To open Quick Find from any app with ⌃⌘K, turn it on in **Settings → Gener
 
    ```sh
    cd ~/Downloads
-   shasum -a 256 -c PhoneLink-0.8.1.dmg.sha256
+   shasum -a 256 -c PhoneLink-0.8.2.dmg.sha256
    ```
 
    To update an earlier version, quit Phone Link before you replace the copy in Applications.
@@ -108,7 +108,7 @@ The gallery reads from Drive without creating a second photo library. [Drive may
 
 ## Compatibility and privacy
 
-0.8.1 was tried with a paired Galaxy S26: it connected and showed live battery changes, messages, notifications and photos. Sending messages, calls and sending files were not part of that test. Fresh QR enrollment has only been tested in simulation. See the [test report](docs/Verification.md) for hardware coverage and remaining checks.
+0.8.2 was tried with a paired Galaxy S26: it connected and showed live battery changes, messages, notifications and photos. Sending messages, calls and sending files were not part of that test. Fresh QR enrollment has only been tested in simulation. See the [test report](docs/Verification.md) for hardware coverage and remaining checks.
 
 - Phone permissions and service support determine whether clipboard sharing, contacts, apps and screen mirroring are available. Bluetooth call controls leave audio on the phone or headset. Finder integration is unverified. This build lacks provisioning for the Mac webcam extension.
 - Use a trusted Mac. The app uses the login Keychain and local stores for synced content. Review diagnostics in **Settings → Advanced** before sharing them. Remote power controls are off for new phones. Enabling them lets the phone lock, sleep, restart or shut down this Mac without another prompt.

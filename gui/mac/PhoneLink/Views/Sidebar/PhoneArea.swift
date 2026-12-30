@@ -13,36 +13,49 @@ enum SidebarMetrics {
     static let moduleRadius: CGFloat = 12
 }
 
-/// The top of the sidebar, shown whatever section is selected: the phone and its status, why it is
-/// not connected (and Reconnect), and its controls as tiles that name each control and its state.
-/// Files dropped on it are sent to the phone.
+/// The top of the sidebar, shown whatever section is selected: the phone and its status, and why it
+/// is not connected (and Reconnect). Files dropped on it are sent to the phone.
 struct PhoneArea: View {
     @Environment(EngineController.self) private var controller
-    @State private var dropTargeted = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 14) {
-                PhoneHeader()
-                    .padding(.horizontal, SidebarMetrics.content - SidebarMetrics.edge)
-                if controller.phone != nil, let advice = controller.connectionAdvice {
-                    ConnectionNotice(advice: advice)
-                }
-                PhoneControlTiles()
+        VStack(alignment: .leading, spacing: 12) {
+            PhoneHeader()
+                .padding(.horizontal, SidebarMetrics.content - SidebarMetrics.edge)
+            if controller.phone != nil, let advice = controller.connectionAdvice {
+                ConnectionNotice(advice: advice)
             }
-            .padding(.top, 6)
-            .padding(.bottom, 12)
-            Divider()
         }
-        .padding(.bottom, 8)
-        .padding(.horizontal, SidebarMetrics.edge)
-        .background {
-            RoundedRectangle(cornerRadius: SidebarMetrics.moduleRadius, style: .continuous)
-                .strokeBorder(.tint, lineWidth: 2)
-                .opacity(dropTargeted ? 1 : 0)
-                .padding(.horizontal, SidebarMetrics.edge / 2)
-        }
-        .modifier(PhoneFileDrop(isTargeted: $dropTargeted))
+        .padding(.top, 6)
+        .padding(.bottom, 12)
+        .modifier(SidebarFileDrop())
+    }
+}
+
+/// The bottom of the sidebar, shown whatever section is selected: the phone's controls. Files dropped
+/// on them are sent to the phone.
+struct PhoneControls: View {
+    var body: some View {
+        PhoneControlTiles()
+            .padding(.bottom, SidebarMetrics.edge)
+            .modifier(SidebarFileDrop())
+    }
+}
+
+/// Insets a part of the sidebar and lets it take files for the phone, with a ring while they are over it.
+private struct SidebarFileDrop: ViewModifier {
+    @State private var isTargeted = false
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, SidebarMetrics.edge)
+            .background {
+                RoundedRectangle(cornerRadius: SidebarMetrics.moduleRadius, style: .continuous)
+                    .strokeBorder(.tint, lineWidth: 2)
+                    .opacity(isTargeted ? 1 : 0)
+                    .padding(.horizontal, SidebarMetrics.edge / 2)
+            }
+            .modifier(PhoneFileDrop(isTargeted: $isTargeted))
     }
 }
 
@@ -299,8 +312,9 @@ struct ReconnectButton: View {
     }
 }
 
-/// The phone's controls, two per row, each only while the phone offers it: Do Not Disturb, Ringer,
-/// Hotspot, Find Phone, Send Files, Phone Screen, Clipboard. While the phone is not connected
+/// The phone's controls, each only while the phone offers it: what can be done with the phone (Find
+/// Phone, Send Files, Phone Screen) in one row, then its modes (Do Not Disturb, Ringer, Hotspot,
+/// Clipboard) two per row, the last of an odd number as wide as both. While the phone is not connected
 /// its modes are unknown, so the tiles show names only and cannot be clicked — except
 /// Clipboard, a setting this Mac keeps, which works then as it does in Settings.
 private struct PhoneControlTiles: View {
@@ -314,13 +328,30 @@ private struct PhoneControlTiles: View {
 
     var body: some View {
         let tiles = self.tiles
-        if !tiles.isEmpty {
-            let columns = [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)]
-            LazyVGrid(columns: columns, spacing: 6) {
-                ForEach(tiles) { tile in
-                    PhoneControlTileView(tile: tile) { perform(tile.id) }
+        let actions = tiles.filter { Self.isAction($0.id) }
+        let modes = tiles.filter { !Self.isAction($0.id) }
+        VStack(spacing: 6) {
+            if !actions.isEmpty {
+                HStack(spacing: 6) {
+                    ForEach(actions) { tile in
+                        PhoneActionButton(tile: tile) { perform(tile.id) }
+                    }
                 }
             }
+            ForEach(Array(stride(from: 0, to: modes.count, by: 2)), id: \.self) { first in
+                HStack(spacing: 6) {
+                    ForEach(modes[first..<min(first + 2, modes.count)]) { tile in
+                        PhoneControlTileView(tile: tile) { perform(tile.id) }
+                    }
+                }
+            }
+        }
+    }
+
+    private static func isAction(_ kind: PhoneControlTile.Kind) -> Bool {
+        switch kind {
+        case .findPhone, .sendFiles, .phoneScreen: true
+        case .doNotDisturb, .ringer, .hotspot, .clipboard: false
         }
     }
 
@@ -362,10 +393,50 @@ private struct PhoneControlTiles: View {
     }
 }
 
+/// Something to do with the phone: its symbol over its name.
+private struct PhoneActionButton: View {
+    let tile: PhoneControlTile
+    let action: () -> Void
+    @State private var hover = false
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: SidebarMetrics.moduleRadius, style: .continuous)
+        Button(action: action) {
+            VStack(spacing: 4) {
+                Group {
+                    if tile.isBusy {
+                        ProgressView().controlSize(.mini)
+                    } else {
+                        Image(systemName: tile.symbol)
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundStyle(tile.isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+                    }
+                }
+                .frame(height: 20)
+                Text(tile.state ?? tile.title)
+                    .font(.caption.weight(.medium))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+            }
+            .padding(.horizontal, 6)
+            .frame(maxWidth: .infinity, minHeight: 54)
+            .background(.primary.opacity(hover && tile.isEnabled ? 0.06 : 0), in: shape)
+            .background(SidebarModuleFill(), in: shape)
+            .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
+        .disabled(!tile.isEnabled)
+        .opacity(tile.isEnabled || tile.isBusy || tile.isOn ? 1 : 0.5)
+        .help(tile.help ?? "")
+        .accessibilityLabel(tile.fullTitle)
+        .accessibilityValue(tile.state ?? "")
+    }
+}
+
 /// One tile: a 26 pt circle with the symbol (filled with the accent color while on), the control's
 /// name and its state. Every symbol is drawn at one point size, as SF Symbols are optically matched
-/// at a size; 11 pt leaves Ringer a margin inside the circle. Find Phone's waves make its symbol
-/// wider than the rest, so it is drawn smaller to keep it inside the circle.
+/// at a size; 11 pt leaves Ringer a margin inside the circle.
 private struct PhoneControlTileView: View {
     let tile: PhoneControlTile
     let action: () -> Void
@@ -373,6 +444,7 @@ private struct PhoneControlTileView: View {
     @State private var hover = false
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: SidebarMetrics.moduleRadius, style: .continuous)
         Button(action: action) {
             HStack(spacing: 6) {
                 Group {
@@ -380,7 +452,7 @@ private struct PhoneControlTileView: View {
                         ProgressView().controlSize(.mini)
                     } else {
                         Image(systemName: tile.symbol)
-                            .font(.system(size: tile.id == .findPhone ? 9.5 : 11, weight: .semibold))
+                            .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(tile.isOn ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
                     }
                 }
@@ -390,6 +462,7 @@ private struct PhoneControlTileView: View {
                     Text(tile.title)
                         .font(.callout.weight(.semibold))
                         .lineLimit(1)
+                        .minimumScaleFactor(0.9)
                     if let state = tile.state {
                         Text(state)
                             .font(.caption)
@@ -401,13 +474,12 @@ private struct PhoneControlTileView: View {
             }
             .padding(.horizontal, SidebarMetrics.content - SidebarMetrics.edge)
             .frame(minHeight: 44)
-            .background(SidebarModuleFill(), in: RoundedRectangle(cornerRadius: SidebarMetrics.moduleRadius, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: SidebarMetrics.moduleRadius, style: .continuous))
+            .background(.primary.opacity(hover && tile.isEnabled ? 0.06 : 0), in: shape)
+            .background(SidebarModuleFill(), in: shape)
+            .contentShape(shape)
         }
         .buttonStyle(.plain)
         .onHover { hover = $0 }
-        .scaleEffect(!reduced && hover && tile.isEnabled ? 1.025 : 1)
-        .animation(reduced ? nil : .smooth(duration: 0.16), value: hover)
         .animation(reduced ? nil : .snappy(duration: 0.24), value: tile.isOn)
         .disabled(!tile.isEnabled)
         .opacity(tile.isEnabled || tile.isBusy || tile.isOn ? 1 : 0.5)

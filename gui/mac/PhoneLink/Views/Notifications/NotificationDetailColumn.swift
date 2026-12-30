@@ -34,13 +34,13 @@ private struct NotificationDetail: View {
     /// Raised to put the insertion point in the reply field.
     @State private var replyFocusRequest = 0
 
-    /// The text's widest line: longer lines read poorly in a wide window.
-    private static let textWidth: CGFloat = 560
+    /// The card's width: longer lines read poorly in a wide window.
+    private static let width: CGFloat = 620
 
     var body: some View {
         VStack(spacing: 0) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 18) {
                     header
                     content
                     if hasButtons {
@@ -52,14 +52,21 @@ private struct NotificationDetail: View {
                         .buttonStyle(.bordered)
                     }
                 }
+                .padding(20)
                 // The text wraps within this width; it must not size itself to its lines, which would
                 // widen the window.
-                .frame(maxWidth: Self.textWidth, alignment: .leading)
-                .padding(24)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: Self.width, alignment: .leading)
+                .background(.primary.opacity(0.035), in: Self.card)
+                .overlay { Self.card.strokeBorder(.primary.opacity(0.08)) }
+                .padding(20)
+                .frame(maxWidth: .infinity)
             }
             if let reply = notification.reply {
                 replyField(placeholder: reply.name)
+                    .frame(maxWidth: Self.width)
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 16)
+                    .padding(.top, 8)
             }
         }
         .task(id: model.replyFocusRequest) {
@@ -73,6 +80,9 @@ private struct NotificationDetail: View {
             }
         }
     }
+
+    /// The surface Overview's cards have.
+    private static var card: some InsettableShape { RoundedRectangle(cornerRadius: 18, style: .continuous) }
 
     private var activity: NotificationActivity? {
         model.activity(of: notification.key)
@@ -94,14 +104,18 @@ private struct NotificationDetail: View {
 
     /// The app's icon and name over when the notification was posted.
     private var header: some View {
-        HStack(spacing: 8) {
-            PhoneAppIcon(packageName: notification.packageName, size: 28)
-            VStack(alignment: .leading, spacing: 1) {
+        HStack(spacing: 12) {
+            PhoneAppIcon(packageName: notification.packageName, size: 44)
+            VStack(alignment: .leading, spacing: 2) {
                 Text(NotificationsModel.appName(of: notification))
-                    .font(.subheadline.weight(.semibold))
+                    .font(.headline)
                 Text(Self.postedText(NotificationTimeText.date(ofUnixMs: notification.timeMs)))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+            if notification.pinned {
+                Image(systemName: "pin.fill").foregroundStyle(.secondary).accessibilityLabel("Pinned")
             }
         }
         .accessibilityElement(children: .combine)
@@ -112,7 +126,7 @@ private struct NotificationDetail: View {
         VStack(alignment: .leading, spacing: 4) {
             if let title = notification.title, !title.isEmpty {
                 Text(title)
-                    .font(.title2.weight(.semibold))
+                    .font(.title2.bold())
                     .textSelection(.enabled)
             }
             if let subtitle = notification.subtitle, !subtitle.isEmpty {
@@ -127,7 +141,7 @@ private struct NotificationDetail: View {
                 }
             } else {
                 NotificationConversation(lines: notification.conversation, copyText: NotificationsModel.copyText(of: notification))
-                    .padding(.top, 4)
+                    .padding(.top, 10)
             }
         }
     }
@@ -162,7 +176,6 @@ private struct NotificationDetail: View {
                 .foregroundStyle(.secondary)
                 .padding(.leading, 12)
         }
-        .padding(14)
     }
 
     @ViewBuilder private var replyStatus: some View {
@@ -285,53 +298,37 @@ private struct NotificationCommands: ViewModifier {
     }
 }
 
-/// A sender's name: as wide as it is, up to `maxWidth`, where its middle is cut and its tooltip has it
-/// whole.
-private struct SenderName: View {
-    let name: String
-    let maxWidth: CGFloat
-
-    var body: some View {
-        // `frame(maxWidth:)` alone would give a short name the full width.
-        ViewThatFits(in: .horizontal) {
-            text.fixedSize()
-            text.help(name)
-        }
-        .frame(maxWidth: maxWidth, alignment: .leading)
-        .fixedSize(horizontal: true, vertical: false)
-    }
-
-    private var text: some View {
-        Text(name)
-            .fontWeight(.semibold)
-            .lineLimit(1)
-            .truncationMode(.middle)
-            .textSelection(.enabled)
-    }
-}
-
-/// A messaging-style notification: each sender in bold beside their messages, whose web and e-mail
-/// addresses are links.
+/// A messaging-style notification as a chat: each sender's picture and name with their messages in
+/// bubbles, whose web and e-mail addresses are links.
 private struct NotificationConversation: View {
     let lines: [NotificationLine]
     /// What a message's Copy takes while nothing in it is selected: the whole notification.
     let copyText: String
 
-    /// A long name must leave room for what its sender wrote.
-    private static let senderWidth: CGFloat = 160
+    private static let bubble = RoundedRectangle(cornerRadius: 14, style: .continuous)
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 14) {
             ForEach(Array(runs.enumerated()), id: \.offset) { _, run in
-                // From the top: the messages are text views, which give no first baseline to align to,
-                // and the name's font has their line height.
-                HStack(alignment: .top, spacing: 6) {
+                HStack(alignment: .top, spacing: 10) {
                     if let sender = run.sender {
-                        SenderName(name: sender, maxWidth: Self.senderWidth)
+                        Monogram(name: sender, size: 30)
                     }
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        if let sender = run.sender {
+                            Text(sender)
+                                .font(.callout.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                                .help(sender)
+                                .textSelection(.enabled)
+                        }
                         ForEach(Array(run.messages.enumerated()), id: \.offset) { _, message in
                             LinkedText(text: message, copyText: copyText)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 7)
+                                .background(.primary.opacity(0.07), in: Self.bubble)
                         }
                     }
                 }
