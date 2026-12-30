@@ -1,11 +1,10 @@
 import PhoneLinkKit
 import SwiftUI
 
-/// Notifications: a pause under way, whether the phone's notifications show on this Mac, the access
-/// the phone gives, and how each app's notifications show.
+/// Notifications: a pause under way, access the phone still has to give, whether its notifications show
+/// on this Mac and whether they can arrive, its battery, and how each app's notifications show.
 struct SettingsNotificationsPane: View {
     @Environment(SettingsModel.self) private var model
-    @Environment(EngineController.self) private var controller
     @AppStorage(PreferenceKeys.chargeAlertLevel) private var chargeAlertLevel = 0
 
     var body: some View {
@@ -23,8 +22,39 @@ struct SettingsNotificationsPane: View {
                     }
                 }
             }
+            if let state = model.notificationsState, state.capable, !state.devicePermission {
+                Section {
+                    if state.lowRamDevice {
+                        LabeledContent("Notification access", value: String(localized: "Not Supported"))
+                    } else {
+                        SettingsAccessRow(
+                            title: "Notification access",
+                            allowed: state.devicePermission,
+                            pending: model.pendingRequests.contains(.notificationAccess)
+                        ) {
+                            Task { await model.requestNotificationAccess() }
+                        }
+                    }
+                }
+            }
             Section {
                 Toggle("Show notifications from my phone", isOn: $model.showsPhoneNotifications)
+                Toggle("Pause apps that send too many notifications", isOn: $model.pausesNoisyApps)
+                    .disabled(!model.showsPhoneNotifications)
+                if let state = model.notificationsState, state.capable, state.sensitivePromptOffered {
+                    SettingsAccessRow(
+                        title: "Sensitive content",
+                        allowed: state.sensitivePermission,
+                        pending: model.pendingRequests.contains(.sensitiveContent),
+                        isOptional: true
+                    ) {
+                        Task { await model.requestSensitiveContent() }
+                    }
+                }
+            }
+            .disabled(!model.isAvailable)
+            AlertDeliverySection()
+            Section("Battery") {
                 Toggle("Alert me when the phone's battery is low", isOn: $model.alertsLowBattery)
                 Picker(selection: $chargeAlertLevel) {
                     Text("Off", comment: "Control state").tag(0)
@@ -36,52 +66,23 @@ struct SettingsNotificationsPane: View {
                     Text("If battery protection is on, choose a level at or below the phone's limit.")
                 }
                 .pickerStyle(.menu)
-                Toggle("Pause apps that send too many notifications", isOn: $model.pausesNoisyApps)
-                    .disabled(!model.showsPhoneNotifications)
             }
             .disabled(!model.isAvailable)
-            AlertDeliverySection()
-            if let state = model.notificationsState {
-                if state.capable {
-                    Section("On \(controller.phone?.name ?? String(localized: "Your Phone"))") {
-                        if state.lowRamDevice && !state.devicePermission {
-                            LabeledContent("Notification access", value: String(localized: "Not Supported"))
-                        } else {
-                            SettingsAccessRow(
-                                title: "Notification access",
-                                allowed: state.devicePermission,
-                                pending: model.pendingRequests.contains(.notificationAccess)
-                            ) {
-                                Task { await model.requestNotificationAccess() }
-                            }
-                        }
-                        if state.sensitivePromptOffered {
-                            SettingsAccessRow(
-                                title: "Sensitive content",
-                                allowed: state.sensitivePermission,
-                                pending: model.pendingRequests.contains(.sensitiveContent)
-                            ) {
-                                Task { await model.requestSensitiveContent() }
-                            }
-                        }
+            // Per-app settings apply only while the phone reports its apps.
+            if let state = model.notificationsState, state.appListSupported {
+                Section {
+                    if model.defaultChoice != nil {
+                        DefaultRow()
                     }
-                }
-                // Per-app settings apply only while the phone reports its apps.
-                if state.appListSupported {
-                    Section {
-                        if model.defaultChoice != nil {
-                            DefaultRow()
-                        }
-                        ForEach(model.notificationApps) { app in
-                            AppRow(app: app)
-                        }
-                    } header: {
-                        Text("Apps")
-                    } footer: {
-                        Text("Apps appear here after they send a notification. Choosing Off for an app also stops your phone from sending its notifications.")
+                    ForEach(model.notificationApps) { app in
+                        AppRow(app: app)
                     }
-                    .disabled(!state.pcPermission)
+                } header: {
+                    Text("Apps")
+                } footer: {
+                    Text("Apps appear here after they send a notification. Choosing Off for an app also stops your phone from sending its notifications.")
                 }
+                .disabled(!state.pcPermission)
             }
         }
         .settingsPaneForm()
@@ -142,9 +143,16 @@ private struct AppRow: View {
                 .fixedSize()
             }
         } label: {
-            Text(app.name)
-            if let muted = app.mutedText {
-                Text(muted)
+            HStack(spacing: 10) {
+                PhoneAppIcon(packageName: app.packageName, size: 24)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(app.name).lineLimit(1)
+                    if let muted = app.mutedText {
+                        Text(muted)
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                    }
+                }
             }
         }
         .disabled(model.pendingApps.contains(app.packageName))

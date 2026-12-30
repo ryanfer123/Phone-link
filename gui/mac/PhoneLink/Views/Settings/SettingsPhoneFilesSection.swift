@@ -12,7 +12,7 @@ struct PhoneFilesSection: View {
             Section {
                 Toggle(isOn: $model.enabled) {
                     Text("Show phone files in the Finder")
-                    Text("Browse, open, copy, rename and delete your phone's files from the Finder sidebar")
+                    Text("Browse and manage your phone's files from the Finder sidebar")
                 }
                 if model.needsPermission {
                     LabeledContent {
@@ -26,8 +26,6 @@ struct PhoneFilesSection: View {
                         }
                     }
                 }
-            } header: {
-                Text("Phone Files")
             }
             .alert("Deleted Files Go to Your Phone's Recycle Bin", isPresented: $model.recycleNoticeShown) {
                 Button("OK") { model.dismissRecycleNotice(again: true) }

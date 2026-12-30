@@ -21,7 +21,7 @@ struct SettingsMediaControlsRows: View {
         }
         Toggle(isOn: $model.usesNowPlaying) {
             Text("Use media keys and Control Center")
-            Text("While your phone has media open, the keyboard's play, pause and skip keys and Control Center's Now Playing control it instead of apps on this Mac.")
+            Text("While your phone has media open, they control it instead of apps on this Mac.")
         }
         .disabled(!model.showsControls)
     }

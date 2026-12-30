@@ -26,32 +26,40 @@ struct SettingsFilesPane: View {
             }
             if let folder = model.receivedFilesFolder {
                 Section {
-                    LabeledContent("Save received files to") {
+                    LabeledContent {
+                        HStack {
+                            Button("Open Folder") { model.openReceivedFilesFolder() }
+                            if drive == .ready, !model.usesGoogleDrive {
+                                Menu("Change") {
+                                    Button("Use Google Drive") { model.useGoogleDrive() }
+                                    Button("Choose Folder…") { choosingFolder = true }
+                                }
+                                .fixedSize()
+                            } else {
+                                Button("Change…") { choosingFolder = true }
+                            }
+                        }
+                    } label: {
+                        Text("Save received files to")
                         Text(model.usesGoogleDrive ? "Google Drive › " + folder.lastPathComponent : folder.path(percentEncoded: false).replacingOccurrences(of: NSHomeDirectory(), with: "~"))
                             .lineLimit(1)
                             .truncationMode(.middle)
-                    }
-                    HStack {
-                        if drive == .ready, !model.usesGoogleDrive {
-                            Button("Use Google Drive") { model.useGoogleDrive() }
-                        }
-                        Spacer()
-                        Button("Open Folder") { model.openReceivedFilesFolder() }
-                        Button("Change…") { choosingFolder = true }
                     }
                 } footer: {
                     if !model.usesGoogleDrive { driveNote }
                 }
             } else if model.settings != nil {
                 Section {
-                    Text("Choose where to save new files from your phone.")
-                        .foregroundStyle(.secondary)
-                    HStack {
-                        if drive == .ready {
-                            Button("Use Google Drive") { model.useGoogleDrive() }
+                    LabeledContent {
+                        HStack {
+                            if drive == .ready {
+                                Button("Use Google Drive") { model.useGoogleDrive() }
+                            }
+                            Button("Choose Folder…") { choosingFolder = true }
                         }
-                        Spacer()
-                        Button("Choose Folder…") { choosingFolder = true }
+                    } label: {
+                        Text("Save received files to")
+                        Text("Choose where to save new files from your phone.")
                     }
                 } footer: {
                     driveNote

@@ -16,8 +16,11 @@ final class MacAlerts {
     func refresh() async {
         let center = UNUserNotificationCenter.current()
         let options = await center.notificationSettings()
-        allowed = options.authorizationStatus == .authorized || options.authorizationStatus == .provisional
-        banners = options.alertSetting == .enabled && options.alertStyle != .none
+        let allowed = options.authorizationStatus == .authorized || options.authorizationStatus == .provisional
+        let banners = options.alertSetting == .enabled && options.alertStyle != .none
+        // Settings asks every few seconds: only a change is one.
+        if self.allowed != allowed { self.allowed = allowed }
+        if self.banners != banners { self.banners = banners }
     }
 
     func observeDelivery() async {

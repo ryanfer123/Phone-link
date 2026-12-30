@@ -20,19 +20,19 @@ struct SettingsLogSection: View {
 
     var body: some View {
         Section {
-            LabeledContent("Log Size", value: ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file))
-            HStack {
-                Button("Save Log…") { save() }
-                    .disabled(saving)
-                Button("Clear Log…", role: .destructive) { confirmingClear = true }
-                    .disabled(size == 0)
+            LabeledContent {
+                HStack {
+                    Button("Save Log…") { save() }
+                        .disabled(saving)
+                    Button("Clear Log…", role: .destructive) { confirmingClear = true }
+                        .disabled(size == 0)
+                }
+            } label: {
+                Text("Log")
+                Text(ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file))
             }
-        } header: {
-            Text("Log")
         } footer: {
-            Text(
-                "Phone Link records what it does on this Mac to help diagnose problems. Account and device IDs, names, numbers, and other personal details are replaced with REDACTED tags as they are recorded. The log stays on this Mac until you save a copy."
-            )
+            Text("Helps diagnose problems. Names, numbers, IDs and other personal details are replaced with REDACTED as they are recorded. The log stays on this Mac until you save a copy.")
         }
         .onAppear { size = LogArchive.size }
         .confirmationDialog("Clear the Log?", isPresented: $confirmingClear, titleVisibility: .visible) {

@@ -40,7 +40,7 @@ struct SettingsAccountPane: View {
                 ForEach(controller.phones, id: \.id) { phone in
                     LabeledContent {
                         if phone.id == selectedPhoneId {
-                            Text("In Use")
+                            Label("In Use", systemImage: "checkmark.circle.fill")
                                 .foregroundStyle(.secondary)
                         } else {
                             // Switches to this phone; the previous phone is disconnected.
@@ -53,11 +53,7 @@ struct SettingsAccountPane: View {
                         }
                     }
                 }
-                LabeledContent {
-                    Button("Pair a New Phone…") { navigator.showPairing() }
-                } label: {
-                    EmptyView()
-                }
+                Button("Pair a New Phone…") { navigator.showPairing() }
             }
             SettingsAccountPcsSection()
         }

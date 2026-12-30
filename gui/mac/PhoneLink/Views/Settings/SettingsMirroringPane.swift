@@ -51,15 +51,17 @@ struct SettingsMirroringPane: View {
                 .disabled(!settings.allowApps)
             }
         }
-        Section("Ask Before Continuing") {
-            Toggle("When your phone moves an app to this Mac", isOn: asking(\.doNotAskRestart))
-            Toggle("When your phone hands off what you're doing to this Mac", isOn: asking(\.doNotAskTaskTransfer))
-            Toggle("When an app checks that you're touching your phone", isOn: asking(\.doNotShowTrueTouch))
-            if status.adaptiveLayout {
-                Toggle("When you change an app's layout", isOn: asking(\.doNotAskSwitchLayout))
+        Section {
+            SettingsDisclosure(title: "Ask Before Continuing") {
+                Toggle("When your phone moves an app to this Mac", isOn: asking(\.doNotAskRestart))
+                Toggle("When your phone hands off what you're doing to this Mac", isOn: asking(\.doNotAskTaskTransfer))
+                Toggle("When an app checks that you're touching your phone", isOn: asking(\.doNotShowTrueTouch))
+                if status.adaptiveLayout {
+                    Toggle("When you change an app's layout", isOn: asking(\.doNotAskSwitchLayout))
+                }
+                Toggle("When connecting without unlocking your phone", isOn: asking(\.doNotAskSkipUnlock))
+                Toggle("When your phone has been verified with a code", isOn: asking(\.doNotAskSkipVerification))
             }
-            Toggle("When connecting without unlocking your phone", isOn: asking(\.doNotAskSkipUnlock))
-            Toggle("When your phone has been verified with a code", isOn: asking(\.doNotAskSkipVerification))
         }
         .disabled(!settings.allowApps)
     }

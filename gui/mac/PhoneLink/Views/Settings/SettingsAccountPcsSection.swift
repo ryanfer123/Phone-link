@@ -32,7 +32,7 @@ struct SettingsAccountPcsSection: View {
                     }
                 } label: {
                     Text(pc.name.isEmpty ? String(localized: "Unnamed PC") : pc.name)
-                    Text(detail(pc))
+                    Text(lastSeen(pc))
                 }
             }
         } header: {
@@ -60,6 +60,13 @@ struct SettingsAccountPcsSection: View {
     private var unlinkTitle: String {
         guard let pc = confirming, !pc.name.isEmpty else { return String(localized: "Unlink This PC?") }
         return String(localized: "Unlink \(pc.name)?")
+    }
+
+    /// When the account last saw the PC; the rest is in the question before unlinking.
+    private func lastSeen(_ pc: AccountPc) -> String {
+        guard pc.lastSeen > 0 else { return String(localized: "Last seen: unknown") }
+        let date = Date(timeIntervalSince1970: TimeInterval(pc.lastSeen))
+        return String(localized: "Last seen \(date.formatted(.relative(presentation: .named)))")
     }
 
     private func detail(_ pc: AccountPc) -> String {

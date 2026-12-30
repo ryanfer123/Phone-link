@@ -1,4 +1,33 @@
-# Verification for 0.8.3
+# Verification for 0.8.4
+
+## What changed
+
+0.8.4 changes the Settings window: a sidebar replaces the row of tabs, texts are shorter, related settings share a row, and the delivery checks lead with one status line. Settings that are seldom needed are folded away. The Rust engine source is the same as in 0.6.3.
+
+## Test results
+
+Build 22 passed all 607 Swift tests across 69 suites, the same number as 0.8.3. None of them covers the look of Settings. Every new string has a Korean translation. The Rust tests were not run again, because the engine source did not change.
+
+The universal release passed the SHA-256 check, read-only mount, strict ad-hoc signature verification, both architecture checks and the license checks. The DMG is 41,877,504 bytes with SHA-256 `0a07569b3a99ccb1e7b618a79ee020f571a804135258a963bca586210efe7b46`. It has no Apple notarization.
+
+## Visual review
+
+Compared SwiftUI renders of every Settings page in light, dark and Korean, with the engine stopped and with Mac banners off, with synthetic data. The documentation images use synthetic data and contain no personal content.
+
+## Device observations
+
+The installed 0.8.4 connected to a previously paired physical S26. macOS first asked for permission to use the login Keychain, and the app stayed at “Connecting to your phone…” until that was answered. Every Settings page was opened in the running app, along with both folded parts. No setting was changed.
+
+## Not verified
+
+- Changing settings in the redesigned window with a physical phone, sending a test alert, pairing, unlinking and signing out.
+- Messages, Calls, Contacts, Photos and Apps with a physical phone in this version. Their code is unchanged since 0.8.3.
+- Sending messages and replies, calls, dismissing notifications, saving photos and sending files with a physical phone.
+- Keyboard movement in the Settings sidebar, drag and drop, the file picker, tooltips and VoiceOver speech in the running app.
+- Running on macOS 14, including scrolling in Messages, which uses separate code from macOS 15 and later. That code was compiled but not run.
+- Fresh QR enrollment and running on an Intel Mac.
+
+## Prior release 0.8.3
 
 ## What changed
 

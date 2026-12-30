@@ -1,4 +1,4 @@
-Phone Link for Mac • Galaxy S26 edition • 0.8.3
+Phone Link for Mac • Galaxy S26 edition • 0.8.4
 
 This independent client uses the Link to Windows feature built into One UI.
 Galaxy S26 edition designed and made by Ryan Fernandes.

@@ -2,28 +2,14 @@ import PhoneLinkEngine
 import PhoneLinkKit
 import SwiftUI
 
-/// Camera: the phone as a camera on this Mac — the camera extension, the switch, the phone's camera
-/// permission, and a failure to publish the camera with its retry.
+/// Camera: the phone as a camera on this Mac — the switch, the phone's camera permission, a failure to
+/// publish the camera with its retry, and the camera extension until macOS runs it.
 struct SettingsCameraPane: View {
     @Environment(ConnectedCameraModel.self) private var model
 
     var body: some View {
         @Bindable var model = model
         Form {
-            Section {
-                LabeledContent {
-                    extensionState
-                } label: {
-                    Text("Camera extension")
-                    switch model.extensionState {
-                    case let .unavailable(reason), let .failed(reason): Text(reason)
-                    default: EmptyView()
-                    }
-                }
-            } footer: {
-                Text("Phone Link adds your phone to this Mac's cameras through a camera extension that macOS asks you to allow once.")
-                    .foregroundStyle(.secondary)
-            }
             if model.status == nil {
                 SettingsUnavailableNote()
             } else if model.showsSetting, let status = model.status {
@@ -69,6 +55,20 @@ struct SettingsCameraPane: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            // Nothing is left to do once macOS runs it.
+            if model.extensionState != .active {
+                Section {
+                    LabeledContent {
+                        extensionState
+                    } label: {
+                        Text("Camera extension")
+                        switch model.extensionState {
+                        case let .unavailable(reason), let .failed(reason): Text(reason)
+                        default: Text("macOS asks you to allow this once.")
+                        }
+                    }
+                }
+            }
         }
         .settingsPaneForm()
         .onAppear { model.reload() }
@@ -81,7 +81,7 @@ struct SettingsCameraPane: View {
     @ViewBuilder private var extensionState: some View {
         switch model.extensionState {
         case .active:
-            Text("On")
+            EmptyView()
         case .notRequested, .activating:
             ProgressView().controlSize(.small)
         case .needsApproval:

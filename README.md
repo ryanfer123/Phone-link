@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ryanfer123/Phone-link/releases/download/v0.8.3/PhoneLink-0.8.3.dmg"><strong>Download the DMG · 0.8.3</strong></a>
-  &nbsp; · &nbsp; <a href="https://github.com/ryanfer123/Phone-link/releases/download/v0.8.3/PhoneLink-0.8.3.dmg.sha256">SHA-256</a>
+  <a href="https://github.com/ryanfer123/Phone-link/releases/download/v0.8.4/PhoneLink-0.8.4.dmg"><strong>Download the DMG · 0.8.4</strong></a>
+  &nbsp; · &nbsp; <a href="https://github.com/ryanfer123/Phone-link/releases/download/v0.8.4/PhoneLink-0.8.4.dmg.sha256">SHA-256</a>
   &nbsp; · &nbsp; <a href="https://github.com/ryanfer123/Phone-link/releases/latest">Latest release</a>
 </p>
 
@@ -48,7 +48,7 @@ To open Quick Find from any app with ⌃⌘K, turn it on in **Settings → Gener
 
    ```sh
    cd ~/Downloads
-   shasum -a 256 -c PhoneLink-0.8.3.dmg.sha256
+   shasum -a 256 -c PhoneLink-0.8.4.dmg.sha256
    ```
 
    To update an earlier version, quit Phone Link before you replace the copy in Applications.
@@ -67,7 +67,7 @@ To open Quick Find from any app with ⌃⌘K, turn it on in **Settings → Gener
 ## Get phone notifications on your Mac
 
 1. Open **Notifications** in Phone Link. If prompted, choose **Send Request to Phone** and grant Link to Windows notification access on the Galaxy.
-2. In **Phone Link → Settings → Notifications**, turn on **Show notifications from my phone**. Under **Delivery checks**, check macOS banners. Choose **Banners and List** for the apps you want alerts from.
+2. In **Phone Link → Settings → Notifications**, turn on **Show notifications from my phone**. Under **Delivery checks**, follow the advice if something is off. Choose **Banners and List** for the apps you want alerts from.
 3. Leave Phone Link running in the background. Wait for a **new notification** from an unmuted app on the Galaxy. Check both the Mac banner and the Notifications list.
 
 **Test Mac Alert** only checks local delivery on your Mac. If a phone alert reaches the list but no banner appears, check Focus, macOS notification settings and the app’s pause controls. **Clear All** also clears unpinned notifications on your phone.
@@ -101,17 +101,17 @@ The gallery reads from Drive without creating a second photo library. [Drive may
 | Direction | How |
 | --- | --- |
 | Mac → Galaxy | In **Overview**, click **Choose Files** or drop files on **Send to phone**. Or right-click files in the Finder and choose **Services → Send to Phone**. |
-| Galaxy → Drive | In **Settings → Files**, select **Use Google Drive** for new transfers to **My Drive → Phone Link**. Choose **Change** to select a different folder. This setting is separate from photo sync. |
+| Galaxy → Drive | In **Settings → Files**, choose **Change → Use Google Drive** for new transfers to **My Drive → Phone Link**, or **Change → Choose Folder…** for a different folder. This setting is separate from photo sync. |
 | Browse the Mac from Samsung My Files | In **Overview**, choose **Start Sharing** and follow the [read-only SFTP guide](docs/HomeShare.md). |
 
 **Share only on trusted Wi-Fi.** Anyone on the local network with the temporary password could connect first and download readable files across your home folder, including hidden files. Pairing alone does not authenticate this separate connection. Sharing is off by default and stops after 15 minutes or when you leave Overview.
 
 ## Compatibility and privacy
 
-0.8.3 was tried with a paired Galaxy S26: it connected and showed the phone’s battery, messages, notifications, contacts, photos and apps. Sending messages, calls and sending files were not part of that test. Fresh QR enrollment has only been tested in simulation. See the [test report](docs/Verification.md) for hardware coverage and remaining checks.
+0.8.4 was tried with a paired Galaxy S26: it connected, and Overview and Settings showed the phone’s data. The message list, contacts, photos and apps were last tried in 0.8.3. Sending messages, calls and sending files were not part of either test. Fresh QR enrollment has only been tested in simulation. See the [test report](docs/Verification.md) for hardware coverage and remaining checks.
 
 - Phone permissions and service support determine whether clipboard sharing, contacts, apps and screen mirroring are available. Bluetooth call controls leave audio on the phone or headset. Finder integration is unverified. This build lacks provisioning for the Mac webcam extension.
-- Use a trusted Mac. The app uses the login Keychain and local stores for synced content. Review diagnostics in **Settings → Advanced** before sharing them. Remote power controls are off for new phones. Enabling them lets the phone lock, sleep, restart or shut down this Mac without another prompt.
+- Use a trusted Mac. The app uses the login Keychain and local stores for synced content. After an update, macOS may ask again for permission to use the Keychain, and the app can stay at “Connecting to your phone…” until you answer. Review diagnostics in **Settings → Advanced** before sharing them. Remote power controls are off for new phones. Enabling them lets the phone lock, sleep, restart or shut down this Mac without another prompt.
 - This independent client has no Microsoft or Samsung endorsement. Service changes can affect sign-in and pairing. If you see an unexpected account warning, stop and check the account before continuing.
 
 <details>

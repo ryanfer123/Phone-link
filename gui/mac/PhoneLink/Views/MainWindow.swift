@@ -189,12 +189,7 @@ private struct SectionRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: symbol)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 22, height: 22)
-                .background(color.gradient, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                .accessibilityHidden(true)
+            SymbolTile(symbol: symbol, color: color)
             Text(section.title).lineLimit(1)
             Spacer(minLength: 8)
             if count > 0 {

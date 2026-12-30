@@ -8,22 +8,24 @@ struct SettingsUpdatesSection: View {
     var body: some View {
         @Bindable var updates = updates
         Section {
-            LabeledContent("Version", value: updates.current.description)
+            LabeledContent {
+                if let release = updates.offered {
+                    Button("Update to \(release.version.description)…") { updates.showWindow() }
+                } else if updates.isEnabled {
+                    Button("Check Now") { updates.checkNow() }
+                        .disabled(updates.phase == .checking)
+                }
+            } label: {
+                Text("Version \(updates.current.description)")
+                if updates.isEnabled {
+                    Text(status)
+                }
+            }
             if updates.isEnabled {
                 Toggle("Check for updates automatically", isOn: $updates.checksAutomatically)
                 Toggle(isOn: includesBetas) {
                     Text("Include beta versions")
                     Text("Beta versions get new features first and may have more problems.")
-                }
-                LabeledContent {
-                    if let release = updates.offered {
-                        Button("Update to \(release.version.description)…") { updates.showWindow() }
-                    } else {
-                        Button("Check Now") { updates.checkNow() }
-                            .disabled(updates.phase == .checking)
-                    }
-                } label: {
-                    Text(status)
                 }
             }
         } header: {

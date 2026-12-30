@@ -4,8 +4,8 @@ import SwiftUI
 
 private let log = AppLog(category: "settings")
 
-/// Settings › Advanced: this Mac's device-bound registration with the Microsoft account, a reset
-/// that re-registers it on the next sign-in, and the app's log.
+/// Settings › Advanced: the app's log, this Mac's device-bound registration with the Microsoft account,
+/// and a reset that re-registers it on the next sign-in.
 struct SettingsAdvancedPane: View {
     @Environment(EngineController.self) private var controller
     @Environment(AppNavigator.self) private var navigator
@@ -16,6 +16,8 @@ struct SettingsAdvancedPane: View {
 
     var body: some View {
         Form {
+            SettingsLogSection()
+
             Section {
                 if let registration {
                     LabeledContent("Device ID") {
@@ -33,15 +35,6 @@ struct SettingsAdvancedPane: View {
                 } else {
                     Text("This Mac is not registered yet.").foregroundStyle(.secondary)
                 }
-            } header: {
-                Text("Device Registration")
-            } footer: {
-                Text(
-                    "Phone Link registers this Mac with your Microsoft account as a Windows device so your phone can reach it."
-                )
-            }
-
-            Section {
                 HStack {
                     Button("Reset Device Registration…", role: .destructive) { confirmingReset = true }
                         .disabled(!controller.canSignOut || resetting)
@@ -50,13 +43,11 @@ struct SettingsAdvancedPane: View {
                         Text("Resetting…").foregroundStyle(.secondary)
                     }
                 }
+            } header: {
+                Text("Device Registration")
             } footer: {
-                Text(
-                    "Removes this Mac's records from your account and signs out. The next sign-in registers this Mac again with a new ID. The earlier registration stays on your Microsoft account."
-                )
+                Text("Your phone reaches this Mac through its registration with your Microsoft account. Resetting it signs you out; the next sign-in registers this Mac again. The earlier registration stays on your Microsoft account.")
             }
-
-            SettingsLogSection()
         }
         .settingsPaneForm()
         .task { registration = controller.deviceRegistration() }

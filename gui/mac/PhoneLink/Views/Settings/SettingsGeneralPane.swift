@@ -4,8 +4,7 @@ import SwiftUI
 
 private let log = AppLog(category: "settings")
 
-/// General: how Phone Link opens and where it shows, what the selected phone shares with this Mac, and
-/// the window's appearance.
+/// General: how Phone Link opens and looks, what the selected phone shares with this Mac, and updates.
 struct SettingsGeneralPane: View {
     @Environment(SettingsModel.self) private var model
     @Environment(EngineController.self) private var controller
@@ -30,12 +29,8 @@ struct SettingsGeneralPane: View {
                     }
                 }
                 if loginItem == .requiresApproval {
-                    LabeledContent {
-                        Button("Open Login Items Settings") {
-                            SMAppService.openSystemSettingsLoginItems()
-                        }
-                    } label: {
-                        EmptyView()
+                    Button("Open Login Items Settings") {
+                        SMAppService.openSystemSettingsLoginItems()
                     }
                 }
                 Toggle("Open the Phone Link window at launch", isOn: $showWindowAtLaunch)
@@ -45,7 +40,13 @@ struct SettingsGeneralPane: View {
                     if hotKey.failed {
                         Text("Another app uses this shortcut.")
                     } else {
-                        Text("Search messages, contacts, apps and notifications. In Phone Link, press ⌘K.")
+                        Text("In Phone Link, press ⌘K.")
+                    }
+                }
+                Toggle(isOn: $wallpaper.usesAsBackground) {
+                    Text("Use phone wallpaper as sidebar background")
+                    if wallpaper.transparencyReduced {
+                        Text("Shown when Reduce Transparency is off in System Settings › Accessibility › Display.")
                     }
                 }
             }
@@ -57,7 +58,7 @@ struct SettingsGeneralPane: View {
                     } else if model.clipboardState?.applicable == false {
                         Text("Clipboard sharing is turned off on this Mac.")
                     } else {
-                        Text("Text and images you copy on one device can be pasted on the other.")
+                        Text("Copy text and images on one device and paste them on the other.")
                     }
                 }
                 .disabled(!model.clipboardToggleApplies)
@@ -69,18 +70,6 @@ struct SettingsGeneralPane: View {
                 if !model.isAvailable {
                     Text("Settings are available once Phone Link is connected.")
                 }
-            }
-            Section {
-                Toggle(isOn: $wallpaper.usesAsBackground) {
-                    Text("Use phone wallpaper as sidebar background")
-                    if wallpaper.transparencyReduced {
-                        Text("Shown when Reduce Transparency is off in System Settings › Accessibility › Display.")
-                    } else {
-                        Text("The phone's wallpaper shows behind the sidebar.")
-                    }
-                }
-            } header: {
-                Text("Appearance")
             }
             SettingsUpdatesSection()
         }
