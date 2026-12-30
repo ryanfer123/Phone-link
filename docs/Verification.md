@@ -1,4 +1,37 @@
-# Verification for 0.6.3
+# Verification for 0.7.0
+
+## What changed
+
+0.7.0 changes the Mac app only: Quick Find, recent activity in Overview, search in Notifications, the Finder service Send to Phone and an optional alert when the phone has charged. The Rust engine source is the same as in 0.6.3.
+
+## Test results
+
+Build 17 passed all 527 Swift tests across 64 suites, 30 of them new. The string check found a Korean translation for every entry. The offline Rust workspace run passed all 1,983 tests. One diagnostic is ignored by design.
+
+The universal release passed the SHA-256 check, read-only mount, strict ad-hoc signature verification, both architecture checks and the license checks. The installed app matched the release build. The DMG is 41,138,688 bytes with SHA-256 `8ac50c03556923509e0548a8fb73be9ea8ab5aa523fb7ceab109a055a09820bb`. It has no Apple notarization.
+
+## Device observations
+
+The installed build reconnected to a previously paired physical S26 within eight seconds, and live battery updates arrived. Link to Windows reported notification access on, and macOS reported notification permission and banners on.
+
+- Overview listed real recent notifications from the phone, including new ones.
+- Quick Find opened in the installed app and returned matching commands and phone apps for a search.
+- The Finder service was registered for the installed app. Two small text files were sent through it from a script. After each send the phone reported one new file, and the app logged no error. The files were not opened on the phone.
+
+The first device run showed the battery level saved from the last connection for about three seconds before the live one. The charge alert now ignores the charging state of such a saved reading, and tests cover it.
+
+## Not verified
+
+- The charge alert on a physical phone. Tests cover its rules.
+- Choosing Send to Phone from the Finder’s own menu. The service was called directly.
+- The optional ⌃⌘K shortcut in the installed app. An isolated harness registered and released it.
+- Fresh QR enrollment and running on an Intel Mac.
+
+## Visual review
+
+Inspected SwiftUI renders of Overview and Quick Find with synthetic data in light and dark, including the offline, empty and no-results states. The documentation images use the same synthetic data and contain no personal content.
+
+## Prior release 0.6.3
 
 ## Security and storage
 

@@ -12032,6 +12032,194 @@
           }
         }
       }
+    },
+    "%@ Is Charged to %lld%%" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@이(가) %2$lld%%까지 충전됐어요"
+          }
+        }
+      }
+    },
+    "%@ Is Fully Charged" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 충전이 끝났어요"
+          }
+        }
+      }
+    },
+    "%lld unread messages" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "읽지 않은 메시지 %lld개"
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld unread message"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld unread messages"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld%%" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%%"
+          }
+        }
+      }
+    },
+    "Actions" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "동작"
+          }
+        }
+      }
+    },
+    "Alert me when the phone is charged" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "휴대폰이 충전되면 알림 받기"
+          }
+        }
+      }
+    },
+    "Another app uses this shortcut." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 앱에서 이 단축키를 사용하고 있어요."
+          }
+        }
+      }
+    },
+    "At %lld%%" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%%일 때"
+          }
+        }
+      }
+    },
+    "If battery protection is on, choose a level at or below the phone's limit." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "배터리 보호를 켰다면 휴대폰의 충전 한도 이하로 선택하세요."
+          }
+        }
+      }
+    },
+    "Open Quick Find from any app with ⌃⌘K" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "어느 앱에서든 ⌃⌘K로 빠른 찾기 열기"
+          }
+        }
+      }
+    },
+    "Quick Find" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "빠른 찾기"
+          }
+        }
+      }
+    },
+    "Quick Find…" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "빠른 찾기…"
+          }
+        }
+      }
+    },
+    "Search messages, contacts, apps and notifications. In Phone Link, press ⌘K." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "메시지, 연락처, 앱, 알림을 검색해요. Phone Link에서는 ⌘K를 누르세요."
+          }
+        }
+      }
+    },
+    "Search your phone" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "휴대폰 검색"
+          }
+        }
+      }
+    },
+    "Select" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택"
+          }
+        }
+      }
+    },
+    "You can unplug it now." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이제 충전기를 분리해도 돼요."
+          }
+        }
+      }
+    },
+    "You're all caught up." : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모두 확인했어요."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

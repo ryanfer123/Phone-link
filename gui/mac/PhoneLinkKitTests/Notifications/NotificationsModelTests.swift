@@ -23,6 +23,45 @@ import PhoneLinkEngine
         hub.postStarted()
     }
 
+    // MARK: - Search
+
+    @Test func theSearchMatchesTheAppTheTitleAndTheText() {
+        let chat = notification("chat", appName: "Chat", body: "", conversation: [.sender(name: "Zoë"), .message(text: "Lunch at noon?")])
+        let bank = notification("bank", appName: "Bank", body: "Card payment")
+        start([chat, bank])
+        #expect(!model.isSearching && model.visibleNotifications.count == 2)
+
+        model.searchText = "zoe lunch"
+        #expect(model.visibleNotifications.map(\.key) == ["chat"])
+        #expect(model.sections().flatMap(\.notifications).map(\.key) == ["chat"])
+        #expect(model.badgeCount == 2, "the badge counts what waits, not what is found")
+
+        model.searchText = "BANK title"
+        #expect(model.visibleNotifications.map(\.key) == ["bank"])
+
+        model.searchText = "nothing"
+        #expect(model.searchFoundNothing)
+        model.searchText = "  "
+        #expect(!model.searchFoundNothing && model.visibleNotifications.count == 2)
+    }
+
+    @Test func clearAllWaitsForTheWholeList() {
+        start([kakao, gmail])
+        #expect(model.canClearAll)
+        model.searchText = "kakao"
+        #expect(!model.canClearAll, "it would clear notifications the search hides")
+    }
+
+    @Test func whileSearchingTheSelectionMovesToAFoundNotification() {
+        let list = ["a", "b", "c"].map { notification($0, body: $0 == "b" ? "other" : "found") }
+        start(list)
+        model.searchText = "found"
+        model.select("a")
+        api.update { $0.list = .success(Array(list.dropFirst())) }
+        hub.post(.notifications(change: .listChanged))
+        #expect(model.selection == "c")
+    }
+
     // MARK: - Loading
 
     @Test func startLoadsTheStateAndTheList() {

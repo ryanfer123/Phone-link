@@ -40,6 +40,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let phoneApps: PhoneAppsModel
     let mirroring: ScreenMirroringModel
     let updates: UpdateModel
+    let hotKey = GlobalHotKey()
+    private(set) lazy var quickFind: QuickFindController = QuickFindController { [unowned self] in
+        AnyView(self.environments(QuickFindView()).environment(self.quickFind.model))
+    }
+    private let chargeAlert: ChargeAlert
 
     private var mainWindow: NSWindow?
     private var signInWindow: NSWindow?
@@ -146,8 +151,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             phoneName: { controller.phone?.name }
         )
         updates = UpdateModel()
+        chargeAlert = ChargeAlert(notifier: edges.notifier)
 
         super.init()
+
+        deviceStatus.onStatus = { [weak self] status in
+            guard let self else { return }
+            self.chargeAlert.statusChanged(status, phoneId: self.controller.phone?.id, phoneName: self.controller.phone?.name)
+        }
+        quickFind.model.candidates = { [weak self] in self?.quickFindCandidates() ?? [] }
+        quickFind.model.perform = { [weak self] target in self?.performQuickFind(target) }
+        hotKey.action = { [weak self] in self?.toggleQuickFind() }
 
         updates.presentWindow = { [weak self] in self?.showUpdateWindow() }
         // The updater quits from a main-actor task. Quitting waits for applicationShouldTerminate's
@@ -263,6 +277,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .environment(phoneApps)
             .environment(mirroring)
             .environment(updates)
+            .environment(hotKey)
     }
 
     /// An action that failed, in an alert.
@@ -298,12 +313,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         edges.notifier.responseHandler = { [weak self] id, userInfo, response in
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
+                    if id == ChargeAlert.notificationID {
+                        if response == .activated { self?.navigator.show(.overview) }
+                        return
+                    }
                     self?.controller.notificationResponse(id: id, userInfo: userInfo, response: response)
                 }
             }
         }
 
         edges.notifier.activate()
+        NSApp.servicesProvider = self
+        hotKey.restore()
         Task { await macAlerts.refresh() }
         observeSystemEvents()
         observeWindows()
@@ -332,7 +353,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Files dropped on the app or opened with it go to the phone, reported by notifications; while
     /// the phone is not offered as a target, the send window says why.
     func application(_ application: NSApplication, open urls: [URL]) {
-        let files = urls.filter(\.isFileURL)
+        sendFromOutside(urls.filter(\.isFileURL))
+    }
+
+    /// The Finder's Services › Send to Phone (`NSServices` in `PhoneLink-Info.plist`).
+    @objc func sendToPhone(_ pasteboard: NSPasteboard, userData: String, error: AutoreleasingUnsafeMutablePointer<NSString>) {
+        let files = pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL]
+        sendFromOutside(files ?? [])
+    }
+
+    private func sendFromOutside(_ files: [URL]) {
         guard !files.isEmpty else { return }
         if fileTransfer.canSend {
             fileTransfer.sendFromOutside(files)

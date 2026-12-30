@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ryanfer123/Phone-link/releases/download/v0.6.3/PhoneLink-0.6.3.dmg"><strong>Download the DMG · 0.6.3</strong></a>
-  &nbsp; · &nbsp; <a href="https://github.com/ryanfer123/Phone-link/releases/download/v0.6.3/PhoneLink-0.6.3.dmg.sha256">SHA-256</a>
+  <a href="https://github.com/ryanfer123/Phone-link/releases/download/v0.7.0/PhoneLink-0.7.0.dmg"><strong>Download the DMG · 0.7.0</strong></a>
+  &nbsp; · &nbsp; <a href="https://github.com/ryanfer123/Phone-link/releases/download/v0.7.0/PhoneLink-0.7.0.dmg.sha256">SHA-256</a>
   &nbsp; · &nbsp; <a href="https://github.com/ryanfer123/Phone-link/releases/latest">Latest release</a>
 </p>
 
@@ -20,17 +20,26 @@ Use **Link to Windows** on your Galaxy S26 to get notifications, reply to messag
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/overview-dark.png">
-    <img src="docs/overview.png" width="570" alt="Overview with a sample Galaxy S26, battery ring, photo sync, notification status, phone screen and file controls">
+    <img src="docs/overview.png" width="570" alt="Overview with a sample Galaxy S26, battery ring, shortcuts, recent messages and notifications, and file controls">
   </picture>
   <br><sub>Overview with sample data</sub>
 </p>
 
 | Shortcut | Open | What you can do |
 | --- | --- | --- |
-| ⌘1 | Overview | Check the connection and battery, send a file or open Phone Screen. |
-| ⌘2 | Notifications | Read alerts and reply when the Android app supports it. |
+| ⌘K | Quick Find | Search messages, contacts, apps and notifications, or run a command such as Find Phone. |
+| ⌘1 | Overview | Check the connection, battery and recent activity, send a file or open Phone Screen. |
+| ⌘2 | Notifications | Read and search alerts, and reply when the Android app supports it. |
 | ⌘3 | Messages | Open your phone’s conversations. |
 | ⌘4 | Photos | Switch between recent phone images and your Drive gallery. |
+| ⌘5 – ⌘7 | Calls, Contacts, Apps | Open these sections when your phone offers them. |
+
+<p align="center">
+  <img src="docs/quick-find.png" width="500" alt="Quick Find with sample results for “ma” from messages, contacts, apps and notifications">
+  <br><sub>Quick Find with sample data</sub>
+</p>
+
+To open Quick Find from any app with ⌃⌘K, turn it on in **Settings → General**. To hear when your phone has charged, choose 80%, 90% or 100% in **Settings → Notifications**. If battery protection is on, pick a level at or below the phone’s limit.
 
 ## Connect your S26
 
@@ -38,7 +47,7 @@ Use **Link to Windows** on your Galaxy S26 to get notifications, reply to messag
 
    ```sh
    cd ~/Downloads
-   shasum -a 256 -c PhoneLink-0.6.3.dmg.sha256
+   shasum -a 256 -c PhoneLink-0.7.0.dmg.sha256
    ```
 
 2. **Connect both devices** to the same trusted Wi-Fi network. On your Galaxy, turn on [Settings → Connected devices → Link to Windows](https://www.samsung.com/us/support/answer/ANS10001471/).
@@ -88,7 +97,7 @@ The gallery reads from Drive without creating a second photo library. [Drive may
 
 | Direction | How |
 | --- | --- |
-| Mac → Galaxy | In **Overview**, click **Choose Files**. |
+| Mac → Galaxy | In **Overview**, click **Choose Files**. Or right-click files in the Finder and choose **Services → Send to Phone**. |
 | Galaxy → Drive | In **Settings → Files**, select **Use Google Drive** for new transfers to **My Drive → Phone Link**. Choose **Change** to select a different folder. This setting is separate from photo sync. |
 | Browse the Mac from Samsung My Files | In **Overview**, choose **Start Sharing** and follow the [read-only SFTP guide](docs/HomeShare.md). |
 

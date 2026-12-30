@@ -15,6 +15,9 @@ public final class DeviceStatusModel {
     /// The selected phone's status; `nil` until the engine has started.
     public private(set) var status: PhoneStatus?
 
+    /// Called with the status after every read (set by the app).
+    @ObservationIgnored public var onStatus: @MainActor (PhoneStatus?) -> Void = { _ in }
+
     /// Alerts waiting for the one on screen (alerts are modal, so they come one at a time).
     @ObservationIgnored private var queue: [DeviceStatusAlert] = []
     @ObservationIgnored private var showing: DeviceStatusAlert?
@@ -26,7 +29,7 @@ public final class DeviceStatusModel {
     private let openSettings: @MainActor () -> Void
 
     public convenience init(api: any DeviceStatusApiProtocol, hub: EngineEventHub) {
-        self.init(api: api, hub: hub, present: Self.runAlert, openSettings: Self.openSettingsWindow)
+        self.init(api: api, hub: hub, present: Self.runAlert, openSettings: { Self.openSettingsWindow(pane: .notifications) })
     }
 
     init(
@@ -82,6 +85,7 @@ public final class DeviceStatusModel {
         } catch {
             logger.error("phone status not read: \(error: error)")
         }
+        onStatus(status)
     }
 
     private func handle(_ event: EngineEvent) {
@@ -197,11 +201,13 @@ public final class DeviceStatusModel {
         return panel.runModal() == .alertFirstButtonReturn && alert.isPrompt
     }
 
-    /// Opens the Settings window on the Notifications pane, which holds the low-battery switch, from
-    /// outside any view. SwiftUI ignores `showSettingsWindow:` sent from code since macOS 14 and offers
+    /// Opens the Settings window from outside any view, on `pane` or where it was left (the
+    /// Notifications pane holds the low-battery switch). SwiftUI ignores `showSettingsWindow:` sent from code since macOS 14 and offers
     /// `openSettings` only to views, so this runs the app menu's own Settings item.
-    private static func openSettingsWindow() {
-        UserDefaults.standard.set(SettingsPane.notifications.rawValue, forKey: PreferenceKeys.settingsPane)
+    public static func openSettingsWindow(pane: SettingsPane? = nil) {
+        if let pane {
+            UserDefaults.standard.set(pane.rawValue, forKey: PreferenceKeys.settingsPane)
+        }
         NSApp.activate()
 
         guard let appMenu = NSApp.mainMenu?.items.first?.submenu,

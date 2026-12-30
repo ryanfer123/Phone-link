@@ -9,6 +9,28 @@ struct LinkOverview: View {
     @Environment(FileTransferModel.self) private var files
     @Environment(\.openSettings) private var openSettings
     @Environment(HomeShare.self) private var share
+    @Environment(MessagesModel.self) private var messages
+    @Environment(NotificationsModel.self) private var notifications
+
+    /// What waits on the phone; `nil` while neither Messages nor Notifications shows its list.
+    private var activity: [OverviewActivityItem]? {
+        let listed = switch notifications.content {
+        case .list, .empty: true
+        default: false
+        }
+        guard listed || messages.showsConversations else { return nil }
+        return OverviewActivity.items(
+            conversations: messages.showsConversations ? messages.conversations : nil,
+            notifications: notifications.content == .list ? notifications.notifications : []
+        )
+    }
+
+    private func open(_ source: OverviewActivityItem.Source) {
+        switch source {
+        case let .conversation(threadId): navigator.showConversation(threadId)
+        case let .notification(key, _): navigator.showNotification(key)
+        }
+    }
 
     var body: some View {
         let connected = controller.connected && !controller.allFeaturesDisabled
@@ -21,6 +43,7 @@ struct LinkOverview: View {
                 battery: live ? status.summary?.batteryPercent.map(Int.init) : nil,
                 charging: status.lines.first(where: { $0.id == .battery })?.symbol.contains("bolt") == true,
                 canSend: connected && files.canSend, share: share,
+                activity: activity, openActivity: open,
                 reconnect: controller.refresh, send: navigator.showSendFiles,
                 drive: files.usesGoogleDrive, folder: files.receivedFilesFolder?.lastPathComponent,
                 openFolder: files.openReceivedFilesFolder, configure: {
@@ -48,6 +71,8 @@ struct OverviewPanel: View {
     let charging: Bool
     let canSend: Bool
     let share: HomeShare
+    let activity: [OverviewActivityItem]?
+    let openActivity: (OverviewActivityItem.Source) -> Void
     let reconnect: () -> Void
     let send: () -> Void
 
@@ -109,14 +134,15 @@ struct OverviewPanel: View {
                         in: RoundedRectangle(cornerRadius: 20))
             .clipShape(RoundedRectangle(cornerRadius: 20))
             ContinuityStrip()
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Connection").font(.title3.bold())
-                HStack(spacing: 14) {
-                    step("Phone selected", done: true)
-                    step("Session connected", done: connected)
-                    step("Live status", done: live)
-                }
-                if !live {
+            // The steps matter only until every one is done; the header says Live from then on.
+            if !live {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Connection").font(.title3.bold()).accessibilityAddTraits(.isHeader)
+                    HStack(spacing: 14) {
+                        step("Phone selected", done: true)
+                        step("Session connected", done: connected)
+                        step("Live status", done: live)
+                    }
                     HStack {
                         Text(connected ? "Waiting for a fresh update from your phone." :
                             "Open Link to Windows on your phone and check that both devices are on the same Wi-Fi.")
@@ -126,9 +152,12 @@ struct OverviewPanel: View {
                     }
                 }
             }
+            if let activity {
+                RecentActivity(items: activity, open: openActivity)
+            }
             Divider()
             VStack(alignment: .leading, spacing: 16) {
-                Text("Files").font(.title3.bold())
+                Text("Files").font(.title3.bold()).accessibilityAddTraits(.isHeader)
                 HStack(spacing: 14) {
                     icon("arrow.up.doc")
                     VStack(alignment: .leading, spacing: 3) {

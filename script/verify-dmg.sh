@@ -25,7 +25,7 @@ for item in 'License - upstream.txt' 'License.txt' 'Start Here.txt'; do test -s 
 codesign --verify --deep --strict --all-architectures --verbose=2 "$app"
 archs=$(lipo -archs "$app/Contents/MacOS/PhoneLink")
 [[ " $archs " == *" arm64 "* && " $archs " == *" x86_64 "* ]]
-if [[ "$version" == 0.6.3 ]]; then
+if [[ "$version" != 0.6.1 && "$version" != 0.6.2 ]]; then
     test -s "$mount/License - Postcard.txt"
 fi
 if [[ "$version" != 0.6.1 ]]; then

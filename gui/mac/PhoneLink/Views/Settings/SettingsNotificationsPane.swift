@@ -6,6 +6,7 @@ import SwiftUI
 struct SettingsNotificationsPane: View {
     @Environment(SettingsModel.self) private var model
     @Environment(EngineController.self) private var controller
+    @AppStorage(PreferenceKeys.chargeAlertLevel) private var chargeAlertLevel = 0
 
     var body: some View {
         @Bindable var model = model
@@ -16,6 +17,16 @@ struct SettingsNotificationsPane: View {
             Section {
                 Toggle("Show notifications from my phone", isOn: $model.showsPhoneNotifications)
                 Toggle("Alert me when the phone's battery is low", isOn: $model.alertsLowBattery)
+                Picker(selection: $chargeAlertLevel) {
+                    Text("Off", comment: "Control state").tag(0)
+                    ForEach(ChargeAlert.levels, id: \.self) { level in
+                        Text("At \(level)%").tag(level)
+                    }
+                } label: {
+                    Text("Alert me when the phone is charged")
+                    Text("If battery protection is on, choose a level at or below the phone's limit.")
+                }
+                .pickerStyle(.menu)
                 Toggle("Pause apps that send too many notifications", isOn: $model.pausesNoisyApps)
                     .disabled(!model.showsPhoneNotifications)
             }

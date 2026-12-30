@@ -10,7 +10,7 @@ struct PhoneLinkApp: App {
 
     var body: some Scene {
         MenuBarExtra(isInserted: $showMenuBarExtra) {
-            app.environments(PhoneMenu())
+            app.environments(PhoneMenu(quickFind: app.toggleQuickFind))
         } label: {
             Label("Phone Link", image: "MenuBarIcon")
         }
@@ -45,10 +45,21 @@ struct PhoneCommands: Commands {
         }
         CommandMenu("Phone") {
             if app.controller.phase == .running {
+                Button("Quick Find…") { app.toggleQuickFind() }.keyboardShortcut("k")
+                Divider()
                 Button("Overview") { app.navigator.show(.overview) }.keyboardShortcut("1")
                 Button("Notifications") { app.navigator.show(.notifications) }.keyboardShortcut("2")
                 Button("Messages") { app.navigator.show(.messages) }.keyboardShortcut("3")
                 Button("Photos") { app.navigator.show(.photos) }.keyboardShortcut("4")
+                if app.isListed(.calls) {
+                    Button("Calls") { app.navigator.show(.calls) }.keyboardShortcut("5")
+                }
+                if app.isListed(.contacts) {
+                    Button("Contacts") { app.navigator.show(.contacts) }.keyboardShortcut("6")
+                }
+                if app.isListed(.apps) {
+                    Button("Apps") { app.navigator.show(.apps) }.keyboardShortcut("7")
+                }
                 Divider()
             }
             // As in the menu bar extra: the controls only while the engine runs with a linked phone.

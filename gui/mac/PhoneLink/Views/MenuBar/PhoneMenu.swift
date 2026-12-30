@@ -7,6 +7,8 @@ import SwiftUI
 /// bar extras), so its status lines are disabled items, and only the status lines and the controls
 /// carry symbols.
 struct PhoneMenu: View {
+    /// Opens Quick Find.
+    let quickFind: () -> Void
     @Environment(EngineController.self) private var controller
     @Environment(AppNavigator.self) private var navigator
     @Environment(UpdateModel.self) private var updates
@@ -35,6 +37,9 @@ struct PhoneMenu: View {
             Button("Sign In…") { controller.start() }
         }
         Divider()
+        if controller.phase == .running {
+            Button("Quick Find…", action: quickFind)
+        }
         Button("Open Phone Link") { navigator.showWindow() }
         Button("Settings…") {
             // An app without a Dock icon is not active while its menu is open; without this the

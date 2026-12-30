@@ -18,8 +18,9 @@ struct NotificationListColumn: View {
     var body: some View {
         @Bindable var model = model
         content
-            .navigationSplitViewColumnWidth(min: 280, ideal: 300, max: 380)
             .navigationTitle("Notifications")
+            // The search matches the app's name, the title and the text.
+            .searchable(text: $model.searchText, prompt: "Search")
             .toolbar {
                 if showsList {
                     ToolbarItem(placement: .primaryAction) {
@@ -48,6 +49,7 @@ struct NotificationListColumn: View {
             }
             .onChange(of: navigator.notificationRequest, initial: true) { _, key in
                 guard let key else { return }
+                model.searchText = ""
                 model.select(key)
                 navigator.notificationRequest = nil
             }
@@ -60,6 +62,8 @@ struct NotificationListColumn: View {
             } message: { failure in
                 Text(failure.message)
             }
+            // Outermost: under `searchable` and `toolbar` the split view left the column at its minimum.
+            .navigationSplitViewColumnWidth(min: 280, ideal: 300, max: 380)
     }
 
     private var phoneName: String {
@@ -193,6 +197,11 @@ private struct NotificationList: View {
         .contextMenu(forSelectionType: String.self) { keys in
             if keys.count == 1, let key = keys.first, let notification = model.notifications.first(where: { $0.key == key }) {
                 NotificationContextMenu(notification: notification, undoManager: undoManager)
+            }
+        }
+        .overlay {
+            if model.searchFoundNothing {
+                ContentUnavailableView.search(text: model.searchText)
             }
         }
         .onDeleteCommand {

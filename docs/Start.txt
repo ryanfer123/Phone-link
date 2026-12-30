@@ -1,4 +1,4 @@
-Phone Link for Mac • Galaxy S26 edition • 0.6.3
+Phone Link for Mac • Galaxy S26 edition • 0.7.0
 
 This independent client uses the Link to Windows feature built into One UI.
 Galaxy S26 edition designed and made by Ryan Fernandes.
@@ -29,6 +29,14 @@ running. Bluetooth call audio stays on the phone or its headset. The Mac
 webcam extension requires a separate provisioning profile and is unavailable
 in this build. A paired S26 reconnected successfully. Fresh QR enrollment
 has only been simulated.
+
+Find things and send files quickly
+1. Press Command-K in Phone Link to search messages, contacts, apps,
+   notifications and commands. In Settings → General you can also turn on
+   Control-Command-K, which opens Quick Find from any app.
+2. In the Finder, right-click files and choose Services → Send to Phone.
+3. In Settings → Notifications you can ask for an alert when your phone has
+   charged to 80%, 90% or 100%. This is off until you choose a level.
 
 Get phone alerts on this Mac
 1. Enable notification access for Link to Windows on the Galaxy.

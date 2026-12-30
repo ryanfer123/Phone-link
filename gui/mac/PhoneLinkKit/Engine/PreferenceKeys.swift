@@ -4,6 +4,10 @@ public enum PreferenceKeys {
     public static let showMenuBarExtra = "showMenuBarExtra"
     /// Whether the main window opens when the app launches (default on).
     public static let showWindowAtLaunch = "showWindowAtLaunch"
+    /// Whether ⌃⌘K opens Quick Find from any app (default off: it takes the shortcut from other apps).
+    public static let quickFindHotKey = "quickFindHotKey"
+    /// The battery level, in percent, at which this Mac says the phone is charged; 0 (the default) is off.
+    public static let chargeAlertLevel = "chargeAlertLevel"
     /// The Settings window's selected pane.
     public static let settingsPane = "settingsPane"
     /// Every app seen in the phone's notifications, package name → display name, so an app turned

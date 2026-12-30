@@ -81,6 +81,7 @@ picks for it from the user's preferred languages; it has no language setting of 
 | Catalog | Holds |
 |---|---|
 | `PhoneLink/Localizable.xcstrings` | every string of the UI, from `PhoneLink/` and `PhoneLinkKit/`; the keys are the English text |
+| `PhoneLink/ServicesMenu.xcstrings` | the title of the Finder service, Send to Phone |
 | `PhoneLink/InfoPlist.xcstrings` | the app's `Info.plist` usage descriptions (the English ones are the `INFOPLIST_KEY_*` build settings) |
 | `PhoneCameraExtension/InfoPlist.xcstrings` | the camera extension's `NSSystemExtensionUsageDescription` |
 
@@ -107,6 +108,9 @@ calls them synchronously on its own threads, so no adapter assumes the main thre
 behind `OSAllocatedUnfairLock`.
 
 ### Files to and from the phone
+
+The Finder's Services › Send to Phone (`NSServices` in `PhoneLink-Info.plist`, its title translated in
+`PhoneLink/ServicesMenu.xcstrings`) sends the selected files as a drop on the app does.
 
 The send window (the phone menu's Send Files to Phone…) takes dropped or chosen files and shows the
 send's progress and outcome itself; files dropped on the app or opened with it (`PhoneLink-Info.plist`

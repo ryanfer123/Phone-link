@@ -10,6 +10,7 @@ struct SettingsGeneralPane: View {
     @Environment(SettingsModel.self) private var model
     @Environment(EngineController.self) private var controller
     @Environment(WallpaperModel.self) private var wallpaper
+    @Environment(GlobalHotKey.self) private var hotKey
     @AppStorage(PreferenceKeys.showMenuBarExtra) private var showMenuBarExtra = true
     @AppStorage(PreferenceKeys.showWindowAtLaunch) private var showWindowAtLaunch = true
     /// The login item's state as macOS reports it; read when the pane appears and when the app becomes
@@ -39,6 +40,14 @@ struct SettingsGeneralPane: View {
                 }
                 Toggle("Open the Phone Link window at launch", isOn: $showWindowAtLaunch)
                 Toggle("Show Phone Link in the menu bar", isOn: $showMenuBarExtra)
+                Toggle(isOn: Binding(get: { hotKey.isEnabled }, set: { hotKey.setEnabled($0) })) {
+                    Text("Open Quick Find from any app with ⌃⌘K")
+                    if hotKey.failed {
+                        Text("Another app uses this shortcut.")
+                    } else {
+                        Text("Search messages, contacts, apps and notifications. In Phone Link, press ⌘K.")
+                    }
+                }
             }
             Section {
                 Toggle(isOn: $model.sharesClipboard) {

@@ -64,6 +64,8 @@ public final class NotificationsModel {
     /// The phone's notifications, newest first.
     public private(set) var notifications: [PhoneNotification] = []
     public private(set) var state: NotificationsState?
+    /// The search field's text: the list shows the notifications it finds.
+    public var searchText = ""
     /// The selected notification's key.
     public var selection: String?
     /// A reply field to focus once its notification shows (the row's Reply… command).
@@ -130,9 +132,39 @@ public final class NotificationsModel {
         return notifications.first { $0.key == selection }
     }
 
-    /// Clear All has something to clear: it leaves pinned notifications.
+    /// Clear All has something to clear: it leaves pinned notifications. Not while a search hides part
+    /// of the list, because it clears what is hidden too.
     public var canClearAll: Bool {
-        !isClearing && notifications.contains { !$0.pinned }
+        !isClearing && !isSearching && notifications.contains { !$0.pinned }
+    }
+
+    /// Something is typed in the search field.
+    public var isSearching: Bool {
+        !searchText.allSatisfy(\.isWhitespace)
+    }
+
+    /// The listed notifications: those that match the search.
+    public var visibleNotifications: [PhoneNotification] {
+        guard isSearching else { return notifications }
+        let tokens = searchText.split(whereSeparator: \.isWhitespace).map(String.init)
+        return notifications.filter { Self.matches($0, tokens) }
+    }
+
+    /// The search filtered every notification out.
+    public var searchFoundNothing: Bool {
+        isSearching && !notifications.isEmpty && visibleNotifications.isEmpty
+    }
+
+    /// Every token is found in the app's name, the title, the subtitle or the text.
+    private static func matches(_ notification: PhoneNotification, _ tokens: [String]) -> Bool {
+        let lines = notification.conversation.map { line in
+            switch line {
+            case let .sender(name): name
+            case let .message(text): text
+            }
+        }
+        let fields = [appName(of: notification), notification.title ?? "", notification.subtitle ?? "", notification.body] + lines
+        return tokens.allSatisfy { token in fields.contains { $0.localizedStandardContains(token) } }
     }
 
     /// The per-app commands apply: only a phone that reports its app list keeps per-app settings.
@@ -158,7 +190,7 @@ public final class NotificationsModel {
     }
 
     /// The app's name as the phone reports it, else its package name.
-    public static func appName(of notification: PhoneNotification) -> String {
+    public nonisolated static func appName(of notification: PhoneNotification) -> String {
         if let name = notification.appName, !name.isEmpty { return name }
         return notification.packageName
     }
@@ -175,7 +207,7 @@ public final class NotificationsModel {
     }
 
     /// A row's text: the body, or a conversation's last message.
-    public static func preview(of notification: PhoneNotification) -> String {
+    public nonisolated static func preview(of notification: PhoneNotification) -> String {
         if !notification.body.isEmpty { return notification.body }
         for line in notification.conversation.reversed() {
             if case let .message(text) = line { return text }
@@ -186,7 +218,7 @@ public final class NotificationsModel {
     /// The list as its sections: Pinned when any notification is pinned, then one section per day,
     /// newest day first. A section header names the day, so a row needs only the time of day.
     public func sections(now: Date = .now, calendar: Calendar = .current) -> [NotificationSection] {
-        Self.sections(of: notifications, now: now, calendar: calendar)
+        Self.sections(of: visibleNotifications, now: now, calendar: calendar)
     }
 
     /// `list` in sections (see `sections(now:calendar:)`). A notification dated after today (the
@@ -321,15 +353,17 @@ public final class NotificationsModel {
     /// went, the item now at its place is selected, as a deleted mail is followed by the next. Actions
     /// queued for a notification that left the list are forgotten: the engine drops them unsent.
     private func replaceList(with list: [PhoneNotification]) {
-        let oldIndex = selection.flatMap { key in notifications.firstIndex { $0.key == key } }
+        let oldIndex = selection.flatMap { key in visibleNotifications.firstIndex { $0.key == key } }
         notifications = list
 
         let listed = Set(list.map(\.key))
         pendingActions = pendingActions.filter { listed.contains($0.key.key) }
 
         guard let key = selection, !list.contains(where: { $0.key == key }) else { return }
-        if let oldIndex, !list.isEmpty {
-            selection = list[min(oldIndex, list.count - 1)].key
+        // Among those the search shows.
+        let shown = visibleNotifications
+        if let oldIndex, !shown.isEmpty {
+            selection = shown[min(oldIndex, shown.count - 1)].key
         } else {
             selection = nil
         }
