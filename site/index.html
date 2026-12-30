@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phone Link for Mac · Your Galaxy S26 on your Mac</title>
+<meta name="description" content="Read messages, get notifications, browse photos and send files between your Galaxy S26 and your Mac. Uses the Link to Windows feature already on your phone.">
+<meta name="theme-color" content="#e4edf6">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Phone Link for Mac">
+<meta property="og:description" content="Messages, notifications, photos and files from your Galaxy S26, on your Mac.">
+<meta property="og:image" content="https://phonelink-mac.vercel.app/img/share.png">
+<meta property="og:url" content="https://phonelink-mac.vercel.app/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://phonelink-mac.vercel.app/">
+<link rel="icon" href="img/icon.png">
+<link rel="preload" href="fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="js.js"></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<svg class="symbols" aria-hidden="true">
+  <symbol id="s-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>
+  <symbol id="s-phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></symbol>
+  <symbol id="s-file" viewBox="0 0 24 24"><path d="M13 3H7.5A1.5 1.5 0 0 0 6 4.500v15A1.500 1.500 0 0 0 7.500 21h9a1.500 1.500 0 0 0 1.500-1.500V8z"/><path d="M12 17v-6m-2.500 2.500L12 11l2.500 2.500"/></symbol>
+  <symbol id="s-bell" viewBox="0 0 24 24"><path d="M6.500 16.500c1-1 1.500-2.500 1.500-6a4 4 0 0 1 8 0c0 3.500.500 5 1.500 6zM10.500 19.500h3"/></symbol>
+  <symbol id="s-moon" viewBox="0 0 24 24"><path d="M19 14.500A7.500 7.500 0 0 1 9.500 5a7.500 7.500 0 1 0 9.500 9.500z"/></symbol>
+  <symbol id="s-photo" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2.500"/><circle cx="9" cy="10" r="1.500"/><path d="m5 17 4.500-4 3 2.500L16 12l4 4"/></symbol>
+  <symbol id="s-down" viewBox="0 0 24 24"><path d="M12 4v11m-4.500-4 4.500 4.500 4.500-4.500M5 20h14"/></symbol>
+  <symbol id="s-battery" viewBox="0 0 24 24"><rect x="3" y="8" width="16" height="9" rx="2.500"/><path d="M21.500 11.500v2M6 11v3m3-3v3m3-3v3"/></symbol>
+  <symbol id="s-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M9.800 9.800a2.300 2.300 0 1 1 3.300 2.200c-.700.400-1.100.800-1.100 1.600M12 16.500v.1"/></symbol>
+  <symbol id="s-message" viewBox="0 0 24 24"><path d="M5 5.500h14a1.500 1.500 0 0 1 1.500 1.500v8a1.500 1.500 0 0 1-1.500 1.500h-7L7.500 20v-3.500H5A1.500 1.500 0 0 1 3.500 15V7A1.500 1.500 0 0 1 5 5.500z"/></symbol>
+  <symbol id="s-calendar" viewBox="0 0 24 24"><rect x="4" y="5.500" width="16" height="14.500" rx="2.500"/><path d="M4 10h16M8.500 3.500v4m7-4v4"/></symbol>
+  <symbol id="s-map" viewBox="0 0 24 24"><path d="M12 21s6.500-6 6.500-11a6.500 6.500 0 0 0-13 0c0 5 6.500 11 6.500 11z"/><circle cx="12" cy="10" r="2.300"/></symbol>
+  <symbol id="s-music" viewBox="0 0 24 24"><path d="M9.500 17.500V6l9-2v11.500"/><circle cx="7" cy="17.500" r="2.500"/><circle cx="16" cy="15.500" r="2.500"/></symbol>
+  <symbol id="s-box" viewBox="0 0 24 24"><path d="m4 8 8-4 8 4v8.500l-8 4-8-4zM4 8l8 4 8-4M12 12v8.500"/></symbol>
+</svg>
+
+<a class="skip" href="#content">Skip to content</a>
+
+<header class="bar">
+  <a class="brand" href="#top"><img src="img/icon.png" width="44" height="44" alt=""><span>Phone Link</span></a>
+  <nav aria-label="Main">
+    <a href="#notifications">Notifications</a>
+    <a href="#photos">Photos</a>
+    <a href="#new">What’s new</a>
+    <a href="#setup">Set up</a>
+    <a href="https://github.com/ryanfer123/Phone-link">GitHub</a>
+  </nav>
+</header>
+
+<main id="content" tabindex="-1">
+
+<section class="hero" id="top">
+  <div class="pitch">
+    <h1 class="lines"><span class="line"><span data-line>Your Galaxy,</span></span> <span class="line"><span data-line>on your Mac</span></span></h1>
+    <p class="lead" data-rise>Read messages, answer notifications, browse photos and send files. Phone Link works with the Link to Windows feature already on your Galaxy S26.</p>
+    <div class="act" data-rise>
+      <a class="button" href="https://github.com/ryanfer123/Phone-link/releases/download/v0.7.0/PhoneLink-0.7.0.dmg">Download for Mac</a>
+      <p class="note">Free. Version 0.7.0, 41 MB. Needs macOS 14 or later.</p>
+    </div>
+  </div>
+  <div class="stage">
+    <div class="demo" data-rise>
+      <div class="find" data-ui data-find aria-label="Quick Find demo with sample data" role="group"><noscript><img src="img/quick-find.webp" width="1200" height="852" alt="Quick Find in Phone Link, showing commands and recent sample messages"></noscript></div>
+      <p class="try"><span>Try it with sample data:</span> <button type="button" data-try="maya">maya</button> <button type="button" data-try="photos">photos</button> <button type="button" data-try="find">find phone</button></p>
+    </div>
+  </div>
+</section>
+
+<section class="board" id="notifications" aria-labelledby="board-title">
+  <div class="board-head">
+    <h2 id="board-title" data-reveal>Alerts you can answer</h2>
+    <p data-reveal>New notifications show up as Mac banners and stay in a list you can search. When the Android app allows replies, you can answer without picking up your phone.</p>
+  </div>
+  <ul class="rows" data-ui data-rows>
+    <li class="row open" data-reveal><button type="button" aria-expanded="true" aria-controls="r1"><span class="app">Maya Chen</span><span class="what">Are we still on for Saturday?</span><span class="time">3:40 PM</span><span class="tag reply">Reply</span></button>
+      <div class="detail" id="r1"><p>Are we still on for Saturday morning? I can bring the camera.</p>
+        <form data-reply><label class="sr" for="reply">Reply to Maya Chen</label><input id="reply" type="text" value="Yes! See you at nine." autocomplete="off" maxlength="80"><button type="submit">Send</button></form>
+        <p class="sent" role="status"></p></div></li>
+    <li class="row" data-reveal><button type="button" aria-expanded="false" aria-controls="r2"><span class="app">Calendar</span><span class="what">Design review in 15 minutes</span><span class="time">3:35 PM</span><span class="tag">New</span></button>
+      <div class="detail" id="r2" hidden><p>Room 4, until 4:30 PM. Your phone and your Mac both know, so only one of them needs to be in your hand.</p></div></li>
+    <li class="row" data-reveal><button type="button" aria-expanded="false" aria-controls="r3"><span class="app">Parcel</span><span class="what">Your parcel arrives today</span><span class="time">3:09 PM</span><span class="tag">New</span></button>
+      <div class="detail" id="r3" hidden><p>Between 2 and 4 PM. Pin a notification like this one and Clear All leaves it alone.</p></div></li>
+    <li class="row" data-reveal><button type="button" aria-expanded="false" aria-controls="r4"><span class="app">Sam Rivera</span><span class="what">Train is at 7:40</span><span class="time">2:14 PM</span><span class="tag reply">Reply</span></button>
+      <div class="detail" id="r4" hidden><p>Train is at 7:40. Save me a seat? Open the conversation in Messages to read the rest of the thread.</p></div></li>
+    <li class="row" data-reveal><button type="button" aria-expanded="false" aria-controls="r5"><span class="app">Maps</span><span class="what">Light traffic on your way home</span><span class="time">1:52 PM</span><span class="tag quiet">List only</span></button>
+      <div class="detail" id="r5" hidden><p>24 minutes by the usual route. Choose which apps show a banner, which only join the list and which stay on your phone.</p></div></li>
+  </ul>
+</section>
+
+<section class="control" id="control" aria-labelledby="control-title">
+  <div class="output">
+    <div class="overview" data-ui data-overview>
+      <div class="banner" role="status" data-banner></div>
+      <div class="card">
+        <div class="who"><p class="live"><i></i>Live</p><p class="name">Galaxy S26</p><p class="state" data-state>Charging</p></div>
+        <svg class="handset" viewBox="0 0 90 170" aria-hidden="true"><rect x="3" y="3" width="84" height="164" rx="17" class="body"/><rect x="8" y="8" width="74" height="154" rx="12" class="glass"/><circle cx="59" cy="52" r="10" class="sun"/><path d="M8 96c20-18 42-12 74 6v48a12 12 0 0 1-12 12H20a12 12 0 0 1-12-12z" class="hill"/><path d="M8 122c26-16 48-4 74-12v40a12 12 0 0 1-12 12H20a12 12 0 0 1-12-12z" class="near"/><circle cx="45" cy="16" r="2.500" class="lens"/></svg>
+        <div class="ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="43"/><circle cx="50" cy="50" r="43" pathLength="100" data-arc/></svg><b data-level>72%</b></div>
+      </div>
+      <div class="tiles">
+        <p class="tile" data-tile="dnd"><svg><use href="#s-moon"/></svg><b>Do Not Disturb</b><span>Off</span></p>
+        <p class="tile" data-tile="ring"><svg><use href="#s-bell"/></svg><b>Find Phone</b><span>Ring it</span></p>
+      </div>
+      <div class="transfer" data-transfer hidden><svg><use href="#s-file"/></svg><div><b>Itinerary.pdf</b><span data-progress>Sending to Galaxy S26</span></div><i></i></div>
+      <p class="recent">Recent</p>
+      <p class="line"><span class="face">MC</span><span><b>Maya Chen</b>Are we still on for Saturday?</span><em>3:40 PM</em></p>
+      <p class="line"><span class="face app"><svg><use href="#s-calendar"/></svg></span><span><b>Design review</b>Starts in 15 minutes</span><em>3:35 PM</em></p>
+    </div>
+  </div>
+  <div class="reading">
+    <h2 id="control-title" data-reveal>Run it from here</h2>
+    <div class="block" data-reveal>
+      <h3>Know when it’s charged</h3>
+      <p>Pick a level and your Mac tells you when the phone gets there. Drag the battery up to see it.</p>
+      <label class="range">Phone battery <input type="range" min="40" max="100" value="72" data-battery></label>
+      <fieldset class="seg"><legend>Alert me at</legend><label><input type="radio" name="level" value="0"><span>Off</span></label><label><input type="radio" name="level" value="80" checked><span>80%</span></label><label><input type="radio" name="level" value="90"><span>90%</span></label><label><input type="radio" name="level" value="100"><span>100%</span></label></fieldset>
+    </div>
+    <div class="block" data-reveal>
+      <h3>Send a file from the Finder</h3>
+      <p>Right-click it and choose Services, then Send to Phone. You can also drop files on the app.</p>
+      <button type="button" class="ui-button" data-send>Send to Phone</button>
+    </div>
+    <div class="block" data-reveal>
+      <h3>Quiet your phone</h3>
+      <p>Turn on the phone’s Do Not Disturb from your Mac before a meeting starts.</p>
+      <button type="button" class="switch" role="switch" aria-checked="false" data-dnd><span></span>Do Not Disturb</button>
+    </div>
+    <div class="block" data-reveal>
+      <h3>Find it in the sofa</h3>
+      <p>Make your Galaxy ring, then stop it from your Mac once you have it in your hand.</p>
+      <button type="button" class="ui-button" data-ring aria-pressed="false">Ring phone</button>
+    </div>
+  </div>
+</section>
+
+<section class="photos" id="photos" aria-labelledby="photos-title">
+  <div class="photos-head">
+    <h2 id="photos-title" data-reveal>New photos go to your Drive</h2>
+    <div class="photos-text" data-reveal>
+      <p>Turn on Sync New Photos and Phone Link copies new shots to your own Google Drive, using Google Drive for desktop. Browse them by month, and add older ones when you like. Deleting one copy leaves the other alone.</p>
+      <label class="range">Thumbnail size <input type="range" min="1" max="4" value="2" step="1" data-size></label>
+    </div>
+  </div>
+  <div class="gallery" data-gallery="2">
+    <img src="img/dog.webp" width="720" height="720" alt="Brown dog sitting on wet sand at sunset">
+    <img src="img/tram.webp" width="720" height="720" loading="lazy" decoding="async" alt="Old wooden tram running beside the bay in Port de Sóller">
+    <img src="img/cat.webp" width="720" height="720" loading="lazy" decoding="async" alt="Long-haired tabby cat lying by a window">
+    <img src="img/lake.webp" width="720" height="720" loading="lazy" decoding="async" alt="Mountains reflected in a still lake near Killarney">
+    <img src="img/coffee.webp" width="720" height="720" loading="lazy" decoding="async" alt="Hand holding a cup of coffee on a café table">
+    <img src="img/road.webp" width="720" height="720" loading="lazy" decoding="async" alt="Empty road through a forest in autumn colours">
+    <img src="img/night.webp" width="720" height="720" loading="lazy" decoding="async" alt="Rainy street corner in Rio de Janeiro at night">
+    <img src="img/beach.webp" width="720" height="720" loading="lazy" decoding="async" alt="Waves on Querim Beach in Goa with a paraglider above the trees">
+    <img src="img/ferry.webp" width="720" height="720" loading="lazy" decoding="async" alt="Green and white ferry in Hong Kong harbour">
+  </div>
+</section>
+
+<section class="new" id="new" aria-labelledby="new-title">
+  <h2 id="new-title" data-reveal>New in 0.7.0</h2>
+  <dl class="changes">
+    <div data-reveal><dt>Quick Find</dt><dd>Press ⌘K to search messages, contacts, apps, notifications and commands. Turn on ⌃⌘K in Settings and it opens from any app.</dd></div>
+    <div data-reveal><dt>Recent activity</dt><dd>Overview lists your five newest unread messages and notifications.</dd></div>
+    <div data-reveal><dt>Notification search</dt><dd>Find an alert by app or by what it said.</dd></div>
+    <div data-reveal><dt>Send to Phone</dt><dd>Send files straight from the Finder’s Services menu.</dd></div>
+    <div data-reveal><dt>Charge alert</dt><dd>Hear from your Mac when the phone reaches 80%, 90% or 100%. It’s off until you choose a level.</dd></div>
+  </dl>
+  <p class="notes" data-reveal><a href="https://github.com/ryanfer123/Phone-link/releases/tag/v0.7.0">Read the full release notes</a></p>
+</section>
+
+<section class="setup" id="setup" aria-labelledby="setup-title">
+  <h2 id="setup-title">Connect your S26</h2>
+  <ol>
+    <li><p>First, turn on Link to Windows on your Galaxy.</p>
+      <div class="mini" data-ui data-reveal><b>Connected devices</b><p><span>Link to Windows</span><i class="on"></i></p><p><span>Quick Share</span><i></i></p></div>
+      <p class="aside">It’s under Settings, then Connected devices.</p></li>
+    <li><p>Then sign in on your Mac with the same account.</p>
+      <div class="mini" data-ui data-reveal><b>Sign in</b><p><span>Personal Microsoft account</span></p><p class="ok"><span>Same account as your phone</span></p></div>
+      <p class="aside">This registers your Mac as a Windows device on your Microsoft account.</p></li>
+    <li><p>Next, choose your phone and click Connect.</p>
+      <div class="mini" data-ui data-reveal><b>Choose your phone</b><p class="picked"><span>Galaxy S26</span><small>SM-S942B</small></p><p class="go"><span>Connect</span></p></div>
+      <p class="aside">Keep both devices on the same trusted Wi-Fi.</p></li>
+    <li><p>When it says Live, you’re connected.</p>
+      <div class="mini" data-ui data-reveal><b class="live"><i></i>Live</b><p><span>Galaxy S26</span><strong>72%</strong></p><p><span>Notifications</span><small>Banners enabled</small></p></div>
+      <p class="aside">Allow only the phone permissions you want to use.</p></li>
+  </ol>
+</section>
+
+<section class="faq" id="questions" aria-labelledby="faq-title">
+  <h2 id="faq-title" data-reveal>Before you install</h2>
+  <div class="qa" data-qa>
+    <details open><summary>Do I need another app on my phone?</summary><p>No. Link to Windows is built into the Galaxy S26. You don’t need USB debugging or a Windows PC either.</p></details>
+    <details><summary>Which phones and Macs work?</summary><p>It’s made for the Galaxy S26 and tested with one. Your Mac needs macOS 14 or later. The app includes an Intel version, but nobody has tested it on an Intel Mac yet.</p></details>
+    <details><summary>Why does macOS warn me?</summary><p>Apple hasn’t notarized the app, so macOS may block it the first time. Check the download against its SHA-256, then read <a href="https://support.apple.com/en-us/102445">Apple’s guidance</a> before you allow it.</p></details>
+    <details><summary>What does signing in do?</summary><p>It adds your Mac to your Microsoft account as a Windows device. That entry can stay there after you reset the app, and you can remove it from your account.</p></details>
+    <details><summary>What doesn’t work yet?</summary><p>Your phone can’t be used as a Mac webcam in this build. Call audio stays on the phone or its headset. Pairing a brand-new phone by QR code has only been tested in a simulation.</p></details>
+    <details><summary>Do Samsung or Microsoft make this?</summary><p>No. It’s an independent, open-source app by Ryan Fernandes, built on work by Chansol Park. A change to either company’s service could affect it.</p></details>
+  </div>
+</section>
+
+<section class="get" id="download" aria-labelledby="get-title">
+  <div class="closing">
+    <h2 id="get-title" class="big" data-reveal>Bring your phone over</h2>
+    <p data-reveal>Open the disk image, drag PhoneLink to Applications and start it from there.</p>
+  </div>
+  <div class="dmg" data-ui data-reveal>
+    <p class="title">PhoneLink 0.7.0</p>
+    <div class="drag"><p><img src="img/icon.png" width="96" height="96" alt="" loading="lazy">PhoneLink</p><svg viewBox="0 0 60 24" aria-hidden="true"><path d="M2 12h52m-9-9 9 9-9 9"/></svg><p><span class="folder"></span>Applications</p></div>
+    <a class="button" href="https://github.com/ryanfer123/Phone-link/releases/download/v0.7.0/PhoneLink-0.7.0.dmg">Download for Mac</a>
+    <p class="sum"><span>SHA-256</span><code id="sum">8ac50c03556923509e0548a8fb73be9ea8ab5aa523fb7ceab109a055a09820bb</code><button type="button" data-copy>Copy</button></p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="foot">
+    <p>Phone Link for Mac, by <a href="https://github.com/ryanfer123">Ryan Fernandes</a></p>
+    <p class="links"><a href="https://github.com/ryanfer123/Phone-link">Source</a><a href="https://github.com/ryanfer123/Phone-link/releases">Releases</a><a href="https://github.com/ryanfer123/Phone-link/blob/main/docs/Verification.md">Test report</a><a href="https://github.com/ryanfer123/Phone-link/issues">Report a problem</a></p>
+    <p>2026, MIT licence</p>
+  </div>
+  <p class="credits">Not affiliated with Samsung, Google, Apple or Microsoft. Names, messages and photos on this page are samples. Pictures, cropped: <a href="https://commons.wikimedia.org/w/index.php?curid=17470922">Port de Sóller tram</a> by Alain Gavillet (<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>), <a href="https://commons.wikimedia.org/w/index.php?curid=2444833">Killarney</a> by mozzercork (<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>), <a href="https://commons.wikimedia.org/wiki/File:Warm_cup_of_coffee_on_a_table_at_a_cafe.jpg">coffee</a> by Shixart1985 (<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>), <a href="https://commons.wikimedia.org/w/index.php?curid=101264215">Querim Beach</a> by Vyacheslav Argenberg (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), <a href="https://commons.wikimedia.org/wiki/Special:Redirect/page/4252074">Star Ferry</a> by WiNG (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>), <a href="https://commons.wikimedia.org/wiki/File:Street_corner_at_night_in_the_rain,_Rio_de_Janeiro.jpg">Rio de Janeiro</a> by Wilfredo Rodríguez (CC0), and the <a href="https://www.rawpixel.com/image/3296602/free-photo-image-dog-golden-retriever-sun">dog</a>, <a href="https://www.rawpixel.com/image/3370654/free-photo-image-cat-eye-afternoon">cat</a> and <a href="https://www.rawpixel.com/image/6076597/img_7108">forest road</a> via rawpixel (CC0).</p>
+</footer>
+
+<dialog class="finder" aria-label="Quick Find" data-dialog><div class="find" data-ui data-find></div></dialog>
+</body>
+</html>
