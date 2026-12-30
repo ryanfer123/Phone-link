@@ -25,6 +25,9 @@ const goTo = (id) => {
   heading.focus({ preventScroll: true });
 };
 
+/* Set once the visitor uses a control, so the scroll demo never fights them. */
+let touched = false;
+
 /* Quick Find, as in the app: commands and recent messages first, then ranked matches in every group.
    Here its results act on this page. */
 const row = (n) => () => { openRow($$('.row')[n]); goTo('notifications'); };
@@ -89,7 +92,7 @@ function buildFind(root, done = () => {}) {
       if (a.bottom > b.bottom) list.scrollTop += a.bottom - b.bottom;
     }
   };
-  const open = (n) => { const chosen = options[n]; if (chosen) { done(); chosen.thing.run(); } };
+  const open = (n) => { const chosen = options[n]; if (chosen) { touched = true; done(); chosen.thing.run(); } };
   const draw = () => {
     const words = input.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
     const found = words.length
@@ -175,7 +178,11 @@ $('[data-reply]').addEventListener('submit', (event) => {
   const field = $('input', event.target);
   const text = field.value.trim();
   if (!text) { field.focus(); return; }
-  $('.sent').textContent = `You replied: ${text}`;
+  const sent = $('.sent');
+  sent.replaceChildren(make('span', 'sr', 'You replied: '), text);
+  sent.classList.remove('pop');
+  void sent.offsetWidth;
+  sent.classList.add('pop');
   field.value = '';
 });
 
@@ -183,7 +190,8 @@ $('[data-reply]').addEventListener('submit', (event) => {
 const battery = $('[data-battery]');
 const banner = $('[data-banner]');
 let bannerTimer;
-const say = (title, text) => {
+const say = (title, text, live = true) => {
+  banner.setAttribute('aria-live', live ? 'polite' : 'off');
   banner.replaceChildren(make('b', '', title), make('span', '', text));
   banner.classList.add('shown');
   clearTimeout(bannerTimer);
@@ -191,14 +199,15 @@ const say = (title, text) => {
 };
 let before = Number(battery.value);
 const level = () => Number($('[name=level]:checked').value);
-battery.addEventListener('input', () => {
+const showLevel = (live = true) => {
   const now = Number(battery.value);
   $('[data-level]').textContent = `${now}%`;
   $('[data-arc]').style.strokeDasharray = `${now} 100`;
   $('[data-state]').textContent = now === 100 ? 'Fully charged' : 'Charging';
-  if (level() && before < level() && now >= level()) say(now === 100 ? 'Galaxy S26 Is Fully Charged' : `Galaxy S26 Is Charged to ${now}%`, 'You can unplug it now.');
+  if (level() && before < level() && now >= level()) say(now === 100 ? 'Galaxy S26 Is Fully Charged' : `Galaxy S26 Is Charged to ${now}%`, 'You can unplug it now.', live);
   before = now;
-});
+};
+battery.addEventListener('input', () => showLevel());
 $('[data-arc]').style.strokeDasharray = `${before} 100`;
 
 const tile = (name, on, text) => {
@@ -224,7 +233,7 @@ ring.addEventListener('click', () => setRing(ring.getAttribute('aria-pressed') !
 
 const transfer = $('[data-transfer]');
 let sendTimer;
-function sendFile() {
+function sendFile(live = true) {
   clearTimeout(sendTimer);
   transfer.hidden = false;
   transfer.classList.remove('done');
@@ -234,10 +243,41 @@ function sendFile() {
   sendTimer = setTimeout(() => {
     transfer.classList.replace('going', 'done');
     $('[data-progress]').textContent = 'Sent to Galaxy S26';
-    say('File Sent', 'Itinerary.pdf is on your Galaxy S26.');
+    say('File Sent', 'Itinerary.pdf is on your Galaxy S26.', live);
   }, calm.matches ? 100 : 1500);
 }
-$('[data-send]').addEventListener('click', sendFile);
+$('[data-send]').addEventListener('click', () => sendFile());
+
+/* Scrolling: each control plays once when it reaches the middle of the screen. */
+const charge = () => {
+  const start = performance.now();
+  const from = Number(battery.value);
+  const step = (time) => {
+    if (touched) return;
+    battery.value = Math.round(from + (80 - from) * Math.min(Math.max(time - start, 0) / 1100, 1));
+    showLevel(false);
+    if (Number(battery.value) < 80) requestAnimationFrame(step);
+  };
+  if (from < 80) requestAnimationFrame(step);
+};
+const ringBriefly = () => { setRing(true); setTimeout(() => { if (!touched) setRing(false); }, 2600); };
+const plays = [charge, () => sendFile(false), () => setQuiet(true), ringBriefly];
+const controls = $('.control');
+const blocks = $$('.block');
+for (const type of ['pointerdown', 'keydown', 'input']) controls.addEventListener(type, () => { touched = true; });
+if ('IntersectionObserver' in window && !calm.matches) {
+  const timers = new Map();
+  const middle = new IntersectionObserver((entries) => entries.forEach(({ target, isIntersecting }) => {
+    clearTimeout(timers.get(target));
+    if (!isIntersecting) return;
+    timers.set(target, setTimeout(() => {
+      if (touched || controls.contains(document.activeElement)) return;
+      middle.unobserve(target);
+      plays[blocks.indexOf(target)]();
+    }, 90));
+  }), { rootMargin: '-46% 0px -46% 0px' });
+  blocks.forEach((block) => middle.observe(block));
+}
 
 const size = $('[data-size]');
 const gallery = $('[data-gallery]');
