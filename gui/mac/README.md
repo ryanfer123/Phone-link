@@ -27,8 +27,8 @@ group `$(TeamIdentifierPrefix)$(PHONELINK_BUNDLE_ID)`, which is also the extensi
 code-signing identity and team (`CODE_SIGN_IDENTITY = Apple Development`, `DEVELOPMENT_TEAM`).
 
 `Version.xcconfig` holds the version and build number for every target. The version
-(`MARKETING_VERSION`) follows [Semantic Versioning](https://semver.org), and the engine's `Cargo.toml`
-has the same one. The build number (`CURRENT_PROJECT_VERSION`) goes up by one for every build that
+(`MARKETING_VERSION`) follows [Semantic Versioning](https://semver.org). The engine's `Cargo.toml`
+has a version of its own, which changes only with the engine. The build number (`CURRENT_PROJECT_VERSION`) goes up by one for every build that
 leaves the Mac.
 
 Version `0.2.0` gets tag `v0.2.0` and a GitHub release. A beta such as `0.3.0-beta.1` or `0.3.0-rc.1`

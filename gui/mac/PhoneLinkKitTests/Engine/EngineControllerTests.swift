@@ -181,10 +181,17 @@ struct EngineControllerTests {
 
         engine.phoneState.withLock { $0.connected = false }
         hub.post(.phoneSession(connected: false, failure: nil))
-        #expect(controller.connectionAdvice == "Open Link to Windows on your phone and check that both devices are on the same Wi-Fi.")
+        let check = "Open Link to Windows on your phone and check that both devices are on the same Wi-Fi."
+        #expect(controller.connectionAdvice == check)
 
         hub.post(.connectCompleted(immediate: true, outcome: .timedOut))
-        #expect(controller.connectionAdvice != nil && controller.connectionAdvice == UserText.failure(.timedOut))
+        #expect(controller.connectionAdvice == "Your phone didn't respond. \(check)", "a failed reconnect still says what to check")
+
+        hub.post(.connectCompleted(immediate: true, outcome: .unknown))
+        #expect(controller.connectionAdvice == check, "nothing the user could act on")
+
+        hub.post(.connectCompleted(immediate: true, outcome: .internetError))
+        #expect(controller.connectionAdvice == "This Mac isn't connected to the internet.", "a reason of its own")
 
         hub.post(.allFeaturesDisabled(disabled: true))
         #expect(controller.connectionAdvice == "Turn on Link to Windows on your phone, then reconnect.")

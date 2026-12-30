@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ryanfer123/Phone-link/releases/download/v0.7.0/PhoneLink-0.7.0.dmg"><strong>Download the DMG · 0.7.0</strong></a>
-  &nbsp; · &nbsp; <a href="https://github.com/ryanfer123/Phone-link/releases/download/v0.7.0/PhoneLink-0.7.0.dmg.sha256">SHA-256</a>
+  <a href="https://github.com/ryanfer123/Phone-link/releases/download/v0.8.0/PhoneLink-0.8.0.dmg"><strong>Download the DMG · 0.8.0</strong></a>
+  &nbsp; · &nbsp; <a href="https://github.com/ryanfer123/Phone-link/releases/download/v0.8.0/PhoneLink-0.8.0.dmg.sha256">SHA-256</a>
   &nbsp; · &nbsp; <a href="https://github.com/ryanfer123/Phone-link/releases/latest">Latest release</a>
 </p>
 
@@ -20,7 +20,7 @@ Use **Link to Windows** on your Galaxy S26 to get notifications, reply to messag
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/overview-dark.png">
-    <img src="docs/overview.png" width="570" alt="Overview with a sample Galaxy S26, battery ring, shortcuts, recent messages and notifications, and file controls">
+    <img src="docs/overview.png" width="760" alt="Phone Link’s main window with a sample Galaxy S26: phone controls and sections on the left, and Overview with the battery ring, shortcuts, recent messages, notifications and a missed call">
   </picture>
   <br><sub>Overview with sample data</sub>
 </p>
@@ -28,14 +28,15 @@ Use **Link to Windows** on your Galaxy S26 to get notifications, reply to messag
 | Shortcut | Open | What you can do |
 | --- | --- | --- |
 | ⌘K | Quick Find | Search messages, contacts, apps and notifications, or run a command such as Find Phone. |
-| ⌘1 | Overview | Check the connection, battery and recent activity, send a file or open Phone Screen. |
+| ⌘N | New Message | Write a message from any section. Choose people with the arrow keys and Return. |
+| ⌘1 | Overview | Check the connection, battery, missed calls and recent activity, drop files to send, or open Phone Screen. |
 | ⌘2 | Notifications | Read and search alerts, and reply when the Android app supports it. |
 | ⌘3 | Messages | Open your phone’s conversations. |
-| ⌘4 | Photos | Switch between recent phone images and your Drive gallery. |
+| ⌘4 | Photos | Save or share recent phone images, and switch to your Drive gallery. |
 | ⌘5 – ⌘7 | Calls, Contacts, Apps | Open these sections when your phone offers them. |
 
 <p align="center">
-  <img src="docs/quick-find.png" width="500" alt="Quick Find with sample results for “ma” from messages, contacts, apps and notifications">
+  <img src="docs/quick-find.png" width="500" alt="Quick Find with sample results for “ma”: a conversation with Maya Chen selected, and five matching contacts below it">
   <br><sub>Quick Find with sample data</sub>
 </p>
 
@@ -47,8 +48,10 @@ To open Quick Find from any app with ⌃⌘K, turn it on in **Settings → Gener
 
    ```sh
    cd ~/Downloads
-   shasum -a 256 -c PhoneLink-0.7.0.dmg.sha256
+   shasum -a 256 -c PhoneLink-0.8.0.dmg.sha256
    ```
+
+   To update an earlier version, quit Phone Link before you replace the copy in Applications.
 
 2. **Connect both devices** to the same trusted Wi-Fi network. On your Galaxy, turn on [Settings → Connected devices → Link to Windows](https://www.samsung.com/us/support/answer/ANS10001471/).
 3. **On the Mac**, review the registration notice. **Signing in registers this Mac as a Windows device on your Microsoft account.** That entry can remain after a local reset. If you agree, use the same personal Microsoft account on both devices.
@@ -97,7 +100,7 @@ The gallery reads from Drive without creating a second photo library. [Drive may
 
 | Direction | How |
 | --- | --- |
-| Mac → Galaxy | In **Overview**, click **Choose Files**. Or right-click files in the Finder and choose **Services → Send to Phone**. |
+| Mac → Galaxy | In **Overview**, click **Choose Files** or drop files on **Send to phone**. Or right-click files in the Finder and choose **Services → Send to Phone**. |
 | Galaxy → Drive | In **Settings → Files**, select **Use Google Drive** for new transfers to **My Drive → Phone Link**. Choose **Change** to select a different folder. This setting is separate from photo sync. |
 | Browse the Mac from Samsung My Files | In **Overview**, choose **Start Sharing** and follow the [read-only SFTP guide](docs/HomeShare.md). |
 
@@ -105,7 +108,7 @@ The gallery reads from Drive without creating a second photo library. [Drive may
 
 ## Compatibility and privacy
 
-A previously paired Galaxy S26 reconnected and reported live battery changes. Fresh QR enrollment has only been tested in simulation. See the [test report](docs/Verification.md) for hardware coverage and remaining checks.
+With 0.7.0, a previously paired Galaxy S26 reconnected and reported live battery changes. 0.8.0 has passed its automated tests but has not been tried with a phone yet. Fresh QR enrollment has only been tested in simulation. See the [test report](docs/Verification.md) for hardware coverage and remaining checks.
 
 - Phone permissions and service support determine whether clipboard sharing, contacts, apps and screen mirroring are available. Bluetooth call controls leave audio on the phone or headset. Finder integration is unverified. This build lacks provisioning for the Mac webcam extension.
 - Use a trusted Mac. The app uses the login Keychain and local stores for synced content. Review diagnostics in **Settings → Advanced** before sharing them. Remote power controls are off for new phones. Enabling them lets the phone lock, sleep, restart or shut down this Mac without another prompt.

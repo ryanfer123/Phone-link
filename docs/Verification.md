@@ -1,4 +1,28 @@
-# Verification for 0.7.0
+# Verification for 0.8.0
+
+## What changed
+
+0.8.0 changes the Mac app only: messages, calls, connection advice, Overview, the menu bar, sending files, notifications, photos, Settings and the update window. The Rust engine source is the same as in 0.6.3. The original author’s notice is now `Credits.txt` in the disk image and the [License and credits](../README.md#license-and-credits) section of the README.
+
+## Test results
+
+Build 18 passed all 602 Swift tests across 69 suites. 0.7.0 had 527. Every new string has a Korean translation. The Rust tests were not run again, because the engine source did not change.
+
+The universal release passed the SHA-256 check, read-only mount, strict ad-hoc signature verification, both architecture checks and the license checks. The DMG is 41,620,480 bytes with SHA-256 `10813957e78819ba7e3f6f8c791c379667f46ba58e1ee85b2a739da5e7e61c17`. It has no Apple notarization.
+
+## Visual review
+
+Compared SwiftUI renders of the main window, Settings, sending and updating before and after the changes, in light and dark, with synthetic data. The documentation images use the same data and contain no personal content.
+
+## Not verified
+
+- Anything in 0.8.0 on a physical phone, including replies, saving photos, sending files and reconnecting. Tests cover the rules behind them.
+- Google Drive changes with a real Drive folder.
+- Drag and drop, the file picker, tooltips and VoiceOver speech in the running app.
+- Scrolling in Messages on macOS 14, which uses separate code from macOS 15 and later. That code was compiled but not run.
+- Fresh QR enrollment and running on an Intel Mac.
+
+## Prior release 0.7.0
 
 ## What changed
 

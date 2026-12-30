@@ -58,7 +58,8 @@ public final class EngineController {
     public var needsAppUpdate: Bool { phone?.needsAppUpdate ?? false }
     /// Why the last connect the user or the app's activation started did not reach the phone; `nil`
     /// once a connect succeeds or the session is up.
-    public private(set) var connectFailure: String?
+    public var connectFailure: String? { failedConnect.flatMap(UserText.failure) }
+    private var failedConnect: RequestOutcome?
     /// A connect the user asked for is under way: until it ends, the session comes up, or
     /// `reconnectTimeout` passes.
     public private(set) var reconnecting = false
@@ -268,19 +269,34 @@ public final class EngineController {
         if reconnecting { reconnecting = false }
     }
 
-    /// Why the phone is not connected, or what to update, in one sentence: the same wherever it shows.
+    /// Why the phone is not connected and what to check, or what to update: the same wherever it shows.
     /// `nil` while it is connected and nothing needs an update.
     public var connectionAdvice: String? {
         if allFeaturesDisabled {
             String(localized: "Turn on Link to Windows on your phone, then reconnect.")
         } else if !connected {
-            connectFailure ?? String(localized: "Open Link to Windows on your phone and check that both devices are on the same Wi-Fi.")
+            offlineAdvice
         } else if needsAppUpdate {
             String(localized: "Update Phone Link on this Mac.")
         } else if needsLinkToWindowsUpdate {
             String(localized: "Update Link to Windows on your phone, then reconnect.")
         } else {
             nil
+        }
+    }
+
+    private var offlineAdvice: String {
+        let check = String(localized: "Open Link to Windows on your phone and check that both devices are on the same Wi-Fi.")
+        guard let failedConnect, let failure = UserText.failure(failedConnect) else { return check }
+        switch failedConnect {
+        case .timedOut, .connectionFailed, .sendFailed:
+            // These say only that the phone was not reached.
+            return "\(failure) \(check)"
+        case .failure, .resourceFailed, .invalidRequest, .databaseFailure, .unknown, .canceled:
+            // These name nothing the user could act on.
+            return check
+        default:
+            return failure
         }
     }
 
@@ -344,7 +360,7 @@ public final class EngineController {
         phones = []
         connected = false
         allFeaturesDisabled = false
-        connectFailure = nil
+        failedConnect = nil
         phaseBeforeSignIn = nil
 
         hub.post(.accountRemoved)
@@ -370,7 +386,7 @@ public final class EngineController {
         phones = []
         connected = false
         allFeaturesDisabled = false
-        connectFailure = nil
+        failedConnect = nil
         phaseBeforeSignIn = nil
 
         hub.post(.accountRemoved)
@@ -424,7 +440,7 @@ public final class EngineController {
         case let .phoneSession(connected, _):
             self.connected = connected
             if connected {
-                connectFailure = nil
+                failedConnect = nil
                 endReconnecting()
             }
             reloadPhone()
@@ -442,7 +458,7 @@ public final class EngineController {
             phone = nil
             connected = false
             allFeaturesDisabled = false
-            connectFailure = nil
+            failedConnect = nil
             reloadPhones()
             phase = .selectingPhone
             onPhoneSelectionNeeded?()
@@ -461,13 +477,13 @@ public final class EngineController {
             if immediate {
                 endReconnecting()
             }
-            if let failure = UserText.failure(outcome) {
+            if UserText.failure(outcome) != nil {
                 // A background connect's failure is retried without the user; it is not news.
                 if immediate {
-                    connectFailure = failure
+                    failedConnect = outcome
                 }
             } else {
-                connectFailure = nil
+                failedConnect = nil
             }
         case .notifications, .clipboard, .deviceStatus, .messaging, .contacts, .calling, .photos, .remoteControl, .wallpaper, .remoteSnipping, .fileTransfer, .phoneFiles, .connectedCamera, .phoneApps, .screenMirroring, .audio, .pairing, .resync:
             break

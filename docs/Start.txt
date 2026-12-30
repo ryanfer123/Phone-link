@@ -1,4 +1,4 @@
-Phone Link for Mac • Galaxy S26 edition • 0.7.0
+Phone Link for Mac • Galaxy S26 edition • 0.8.0
 
 This independent client uses the Link to Windows feature built into One UI.
 Galaxy S26 edition designed and made by Ryan Fernandes.
@@ -11,6 +11,8 @@ Install on macOS 14 or newer
    The app is ad-hoc signed. Apple has not notarized it. Read Apple’s
    guidance before allowing any blocked download.
    https://support.apple.com/en-us/102445
+To update an earlier version, quit Phone Link first. Then replace the copy
+in Applications with this one.
 
 Connect your Galaxy S26
 1. Use the same trusted Wi-Fi network on both devices.
@@ -27,15 +29,18 @@ Connect your Galaxy S26
 No USB debugging, companion APK, or Windows VM is needed. Keep the app
 running. Bluetooth call audio stays on the phone or its headset. The Mac
 webcam extension requires a separate provisioning profile and is unavailable
-in this build. A paired S26 reconnected successfully. Fresh QR enrollment
-has only been simulated.
+in this build. Version 0.7.0 reconnected to a paired S26. This version has
+not been tried with a phone yet. Fresh QR enrollment has only been simulated.
 
-Find things and send files quickly
+Find things, write messages and send files quickly
 1. Press Command-K in Phone Link to search messages, contacts, apps,
    notifications and commands. In Settings → General you can also turn on
    Control-Command-K, which opens Quick Find from any app.
-2. In the Finder, right-click files and choose Services → Send to Phone.
-3. In Settings → Notifications you can ask for an alert when your phone has
+2. Press Command-N to write a new message from any section. In To, use the
+   arrow keys and Return to choose a contact.
+3. In the Finder, right-click files and choose Services → Send to Phone. You
+   can also drop files on Send to phone in Overview.
+4. In Settings → Notifications you can ask for an alert when your phone has
    charged to 80%, 90% or 100%. This is off until you choose a level.
 
 Get phone alerts on this Mac

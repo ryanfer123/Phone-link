@@ -161,6 +161,7 @@ input[type=range]:active::-webkit-slider-thumb { transform:scale(1.150) }
 /* What's new */
 .new { padding:var(--section) var(--margin) }
 .new h2 { margin-bottom:clamp(40px,5vw,72px) } .notes { margin-top:clamp(40px,5vw,72px) } .notes a { display:inline-flex; align-items:center; min-height:44px }
+.window { width:100%; height:auto; margin-bottom:clamp(48px,6vw,88px); border-radius:var(--radius) }
 .changes { display:grid; gap:clamp(26px,2.800vw,40px) }
 .changes>div { display:grid; grid-template-columns:1fr 1fr; gap:8px 40px; align-items:baseline }
 .changes dt { font-size:var(--head); font-weight:500; line-height:1; letter-spacing:-.045em; color:var(--accent) } .changes dd { max-width:32em }
