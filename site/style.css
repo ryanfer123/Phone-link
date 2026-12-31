@@ -224,6 +224,8 @@ input[type=range]:active::-webkit-slider-thumb { transform:scale(1.150) }
 [data-ui].dmg :focus-visible { outline-color:var(--accent) }
 
 footer { padding:clamp(80px,14svh,150px) var(--margin) 30px }
+.support { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:22px 40px; margin-bottom:clamp(56px,8vw,96px) } .support .lead { max-width:25em }
+.support .button { gap:12px; padding:0 26px 0 20px } .support svg { flex:none; width:30px; height:30px; stroke:#0d0c22; stroke-width:1.4 } .cup { fill:#fff } .brew { fill:#fd0 }
 .foot { display:grid; grid-template-columns:1fr auto 1fr; gap:24px } .foot p:last-child { text-align:right } .links { display:flex; flex-wrap:wrap; gap:6px 24px }
 .credits { max-width:60ch; margin-top:44px; color:var(--muted); font-size:var(--small); line-height:1.550 } .credits a { overflow-wrap:anywhere }
 
